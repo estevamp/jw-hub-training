@@ -1472,28 +1472,18 @@ textarea { min-height: 90px; }
 
   const stationOfStep = step => (step.viaPhone ? 'helpdesk' : step.hotspot);
 
-  function applyHandover(roleTo, stationId, onArrive, resume = false) {
+  function applyHandover(roleTo, stationId) {
     const from = state.activeRole;
-    const parked = state.npcs.find(n => n.role === roleTo);
     if (from !== roleTo) {
       state.npcs = state.npcs.filter(n => n.role !== roleTo && n.role !== from);
       state.npcs.push({ role: from, x: state.pos.x, y: state.pos.y, facing: motion.facing });
     }
     state.activeRole = roleTo;
-    if (resume && parked) {
-      state.pos = { x: parked.x, y: parked.y };
-      motion.facing = parked.facing || 'down';
-      focus = { x: parked.x, y: parked.y, until: performance.now() + 1500 };
-      save();
-      return;
-    }
     const s = STATIONS[stationId];
-    const entry = entryOf(stationId);
-    state.pos = { x: entry.x, y: s.rect.y + s.rect.h - 16 };
-    motion.facing = 'down';
-    focus = { x: entry.x, y: s.rect.y + s.rect.h / 2 + 10, until: performance.now() + 1800 };
-    autoPath = { points: [entry], onArrive, cutscene: true };
-    SFX.door();
+    state.pos = handoverPosition(stationId);
+    motion.facing = facingFor(s.rect.x + s.rect.w / 2 - state.pos.x, s.rect.y + s.rect.h / 2 - state.pos.y, motion.facing);
+    autoPath = null;
+    focus = { x: s.rect.x + s.rect.w / 2, y: s.rect.y + s.rect.h / 2, until: performance.now() + 1800 };
     save();
   }
 
@@ -1513,7 +1503,7 @@ textarea { min-height: 90px; }
             : `You are stepping in as ${ROLE_LABEL[target.role]} outside ${STATIONS[station].label}.`)
         )
       }],
-      then: () => applyHandover(target.role, station, () => openModal(target, targetId), true)
+      then: () => applyHandover(target.role, station)
     };
   }
 
@@ -1536,7 +1526,7 @@ textarea { min-height: 90px; }
           h('p', {}, 'The agent hands the case over to you — you\'re now playing as Help Desk.')
         )
       }],
-      then: () => applyHandover(step.role, 'helpdesk', () => openModal(step, id))
+      then: () => applyHandover(step.role, 'helpdesk')
     };
   }
 
@@ -1666,6 +1656,31 @@ textarea { min-height: 90px; }
       const nr = r + dr;
       return nc >= b.c1 && nc <= b.c2 && nr >= b.r1 && nr <= b.r2;
     });
+  }
+
+  function handoverPosition(stationId) {
+    const queue = [];
+    const distances = new Map();
+    const key = (c, r) => r * COLS + c;
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      if (!besideStation(c, r, stationId)) continue;
+      distances.set(key(c, r), 0);
+      queue.push({ c, r });
+    }
+    for (let i = 0; i < queue.length; i++) {
+      const cur = queue[i];
+      const distance = distances.get(key(cur.c, cur.r));
+      if (distance === 3) return tileCenter(cur);
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const c = cur.c + dc;
+        const r = cur.r + dr;
+        const tileKey = key(c, r);
+        if (!isWalkTile(c, r) || distances.has(tileKey)) continue;
+        distances.set(tileKey, distance + 1);
+        queue.push({ c, r });
+      }
+    }
+    return entryOf(stationId);
   }
 
   function startAutoWalk(tiles, onArrive) {
@@ -1852,7 +1867,7 @@ textarea { min-height: 90px; }
     const id = currentStepId();
     const step = id ? STEPS[id] : null;
     const station = step && step.role === role && !step.viaPhone ? step.hotspot : ROLE_HOME[role];
-    applyHandover(role, station, null, true);
+    applyHandover(role, station);
     refresh();
     toast(`You are now playing as ${ROLE_LABEL[role]}.`);
   }
@@ -2040,7 +2055,7 @@ textarea { min-height: 90px; }
       if (distanceTo(STATIONS[id].rect) <= INTERACT_RANGE) { interact(id); return; }
       const path = findPath((c, rr) => besideStation(c, rr, id));
       if (!path) { toast('There is no road to that place from here.'); return; }
-      startAutoWalk(path, () => interact(id));
+      startAutoWalk(path, null);
       return;
     }
     const c = Math.floor(x / T);
