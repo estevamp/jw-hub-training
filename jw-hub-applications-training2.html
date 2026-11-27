@@ -104,6 +104,7 @@ body.portrait-mode canvas {
 }
 .controls[hidden] { display: none; }
 .controls .blank { visibility: hidden; }
+.mobile-role-switcher { display: none; }
 .muted { color: var(--muted); font-size: 0.92rem; }
 .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
 .panel[hidden] { display: none; }
@@ -143,6 +144,25 @@ body.portrait-mode canvas {
   }
   .stage { padding: 4px; border-radius: 8px; }
   canvas { border-radius: 6px; }
+  .mobile-role-switcher {
+    display: grid; gap: 4px;
+    padding: 4px 2px 2px;
+  }
+  .mobile-role-switcher > span {
+    color: var(--muted); font-size: .72rem; line-height: 1.1;
+    padding-left: 2px;
+  }
+  .mobile-role-switcher .roles {
+    grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px;
+  }
+  .mobile-role-switcher .role-btn {
+    min-width: 0; min-height: 42px; justify-content: center; gap: 5px;
+    padding: 5px 3px; text-align: center; font-size: .76rem;
+  }
+  .mobile-role-switcher .role-dot { width: 11px; height: 11px; }
+  .mobile-role-switcher .role-btn small { display: none; }
+  body.portrait-mode canvas { max-height: calc(100dvh - 142px); }
+  .actions-drawer .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mobile-action-btn {
     right: 14px;
     bottom: 70px;
@@ -208,10 +228,10 @@ textarea { min-height: 90px; }
 <header>
   <h1>JW Hub Applications Training</h1>
   <div class="row">
+    <button class="btn secondary icon-btn" id="help-btn" type="button" aria-label="Help and instructions" title="Help &amp; instructions">?</button>
     <button class="btn secondary icon-btn" id="actions-btn" type="button" aria-expanded="false" aria-label="Actions" title="Actions">☰</button>
     <button class="btn secondary icon-btn" id="dpad-btn" type="button" aria-expanded="false" aria-label="D-pad" title="D-pad">🎮</button>
     <button class="btn secondary icon-btn toggle-active" id="portrait-btn" type="button" aria-pressed="false" aria-label="Vertical mode" title="Vertical mode">↕</button>
-    <button class="btn secondary icon-btn" id="help-btn" type="button" aria-label="Help and instructions" title="Help &amp; instructions">?</button>
     <button class="btn secondary icon-btn" id="sound-btn" type="button" aria-pressed="true" aria-label="Sound: On" title="Sound: On">🔊</button>
     <button class="btn secondary icon-btn" id="reset-btn" type="button" aria-label="Reset progress" title="Reset progress">↺</button>
   </div>
@@ -231,6 +251,10 @@ textarea { min-height: 90px; }
       <span class="blank"></span>
       <button class="btn secondary" type="button" data-dir="down" aria-label="Move down">&#9660;</button>
       <span class="blank"></span>
+    </div>
+    <div class="mobile-role-switcher" aria-label="Choose a character">
+      <span>Switch character</span>
+      <div class="roles" id="mobile-roles"></div>
     </div>
   </section>
 
@@ -1405,7 +1429,7 @@ textarea { min-height: 90px; }
   }
 
   function openHelp() {
-    showHelpInGameBubble();
+    openInfo('How to play', 'On a phone, drag anywhere on the map to move with the virtual joystick. Tap an open path to walk there automatically, or tap a building to walk to it. When you are close, tap E to interact. Use the 🎮 button for on-screen direction buttons. Tap one of the four character buttons below the map to switch characters. On a computer, use the arrow keys or WASD to move, E to interact, and keys 1–4 to switch characters.');
   }
 
   function openIntro() {
@@ -3170,7 +3194,7 @@ textarea { min-height: 90px; }
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ffe9a8';
       ctx.font = 'bold 14px system-ui, sans-serif';
-      ctx.fillText('Congregation Village', VW / 2, 25);
+      ctx.fillText('JW Hub Village', VW / 2, 25);
       ctx.fillStyle = '#ffffff';
       ctx.font = '12px system-ui, sans-serif';
       ctx.fillText(target ? clip(`Next: ${STATIONS[target].label}`, 40) : 'Training complete', VW / 2, 43);
@@ -3320,18 +3344,24 @@ textarea { min-height: 90px; }
         ? `Switch to ${ROLE_LABEL[step.role]} first, then head to: ${STATIONS[target].label}`
         : `Next stop: ${STATIONS[target].label}`);
 
-    $('#roles').replaceChildren(...MEDAL_ROLES.map((role, i) => {
+    const roleButtons = MEDAL_ROLES.map((role, i) => {
       const active = role === state.activeRole;
       const needed = !!step && !step.viaPhone && step.role === role;
       const parked = state.npcs.some(n => n.role === role);
-      return h('button', {
+      const label = ROLE_LABEL[role];
+      const status = active ? 'Playing now' : (needed ? 'Needed for the next step' : (parked ? 'Waiting on the map' : 'Not on the map yet'));
+      const button = (compact) => h('button', {
         class: 'role-btn', type: 'button', 'aria-pressed': String(active),
+        'aria-label': `${i + 1}. ${label}: ${status}`,
         onclick: () => switchCharacter(role)
       },
       h('span', { class: 'role-dot', style: `background:${ROLE_COLOR[role]}` }),
-      h('span', {}, `${i + 1}. ${ROLE_LABEL[role]}`,
-        h('small', {}, active ? 'Playing now' : (needed ? 'Needed for the next step' : (parked ? 'Waiting on the map' : 'Not on the map yet')))));
-    }));
+      h('span', {}, compact ? label : `${i + 1}. ${label}`,
+        h('small', {}, status)));
+      return [button(false), button(true)];
+    });
+    $('#roles').replaceChildren(...roleButtons.map(buttons => buttons[0]));
+    $('#mobile-roles').replaceChildren(...roleButtons.map(buttons => buttons[1]));
     $('#score').textContent = `XP ${state.xp} · Level ${level()} · Medals ${state.medals.length}/4`;
     $('#hint-btn').disabled = !step;
 
