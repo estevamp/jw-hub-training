@@ -370,6 +370,8 @@ textarea { min-height: 90px; }
     'A-8 and G-8 need the secretary\'s approval first, then the circuit overseer\'s approval.',
     'Once you submit an application, you cannot change it. Contact the Congregation Service Committee.'
   ];
+  const WANDERER_TIP_VISIBLE_MS = 8000;
+  const WANDERER_TIP_PAUSE_MS = 10000;
 
   // ============================================================
   // 2. VILLAGE MAP & PORTRAIT / LANDSCAPE GEOMETRY
@@ -1296,7 +1298,9 @@ textarea { min-height: 90px; }
   let speechBubble = {
     visible: true,
     speaker: 'JW Hub',
-    text: ''
+    text: '',
+    anchor: null,
+    until: 0
   };
 
   function syncInstructionBubble() {
@@ -1304,6 +1308,7 @@ textarea { min-height: 90px; }
     const step = id ? STEPS[id] : null;
     const target = targetStation();
     speechBubble.speaker = 'JW Hub';
+    speechBubble.anchor = null;
     if (!step) {
       speechBubble.text = 'Training complete! Tap the Notice Board to see the full summary.';
       return;
@@ -1315,6 +1320,7 @@ textarea { min-height: 90px; }
   function showHelpInGameBubble() {
     speechBubble.visible = true;
     speechBubble.speaker = 'JW Hub';
+    speechBubble.anchor = null;
     speechBubble.text = 'Drag anywhere to use the virtual joystick, tap a building to walk, or press E to interact.';
     $('#stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
@@ -1540,6 +1546,8 @@ textarea { min-height: 90px; }
     speechBubble.visible = true;
     speechBubble.speaker = w.name;
     speechBubble.text = tip;
+    speechBubble.anchor = w;
+    speechBubble.until = performance.now() + WANDERER_TIP_VISIBLE_MS;
   }
 
   let clockAnim = null;
@@ -1723,6 +1731,7 @@ textarea { min-height: 90px; }
 
   function updateWanderers(now) {
     for (const w of wanderers) {
+      if (speechBubble.visible && speechBubble.anchor === w) { w.walking = false; continue; }
       if (now < w.waitUntil) { w.walking = false; continue; }
       if (!w.path.length) {
         const target = ROAD_TILES[Math.floor(Math.random() * ROAD_TILES.length)];
@@ -1763,7 +1772,9 @@ textarea { min-height: 90px; }
 
   function talkTo(w) {
     wrongAlert = null;
+    autoPath = null;
     w.walking = false;
+    w.waitUntil = performance.now() + WANDERER_TIP_PAUSE_MS;
     w.facing = facingFor(state.pos.x - w.x, state.pos.y - w.y, w.facing);
     motion.facing = facingFor(w.x - state.pos.x, w.y - state.pos.y, motion.facing);
     openTip(w);
@@ -1962,25 +1973,44 @@ textarea { min-height: 90px; }
   function getBubbleRect() {
     if (!speechBubble.visible || !speechBubble.text) return null;
     const isNarrow = VW < 480;
+    const anchored = !!speechBubble.anchor;
     const iconSize = isNarrow ? 42 : 54;
-    const padX = isNarrow ? 10 : 14;
+    const padX = anchored ? 12 : (isNarrow ? 10 : 14);
     const iconX = isNarrow ? 8 : 14;
-    const boxX = iconX + iconSize + (isNarrow ? 8 : 12);
-    const boxW = Math.min(VW - boxX - (isNarrow ? 8 : 14), 520);
+    const boxW = anchored
+      ? Math.min(VW - 20, isNarrow ? 340 : 420)
+      : Math.min(VW - iconX - iconSize - (isNarrow ? 16 : 26), 520);
+    const boxX = anchored ? 0 : iconX + iconSize + (isNarrow ? 8 : 12);
     const titleH = isNarrow ? 18 : 22;
-    const lineH = isNarrow ? 17 : 21;
-    const fontSize = isNarrow ? 13 : 16;
+    const lineH = anchored ? (isNarrow ? 16 : 19) : (isNarrow ? 17 : 21);
+    const fontSize = anchored ? (isNarrow ? 12 : 14) : (isNarrow ? 13 : 16);
     ctx.save();
     ctx.font = `${fontSize}px system-ui, sans-serif`;
-    const lines = wrapLines(speechBubble.text, boxW - padX * 2 - 16);
+    const lines = wrapLines(speechBubble.text, anchored ? boxW - padX * 2 : boxW - padX * 2 - 16);
     ctx.restore();
-    const boxH = Math.max(iconSize, titleH + lines.length * lineH + (isNarrow ? 12 : 16));
+    const boxH = anchored
+      ? titleH + lines.length * lineH + 16
+      : Math.max(iconSize, titleH + lines.length * lineH + (isNarrow ? 12 : 16));
+    if (anchored) {
+      const anchorX = speechBubble.anchor.x - cam.x;
+      const anchorY = HUD_H + speechBubble.anchor.y - cam.y - 28;
+      const x = clamp(anchorX - boxW / 2, 10, VW - boxW - 10);
+      const aboveY = anchorY - boxH - 24;
+      const y = aboveY >= HUD_H + 6
+        ? aboveY
+        : clamp(anchorY + 22, HUD_H + 6, HUD_H + VH - boxH - 6);
+      return {
+        x, y, w: boxW, h: boxH, lines, lineH, fontSize, isNarrow,
+        padX, anchored: true, anchorX: clamp(anchorX, x + 12, x + boxW - 12),
+        tailOnBottom: y < anchorY
+      };
+    }
     const bottomY = HUD_H + VH - (isNarrow ? 10 : 14);
     const boxY = bottomY - boxH;
     const iconY = bottomY - iconSize;
     return {
       x: boxX, y: boxY, w: boxW, h: boxH,
-      iconX, iconY, iconSize, lines, lineH, fontSize, isNarrow
+      iconX, iconY, iconSize, lines, lineH, fontSize, isNarrow, padX, anchored: false
     };
   }
 
@@ -1988,6 +2018,7 @@ textarea { min-height: 90px; }
     const bRect = getBubbleRect();
     if (bRect && sx >= bRect.x && sx <= bRect.x + bRect.w && sy >= bRect.y && sy <= bRect.y + bRect.h) {
       speechBubble.visible = false;
+      speechBubble.anchor = null;
       return;
     }
 
@@ -1997,11 +2028,7 @@ textarea { min-height: 90px; }
 
     const person = wanderers.find(w => Math.hypot(w.x - x, w.y - 30 - y) < 26);
     if (person) {
-      if (Math.hypot(person.x - state.pos.x, person.y - state.pos.y) <= TALK_RANGE + 20) { talkTo(person); return; }
-      const tc = Math.floor(person.x / T);
-      const tr = Math.floor(person.y / T);
-      const path = findPath((c, rr) => c === tc && rr === tr);
-      if (path) startAutoWalk(path, () => { const w = nearestWanderer(); if (w) talkTo(w); });
+      talkTo(person);
       return;
     }
 
@@ -2110,6 +2137,10 @@ textarea { min-height: 90px; }
   let stepSoundTimer = 0;
   function update() {
     const now = performance.now();
+    if (speechBubble.anchor && now >= speechBubble.until) {
+      speechBubble.visible = false;
+      speechBubble.anchor = null;
+    }
     if (wrongAlert && now > wrongAlert.until) wrongAlert = null;
     updateQuickInteractButton();
     if (isModalOpen() || clockAnim) {
@@ -2976,6 +3007,50 @@ textarea { min-height: 90px; }
     if (!bRect) return;
 
     ctx.save();
+    if (bRect.anchored) {
+      const baseY = bRect.tailOnBottom ? bRect.y + bRect.h : bRect.y;
+      const pointY = bRect.tailOnBottom ? baseY + 18 : baseY - 18;
+      ctx.fillStyle = '#fffdf8';
+      ctx.strokeStyle = '#526b96';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bRect.anchorX - 8, baseY);
+      ctx.lineTo(bRect.anchorX, pointY);
+      ctx.lineTo(bRect.anchorX + 8, baseY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+      roundRect(bRect.x + 2, bRect.y + 3, bRect.w, bRect.h, 10);
+      ctx.fill();
+      ctx.fillStyle = '#fffdf8';
+      roundRect(bRect.x, bRect.y, bRect.w, bRect.h, 10);
+      ctx.fill();
+      ctx.strokeStyle = '#526b96';
+      ctx.lineWidth = 2;
+      roundRect(bRect.x, bRect.y, bRect.w, bRect.h, 10);
+      ctx.stroke();
+
+      ctx.fillStyle = '#2c5aa0';
+      ctx.font = `bold ${bRect.isNarrow ? 12 : 14}px system-ui, sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(speechBubble.speaker, bRect.x + bRect.padX, bRect.y + 13);
+      ctx.fillStyle = '#7a828e';
+      ctx.textAlign = 'right';
+      ctx.fillText('✕', bRect.x + bRect.w - 10, bRect.y + 13);
+
+      ctx.fillStyle = '#1d1d1f';
+      ctx.font = `${bRect.fontSize}px system-ui, sans-serif`;
+      ctx.textAlign = 'left';
+      bRect.lines.forEach((line, i) => {
+        ctx.fillText(line, bRect.x + bRect.padX, bRect.y + 29 + i * bRect.lineH);
+      });
+      ctx.restore();
+      return;
+    }
+
     drawJwHubBadge(bRect.iconX, bRect.iconY, bRect.iconSize);
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
@@ -2999,7 +3074,7 @@ textarea { min-height: 90px; }
     ctx.fill();
     ctx.stroke();
 
-    const padX = bRect.isNarrow ? 10 : 14;
+    const padX = bRect.padX;
     const titleY = bRect.y + (bRect.isNarrow ? 12 : 15);
     ctx.fillStyle = '#2c5aa0';
     ctx.font = `bold ${bRect.isNarrow ? 12 : 14}px system-ui, sans-serif`;
@@ -3305,7 +3380,7 @@ textarea { min-height: 90px; }
         const text = npcBalloon(p.npc);
         if (text) drawBalloon(text, p.x, p.y - 62);
       } else if (p.wanderer && p.wanderer === near && !wrongAlert) {
-        drawBalloon(`${p.wanderer.name}: press E to talk`, p.x, p.y - 62);
+        drawBalloon(`${p.wanderer.name}: tap to hear a tip`, p.x, p.y - 62);
       }
     }
 
