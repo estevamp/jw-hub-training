@@ -1,0 +1,3382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JW Hub Applications Training</title>
+<style>
+:root {
+  --bg: #f4f1ea;
+  --panel: #ffffff;
+  --text: #1d1d1f;
+  --muted: #5f6368;
+  --accent: #2c5aa0;
+  --ok: #2e7d32;
+  --bad: #c62828;
+  --border: #d6d0c4;
+  --hot: #e0a100;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1b1d22; --panel: #262a31; --text: #eceff4; --muted: #9aa3ad;
+    --accent: #7aa7e8; --ok: #66bb6a; --bad: #ef7676; --border: #3a404b; --hot: #ffcc66;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1b1d22; --panel: #262a31; --text: #eceff4; --muted: #9aa3ad;
+  --accent: #7aa7e8; --ok: #66bb6a; --bad: #ef7676; --border: #3a404b; --hot: #ffcc66;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+header {
+  display: flex; flex-wrap: nowrap; gap: 6px; justify-content: space-between; align-items: center;
+  padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+header h1 {
+  font-size: 0.95rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.row {
+  display: flex; flex-wrap: nowrap; gap: 4px; align-items: center; flex-shrink: 0;
+  overflow-x: auto; scrollbar-width: none;
+}
+.row::-webkit-scrollbar { display: none; }
+main {
+  display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px;
+  padding: 10px 12px; max-width: 1180px; margin: 0 auto;
+}
+main.actions-hidden {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 900px;
+}
+.stage {
+  position: relative;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  padding: 6px; display: grid; gap: 6px;
+}
+canvas {
+  width: 100%; height: auto; display: block; border-radius: 8px;
+  aspect-ratio: 800 / 596; touch-action: none;
+}
+body.portrait-mode .stage {
+  max-width: 460px;
+  margin: 0 auto;
+  width: 100%;
+}
+body.portrait-mode canvas {
+  aspect-ratio: 360 / 656;
+  max-height: calc(100dvh - 76px);
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+}
+.mobile-action-btn {
+  position: absolute;
+  right: 18px;
+  bottom: 76px;
+  z-index: 4;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: var(--accent);
+  color: #ffffff;
+  font: 700 1.05rem/1 system-ui, sans-serif;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+.mobile-action-btn:active {
+  transform: scale(0.93);
+}
+.mobile-action-btn[hidden] {
+  display: none;
+}
+.controls {
+  display: grid; grid-template-columns: repeat(3, 64px); gap: 6px;
+  justify-content: center; margin: 4px 0 2px;
+}
+.controls[hidden] { display: none; }
+.controls .blank { visibility: hidden; }
+.muted { color: var(--muted); font-size: 0.92rem; }
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+.panel[hidden] { display: none; }
+.panel h2 { margin: 0 0 6px; font-size: 1.05rem; }
+.panel p { margin: 6px 0; }
+.panel ul { padding-left: 18px; margin: 8px 0; }
+.panel li.done { color: var(--ok); }
+.panel li.current { font-weight: 600; color: var(--accent); }
+.btn {
+  font: inherit; min-height: 36px; padding: 6px 11px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--accent); background: var(--accent); color: #ffffff;
+}
+.btn.icon-btn {
+  min-width: 34px; width: 34px; height: 34px; min-height: 34px; padding: 0;
+  font-weight: 700; font-size: 0.95rem; display: inline-flex; align-items: center; justify-content: center;
+}
+.btn.secondary { background: transparent; color: var(--accent); }
+.btn[aria-expanded="true"], .btn[aria-pressed="true"].toggle-active {
+  background: var(--accent); color: #ffffff;
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.actions-drawer {
+  margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+  display: grid; gap: 12px;
+}
+.actions-drawer[hidden] { display: none; }
+
+@media (max-width: 768px) {
+  header { padding: 6px 8px; gap: 4px; }
+  header h1 { font-size: 0.88rem; }
+  .btn.icon-btn { min-width: 32px; width: 32px; height: 32px; min-height: 32px; font-size: 0.88rem; }
+  main, main.actions-hidden {
+    grid-template-columns: 1fr;
+    padding: 6px;
+    gap: 8px;
+    max-width: 100%;
+  }
+  .stage { padding: 4px; border-radius: 8px; }
+  canvas { border-radius: 6px; }
+  .mobile-action-btn {
+    right: 14px;
+    bottom: 70px;
+    width: 58px;
+    height: 58px;
+    font-size: 1.1rem;
+  }
+}
+
+.overlay {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, .55); z-index: 10;
+  display: flex; align-items: center; justify-content: center; padding: 14px;
+}
+.overlay[hidden] { display: none; }
+.dialog {
+  background: var(--panel); color: var(--text); border-radius: 12px; width: 100%; max-width: 560px;
+  max-height: 90vh; overflow: auto; padding: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
+.dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.dialog-head h2 { margin: 0; font-size: 1.15rem; }
+.dialog-body { margin: 12px 0; display: grid; gap: 12px; }
+.dialog-foot { display: flex; justify-content: space-between; gap: 8px; }
+.field { display: grid; gap: 4px; }
+.field span { font-weight: 600; }
+.field input, textarea {
+  font: inherit; width: 100%; padding: 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text);
+}
+textarea { min-height: 90px; }
+.radios { display: grid; gap: 6px; }
+.radio {
+  display: flex; gap: 8px; align-items: flex-start; padding: 8px;
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.card { border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: grid; gap: 4px; }
+.card.why-box { background: var(--bg); border-left: 4px solid var(--accent); }
+.roles { display: grid; gap: 6px; }
+.role-btn {
+  display: flex; align-items: center; gap: 10px; text-align: left; width: 100%;
+  font: inherit; min-height: 44px; padding: 8px 12px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--border); background: transparent; color: var(--text);
+}
+.role-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #ffffff; cursor: default; }
+.role-btn:disabled { opacity: .5; cursor: not-allowed; }
+.role-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #f0c040; flex: none; }
+.role-btn small { display: block; opacity: .8; }
+.card.message { background: var(--bg); border-left: 4px solid var(--accent); }
+.code-line { font: 700 1.7rem/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 6px; user-select: all; }
+.checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: .95rem; }
+.checklist .ok { color: var(--ok); }
+.checklist .bad { color: var(--bad); }
+.stars { font-size: 2.4rem; letter-spacing: 6px; color: var(--hot); margin: 0; text-align: center; }
+.error { color: var(--bad); font-weight: 600; min-height: 1.3em; }
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 160%); z-index: 20;
+  background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 8px;
+  max-width: 90vw; transition: transform .25s;
+}
+.toast.show { transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<header>
+  <h1>JW Hub Applications Training</h1>
+  <div class="row">
+    <button class="btn secondary icon-btn" id="actions-btn" type="button" aria-expanded="false" aria-label="Actions" title="Actions">☰</button>
+    <button class="btn secondary icon-btn" id="dpad-btn" type="button" aria-expanded="false" aria-label="D-pad" title="D-pad">🎮</button>
+    <button class="btn secondary icon-btn toggle-active" id="portrait-btn" type="button" aria-pressed="false" aria-label="Vertical mode" title="Vertical mode">↕</button>
+    <button class="btn secondary icon-btn" id="help-btn" type="button" aria-label="Help and instructions" title="Help &amp; instructions">?</button>
+    <button class="btn secondary icon-btn" id="sound-btn" type="button" aria-pressed="true" aria-label="Sound: On" title="Sound: On">🔊</button>
+    <button class="btn secondary icon-btn" id="reset-btn" type="button" aria-label="Reset progress" title="Reset progress">↺</button>
+  </div>
+</header>
+
+<main id="main-layout" class="actions-hidden">
+  <section class="stage">
+    <canvas id="stage" width="800" height="596" aria-label="Village map. Walk along the road, tap a building to walk there, and drag to use the virtual joystick."></canvas>
+    <button class="mobile-action-btn" id="quick-interact-btn" type="button" aria-label="Interact" title="Interact (E)" hidden>E</button>
+    <div class="controls" id="dpad-controls" aria-label="Movement controls" hidden>
+      <span class="blank"></span>
+      <button class="btn secondary" type="button" data-dir="up" aria-label="Move up">&#9650;</button>
+      <span class="blank"></span>
+      <button class="btn secondary" type="button" data-dir="left" aria-label="Move left">&#9664;</button>
+      <button class="btn secondary" type="button" id="interact-btn">E</button>
+      <button class="btn secondary" type="button" data-dir="right" aria-label="Move right">&#9654;</button>
+      <span class="blank"></span>
+      <button class="btn secondary" type="button" data-dir="down" aria-label="Move down">&#9660;</button>
+      <span class="blank"></span>
+    </div>
+  </section>
+
+  <aside class="panel" id="actions-panel" hidden>
+    <h2 id="chapter"></h2>
+    <p id="goal"></p>
+    <p class="muted" id="where"></p>
+    <p id="score"></p>
+    <div class="row">
+      <button class="btn" id="hint-btn" type="button">Hint</button>
+    </div>
+
+    <div class="actions-drawer" id="actions-drawer" hidden>
+      <div>
+        <h2>Play as <span class="muted">(keys 1 to 4)</span></h2>
+        <div class="roles" id="roles"></div>
+      </div>
+      <div>
+        <h2>Progress</h2>
+        <ul id="progress"></ul>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="overlay" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="m-title">
+  <div class="dialog">
+    <div class="dialog-head">
+      <h2 id="m-title"></h2>
+      <button class="btn secondary" id="m-close" type="button" aria-label="Close">&#10005;</button>
+    </div>
+    <div class="dialog-body" id="m-body"></div>
+    <div class="error" id="m-error" role="alert"></div>
+    <div class="dialog-foot" id="m-foot">
+      <button class="btn secondary" id="m-back" type="button">Back</button>
+      <button class="btn" id="m-next" type="button">Next</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ============================================================
+  // 1. CONFIGURATION (fictional data only)
+  // ============================================================
+  const STORAGE_KEY = 'jwhub-applications-training-v4';
+  const SOUND_KEY = 'jwhub-applications-training-sound';
+  const PORTRAIT_KEY = 'jwhub-applications-training-portrait';
+  const DEMO_CODE = '428193';
+  const ORG_DOMAINS = ['@jwpub.org', '@bethel.jw.org'];
+  const COMMON_PASSWORDS = ['password1234', '123456789012', 'qwertyuiop12', 'letmein12345'];
+  const PERSON_RECORDS = [
+    { id: 'p1', name: 'Caleb Test' },
+    { id: 'p2', name: 'Daniel Sample' }
+  ];
+  const EVENTS = [
+    { id: 'intl-2026', name: '2026 International Conventions', status: 'Confirmed' },
+    { id: 'example', name: 'Example event', status: 'Pending' }
+  ];
+  const APPLICATIONS = [
+    { code: 'A-2', name: 'Application to Expand Your Theocratic Service', section: 'Expand Your Service', approval: ['secretary'] },
+    { code: 'A-19', name: 'Application for Volunteer Program', section: 'Expand Your Service', approval: ['secretary'] },
+    { code: 'G-8', name: 'Application to Attend the School for Kingdom Evangelizers', section: 'Expand Your Service', approval: ['secretary', 'co'] },
+    { code: 'A-8', name: "Application to Become a Member of the Worldwide Order of Special Full-Time Servants of Jehovah's Witnesses", section: 'Expand Your Service', approval: ['secretary', 'co'] },
+    { code: 'CO-152', name: 'Application to Attend an International Convention', section: 'Events', approval: ['secretary'], requiresEvent: true },
+    { code: 'CO-5a', name: 'Special Rooming Needs Request', section: 'Rooming', approval: ['secretary'] },
+    { code: 'CO-4', name: 'Private Accommodations Offer', section: 'Rooming', approval: ['secretary'] }
+  ];
+  const CHAPTER_TITLES = {
+    1: 'Create account and request access',
+    2: 'Secretary approves access',
+    3: 'Submit an application',
+    4: 'Congregation review',
+    5: 'Circuit overseer approval',
+    6: 'Summary'
+  };
+  const STATUS_TEXT = {
+    submitted: 'Submitted (pending review)',
+    waiting_co: 'Waiting for circuit overseer',
+    active: 'Active (approved)'
+  };
+  const ROLE_LABEL = {
+    publisher: 'Caleb (Publisher)',
+    secretary: 'Secretary (elder)',
+    overseer: 'Circuit overseer',
+    helpdesk: 'Help Desk'
+  };
+  const ROLE_COLOR = {
+    publisher: '#6fa3d8', secretary: '#c9ced6', overseer: '#3a4150', helpdesk: '#8e5bb5'
+  };
+  const MEDAL_ROLES = ['publisher', 'secretary', 'overseer', 'helpdesk'];
+  const MEDAL_LETTER = { publisher: 'C', secretary: 'S', overseer: 'O', helpdesk: 'H' };
+
+  const ITEMS = {
+    code:        { label: `Code ${DEMO_CODE}`, long: 'Confirmation code', icon: 'letter' },
+    access:      { label: 'JW Hub access', long: 'JW Hub access (linked to a person record)', icon: 'key' },
+    application: { label: 'Application', long: 'Submitted application', icon: 'form' },
+    approval:    { label: 'Approval', long: 'Application approval', icon: 'stamp' }
+  };
+  const ITEM_ORDER = ['code', 'access', 'application', 'approval'];
+
+  const TIPS = [
+    'Use a personal email address. Addresses ending in @jwpub.org or @bethel.jw.org are not allowed.',
+    'Your password needs 12 to 256 characters. A long passphrase is a good idea.',
+    'Did the confirmation code not arrive? It can take several minutes. Check the spam or junk folder too.',
+    'After 3 failed logins, the account is locked for up to 30 minutes. More attempts extend the lock.',
+    'Congregation features such as My Applications appear only after the secretary links your account to a person record.',
+    'CO-152 can only be submitted for a confirmed event.',
+    'A-8 and G-8 need the secretary\'s approval first, then the circuit overseer\'s approval.',
+    'Once you submit an application, you cannot change it. Contact the Congregation Service Committee.'
+  ];
+
+  // ============================================================
+  // 2. VILLAGE MAP & PORTRAIT / LANDSCAPE GEOMETRY
+  // ============================================================
+  const T = 40;
+  const COLS = 30;
+  const ROWS = 18;
+  const W = COLS * T;
+  const H = ROWS * T;
+  const HUD_H = 60;
+  const INV_H = 56;
+
+  let portraitMode = window.matchMedia('(max-width: 768px)').matches;
+  try {
+    const savedPortrait = localStorage.getItem(PORTRAIT_KEY);
+    if (savedPortrait === 'on') portraitMode = true;
+    else if (savedPortrait === 'off') portraitMode = false;
+  } catch (e) {}
+
+  function getViewportSize() {
+    if (portraitMode) {
+      return { vw: 360, vh: 540 };
+    }
+    return { vw: 800, vh: 480 };
+  }
+
+  let { vw: VW, vh: VH } = getViewportSize();
+  let CANVAS_H = HUD_H + VH + INV_H;
+
+  const GRID = (() => {
+    const g = Array.from({ length: ROWS }, () => Array(COLS).fill('#'));
+    const fill = (c1, r1, c2, r2, ch) => {
+      for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) g[r][c] = ch;
+    };
+    fill(1, 3, 13, 6, '.');
+    fill(16, 3, 22, 6, '.');
+    fill(24, 3, 28, 6, '.');
+    fill(18, 9, 24, 12, '.');
+    fill(1, 13, 9, 14, '.');
+    fill(4, 7, 26, 7, '=');
+    fill(14, 7, 14, 15, '=');
+    fill(21, 7, 21, 9, '=');
+    fill(21, 12, 21, 15, '=');
+    fill(26, 7, 26, 15, '=');
+    fill(3, 15, 26, 15, '=');
+    fill(2, 1, 3, 2, 'B');
+    fill(5, 1, 6, 2, 'B');
+    fill(8, 1, 9, 2, 'B');
+    fill(11, 1, 12, 2, 'B');
+    fill(17, 1, 18, 2, 'B');
+    fill(20, 1, 21, 2, 'B');
+    fill(25, 1, 26, 2, 'B');
+    fill(2, 10, 6, 12, 'B');
+    fill(20, 10, 22, 11, 'F');
+    g[4][4] = 'P';
+    g[4][12] = 'N';
+    return g;
+  })();
+  const FOUNTAIN = { x: 20 * T, y: 10 * T, w: 3 * T, h: 2 * T };
+
+  const STATIONS = {
+    signup:       { label: 'Create Account', roof: '#b5543c', building: { c1: 2, r1: 1, c2: 3, r2: 2 } },
+    login:        { label: 'Log In', roof: '#c9772e', building: { c1: 5, r1: 1, c2: 6, r2: 2 } },
+    access:       { label: 'Request More Access', roof: '#a8473f', building: { c1: 8, r1: 1, c2: 9, r2: 2 } },
+    applications: { label: 'My Applications', roof: '#8c5a2b', building: { c1: 11, r1: 1, c2: 12, r2: 2 } },
+    accessreq:    { label: 'Access Requests (Congregation)', roof: '#2f6fb0', building: { c1: 17, r1: 1, c2: 18, r2: 2 } },
+    secreview:    { label: 'Review Applications (Congregation)', roof: '#3b82c4', building: { c1: 20, r1: 1, c2: 21, r2: 2 } },
+    coreview:     { label: 'Review Applications (Circuit overseer)', roof: '#6b3fa0', building: { c1: 25, r1: 1, c2: 26, r2: 2 } },
+    helpdesk:     { label: 'Bethel Help Desk', kind: 'bethel', building: { c1: 2, r1: 10, c2: 6, r2: 12 } },
+    phone:        { label: 'Telephone', kind: 'phone', building: { c1: 4, r1: 4, c2: 4, r2: 4 } },
+    board:        { label: 'Notice Board', kind: 'board', building: { c1: 12, r1: 4, c2: 12, r2: 4 } }
+  };
+  for (const s of Object.values(STATIONS)) {
+    const b = s.building;
+    s.rect = { x: b.c1 * T, y: b.r1 * T, w: (b.c2 - b.c1 + 1) * T, h: (b.r2 - b.r1 + 1) * T };
+  }
+
+  function entryOf(stationId) {
+    const s = STATIONS[stationId];
+    return { x: s.rect.x + s.rect.w / 2, y: s.rect.y + s.rect.h + 14 };
+  }
+
+  const START = entryOf('signup');
+
+  const WANDERER_DEFS = [
+    { name: 'Anna', role: 'villager1', c: 10, r: 7 },
+    { name: 'Paul', role: 'villager2', c: 21, r: 13 },
+    { name: 'Rita', role: 'villager3', c: 14, r: 12 }
+  ];
+
+  const PLAYER_RADIUS = 10;
+  const SPEED = 3.0;
+  const CUTSCENE_SPEED = 1.4;
+  const WANDER_SPEED = 1.1;
+  const INTERACT_RANGE = 36;
+  const TALK_RANGE = 36;
+
+  // ============================================================
+  // 3. SMALL HELPERS
+  // ============================================================
+  const $ = sel => document.querySelector(sel);
+  const clamp = (v, lo, hi) => (hi < lo ? lo : Math.min(hi, Math.max(lo, v)));
+
+  const h = (tag, props = {}, ...children) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'checked' || k === 'disabled') el[k] = true;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of children.flat(Infinity)) {
+      if (c === null || c === undefined || c === false) continue;
+      el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    }
+    return el;
+  };
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  function hotColor() {
+    return getComputedStyle(document.documentElement).getPropertyValue('--hot').trim() || '#e0a100';
+  }
+
+  function whyBox(text) {
+    return h('div', { class: 'card why-box' },
+      h('strong', {}, 'Why this matters'),
+      h('span', {}, text)
+    );
+  }
+
+  // ============================================================
+  // 4. SOUND
+  // ============================================================
+  let soundOn = true;
+  try { soundOn = localStorage.getItem(SOUND_KEY) !== 'off'; } catch (e) {}
+  let audioCtx = null;
+
+  function ensureAudio() {
+    if (!soundOn) return null;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) { return null; }
+    return audioCtx;
+  }
+
+  function tone(freq, dur, { type = 'sine', vol = 0.08, delay = 0, slideTo = null } = {}) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const t0 = ac.currentTime + delay;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo) osc.frequency.linearRampToValueAtTime(slideTo, t0 + dur);
+    gain.gain.setValueAtTime(vol, t0);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain).connect(ac.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  }
+
+  const SFX = {
+    step: () => tone(160, 0.04, { type: 'triangle', vol: 0.025 }),
+    door: () => { tone(320, 0.08, { type: 'square', vol: 0.03 }); tone(220, 0.1, { type: 'square', vol: 0.03, delay: 0.08 }); },
+    ring: () => {
+      for (let i = 0; i < 4; i++) {
+        tone(880, 0.07, { vol: 0.05, delay: i * 0.14 });
+        tone(1100, 0.07, { vol: 0.04, delay: i * 0.14 + 0.07 });
+      }
+    },
+    success: () => [523, 659, 784].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.07, delay: i * 0.09 })),
+    error: () => tone(150, 0.2, { type: 'sawtooth', vol: 0.04, slideTo: 110 }),
+    coin: () => { tone(988, 0.07, { type: 'square', vol: 0.035 }); tone(1319, 0.12, { type: 'square', vol: 0.035, delay: 0.07 }); },
+    medal: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.07, delay: i * 0.12 })),
+    tick: () => tone(1400, 0.02, { type: 'square', vol: 0.02 })
+  };
+
+  function updateSoundButton() {
+    const b = $('#sound-btn');
+    const label = `Sound: ${soundOn ? 'On' : 'Off'}`;
+    b.textContent = soundOn ? '🔊' : '🔇';
+    b.setAttribute('aria-label', label);
+    b.setAttribute('title', label);
+    b.setAttribute('aria-pressed', String(soundOn));
+  }
+
+  // ============================================================
+  // 5. STATE AND PERSISTENCE
+  // ============================================================
+  const defaultState = () => ({
+    introSeen: false,
+    pos: { ...START },
+    activeRole: 'publisher',
+    npcs: [],
+    detour: null,
+    done: {},
+    detoursDone: {},
+    draft: {},
+    resume: {},
+    account: null,
+    attempts: 0,
+    locked: false,
+    route: null,
+    accessLinked: false,
+    app: null,
+    xp: 0,
+    mistakes: {},
+    stars: {},
+    medals: [],
+    items: []
+  });
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const s = { ...defaultState(), ...JSON.parse(raw) };
+        const p = s.pos || {};
+        const inside = Object.values(STATIONS).some(st => p.x > st.rect.x && p.x < st.rect.x + st.rect.w && p.y > st.rect.y && p.y < st.rect.y + st.rect.h);
+        if (typeof p.x !== 'number' || typeof p.y !== 'number' || inside) s.pos = { ...START };
+        return s;
+      }
+    } catch (e) {}
+    return defaultState();
+  }
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  let state = load();
+  const setDraft = (key, value) => { state.draft[key] = value; save(); };
+
+  // ============================================================
+  // 6. FORM HELPERS
+  // ============================================================
+  function fieldInput(key, label, opts = {}) {
+    return h('label', { class: 'field' },
+      h('span', {}, label),
+      h('input', {
+        type: opts.type || 'text',
+        placeholder: opts.placeholder || '',
+        autocomplete: 'off',
+        value: state.draft[key] ?? '',
+        oninput: e => {
+          setDraft(key, e.target.value);
+          if (opts.onInput) opts.onInput(e.target.value);
+        }
+      })
+    );
+  }
+
+  function textareaField(key, label) {
+    return h('label', { class: 'field' },
+      h('span', {}, label),
+      h('textarea', { oninput: e => setDraft(key, e.target.value) }, state.draft[key] ?? '')
+    );
+  }
+
+  function radioGroup(key, options) {
+    return h('div', { class: 'radios', role: 'radiogroup' }, options.map(o =>
+      h('label', { class: 'radio' },
+        h('input', {
+          type: 'radio',
+          name: key,
+          value: o.value,
+          checked: state.draft[key] === o.value,
+          onchange: () => setDraft(key, o.value)
+        }),
+        h('span', {}, o.label, o.note ? h('small', {}, ` (${o.note})`) : null)
+      )
+    ));
+  }
+
+  function passwordChecklist() {
+    const list = h('ul', { class: 'checklist' });
+    list.refresh = () => {
+      const p = state.draft.password || '';
+      const rules = [
+        ['Between 12 and 256 characters', p.length >= 12 && p.length <= 256],
+        ['Not a commonly used password', p.length > 0 && !COMMON_PASSWORDS.includes(p.toLowerCase())]
+      ];
+      list.replaceChildren(...rules.map(([text, ok]) =>
+        h('li', { class: ok ? 'ok' : 'bad' }, (ok ? '✔ ' : '✖ ') + text)
+      ));
+    };
+    list.refresh();
+    return list;
+  }
+
+  function quiz(key, q, whyText = null) {
+    return [
+      {
+        render: b => b.append(
+          h('p', {}, q.question),
+          radioGroup(key, q.options.map((o, i) => ({ value: String(i), label: o.label })))
+        ),
+        validate: () => {
+          const v = state.draft[key];
+          if (v === undefined || v === '') return 'Choose an answer.';
+          const opt = q.options[Number(v)];
+          return opt.correct ? null : `Not quite. ${opt.explain}`;
+        }
+      },
+      {
+        render: b => b.append(
+          h('p', {}, q.result),
+          whyText ? whyBox(whyText) : null
+        )
+      }
+    ];
+  }
+
+  // ============================================================
+  // 7. TRAINING STEPS
+  // ============================================================
+  const appByCode = code => APPLICATIONS.find(a => a.code === code);
+
+  function matchRecord() {
+    const a = state.account;
+    if (!a) return null;
+    const full = `${a.firstName} ${a.lastName}`.trim().toLowerCase();
+    return PERSON_RECORDS.find(p => p.name.toLowerCase() === full) || null;
+  }
+
+  const STEPS = {
+    create: {
+      chapter: 1, title: 'Create your account', hotspot: 'signup', role: 'publisher',
+      goal: 'Does Caleb already have a jw.org account? Since he doesn\'t yet, walk to Create Account to set one up for him first.',
+      hint: 'Use a personal email address (like caleb@example.com) or a mobile phone number. Organizational emails (@jwpub.org, @bethel.jw.org) are not allowed. Copy the 6-digit code from the simulated message and paste it into the field.',
+      why: 'A personal email or verified phone confirms the account. Organizational addresses are not used for personal accounts.',
+      finishLabel: 'Create account',
+      screens: [
+        {
+          render: b => b.append(
+            h('p', {}, 'Caleb doesn\'t have a jw.org account yet, so let\'s create one! How would you like to confirm his account?'),
+            radioGroup('identifier', [
+              { value: 'email', label: 'Personal email address' },
+              { value: 'phone', label: 'Mobile phone number', note: 'pilot, where offered' }
+            ]),
+            fieldInput('email', 'Personal email address', { type: 'email', placeholder: 'caleb@example.com' }),
+            fieldInput('phone', 'Mobile phone number', { type: 'tel', placeholder: '555-0100' })
+          ),
+          validate: () => {
+            const id = state.draft.identifier;
+            if (!id) return 'Choose how you want to confirm Caleb\'s account.';
+            if (id === 'email') {
+              const e = (state.draft.email || '').trim().toLowerCase();
+              if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e)) return 'Enter a valid personal email address.';
+              if (ORG_DOMAINS.some(d => e.endsWith(d))) return 'Organizational emails (@jwpub.org, @bethel.jw.org) are not allowed. Use a personal email address.';
+              return null;
+            }
+            if ((state.draft.phone || '').replace(/\D/g, '').length < 10) return 'Enter a valid mobile phone number.';
+            return null;
+          }
+        },
+        {
+          render: b => b.append(
+            h('p', {}, 'Great! Now enter Caleb\'s name so his profile matches his person record.'),
+            fieldInput('firstName', 'First name', { placeholder: 'Caleb' }),
+            fieldInput('lastName', 'Last name', { placeholder: 'Test' })
+          ),
+          validate: () => (state.draft.firstName || '').trim() && (state.draft.lastName || '').trim()
+            ? null : 'Please enter both first name and last name.'
+        },
+        {
+          render: b => {
+            const list = passwordChecklist();
+            b.append(
+              h('p', {}, 'Pick a username and a strong password (at least 12 characters).'),
+              fieldInput('username', 'Username', { placeholder: 'caleb.test' }),
+              fieldInput('password', 'Password', { type: 'password', onInput: () => list.refresh() }),
+              list,
+              h('p', { class: 'muted' }, 'Tip: A memorable passphrase works well and meets the length requirement.')
+            );
+          },
+          validate: () => {
+            if (!(state.draft.username || '').trim()) return 'Choose a username for Caleb.';
+            const p = state.draft.password || '';
+            if (p.length < 12 || p.length > 256) return 'The password must be between 12 and 256 characters.';
+            if (COMMON_PASSWORDS.includes(p.toLowerCase())) return 'That password is too common. Choose a different one.';
+            return null;
+          }
+        },
+        {
+          render: b => {
+            const copyCode = () => {
+              try {
+                navigator.clipboard.writeText(DEMO_CODE).then(
+                  () => toast('Code copied! Paste it into the confirmation field.'),
+                  () => toast('Select the code and copy it (Ctrl+C).')
+                );
+              } catch (e) {
+                toast('Select the code and copy it (Ctrl+C).');
+              }
+            };
+            const codeLine = h('span', { class: 'code-line' }, DEMO_CODE);
+            if (state.draft.identifier === 'phone') {
+              b.append(
+                h('p', {}, `We sent a 6-digit code via SMS to ${state.draft.phone || 'Caleb\'s phone'}. Copy it below to finish:`),
+                h('div', { class: 'card message' },
+                  h('span', { class: 'muted' }, 'Simulated SMS (training)'),
+                  h('strong', {}, 'From: jw.org'),
+                  h('span', {}, 'Your jw.org confirmation code is:'),
+                  codeLine)
+              );
+            } else {
+              b.append(
+                h('p', {}, `We sent a 6-digit code to ${state.draft.email || 'Caleb\'s email'}. Copy it from the message below:`),
+                h('div', { class: 'card message' },
+                  h('span', { class: 'muted' }, 'Simulated email (training)'),
+                  h('strong', {}, 'From: no-reply@jw.org'),
+                  h('span', {}, `To: ${state.draft.email || 'caleb@example.com'}`),
+                  h('strong', {}, 'Subject: Your jw.org confirmation code'),
+                  h('span', {}, 'Use this code to confirm your email address:'),
+                  codeLine)
+              );
+            }
+            giveItem('code');
+            b.append(
+              h('button', { class: 'btn secondary', type: 'button', onclick: copyCode }, 'Copy code'),
+              fieldInput('code', 'Confirmation code', { placeholder: '6 digits' }),
+              h('button', {
+                class: 'btn secondary', type: 'button',
+                onclick: () => {
+                  state.detour = 'hdCode';
+                  save();
+                  closeModal();
+                  toast('Head to the Telephone to call the Help Desk about the missing code.');
+                }
+              }, 'I did not get a code'),
+              whyBox('A personal email or verified phone confirms the account. Organizational addresses are not used for personal accounts.')
+            );
+          },
+          validate: () => (state.draft.code || '').trim() === DEMO_CODE
+            ? null : 'That code doesn\'t match. Check the message above and try again.'
+        }
+      ],
+      complete: () => {
+        const d = state.draft;
+        state.account = {
+          identifier: d.identifier,
+          username: (d.username || '').trim(),
+          password: d.password || '',
+          firstName: (d.firstName || '').trim(),
+          lastName: (d.lastName || '').trim()
+        };
+      }
+    },
+
+    login: {
+      chapter: 1, title: 'Log in', hotspot: 'login', role: 'publisher',
+      goal: 'Now that Caleb has an account, walk to Log In and sign in with his new username and password.',
+      hint: 'Enter the username and password you just created. Watch out: 3 failed attempts lock the account for up to 30 minutes.',
+      why: 'Signing in verifies the account credentials. Too many failed attempts lock the account to protect it.',
+      finishLabel: 'Log in',
+      screens: [
+        {
+          render: b => b.append(
+            h('p', {}, 'Sign in using the username and password you set up for Caleb.'),
+            fieldInput('loginUser', 'Username'),
+            fieldInput('loginPass', 'Password', { type: 'password' }),
+            whyBox('Signing in verifies the account credentials. Too many failed attempts lock the account to protect it.')
+          ),
+          validate: () => {
+            if (state.locked) {
+              state.detour = 'hdLocked';
+              save();
+              closeModal();
+              toast('The account is locked. Use the Telephone to call the Help Desk.');
+              return 'handled';
+            }
+            const u = (state.draft.loginUser || '').trim();
+            const p = state.draft.loginPass || '';
+            if (u === state.account.username && p === state.account.password) {
+              state.attempts = 0;
+              return null;
+            }
+            state.attempts++;
+            if (state.attempts >= 3) {
+              state.locked = true;
+              state.detour = 'hdLocked';
+              save();
+              closeModal();
+              SFX.error();
+              toast('Too many failed attempts. The account is now locked.');
+              return 'handled';
+            }
+            return `Username or password didn't match (attempt ${state.attempts} of 3).`;
+          }
+        }
+      ]
+    },
+
+    requestAccess: {
+      chapter: 1, title: 'Request More Access on JW Hub', hotspot: 'access', role: 'publisher',
+      goal: 'Walk to Request More Access so Caleb can ask for JW Hub access.',
+      hint: 'Select the option that fits Caleb\'s situation (congregation assignment vs. full-time service without one).',
+      why: 'A new account starts without congregation access. Requesting access lets the right team link his profile.',
+      finishLabel: 'Submit request',
+      screens: [
+        {
+          render: b => b.append(
+            h('p', {}, 'Which situation describes Caleb?'),
+            radioGroup('route', [
+              { value: 'congregation', label: 'Users with a congregation assignment' },
+              { value: 'fulltime', label: "I'm in full-time service but not assigned to a congregation" }
+            ])
+          ),
+          validate: () => state.draft.route ? null : 'Please select one of the options.'
+        },
+        {
+          render: b => b.append(
+            h('p', {},
+              state.draft.route === 'fulltime'
+                ? 'Got it! Since there is no congregation assignment, the Help Desk handles this via the User Accounts tool. Head to the Telephone to call them.'
+                : 'Request sent! The congregation secretary can now review it under Congregation Persons > Access Requests.'),
+            whyBox('A new account starts without congregation access. Requesting access lets the right team link his profile.')
+          )
+        }
+      ],
+      complete: () => { state.route = state.draft.route; }
+    },
+
+    accessReview: {
+      chapter: 2, title: 'Access Requests', hotspot: 'accessreq', role: 'secretary',
+      goal: 'As the Secretary, walk to Access Requests and link Caleb\'s account to his person record.',
+      hint: 'Confirm Caleb has a reason to use JW Hub, then link to his matching record instead of creating a duplicate.',
+      why: 'Linking connects the jw.org login to the congregation person record and unlocks the right features.',
+      finishLabel: 'Approve & link',
+      screens: [
+        {
+          render: b => {
+            const a = state.account;
+            b.append(
+              h('p', {}, 'Review Caleb\'s pending request below:'),
+              h('div', { class: 'card' },
+                h('strong', {}, `${a.firstName} ${a.lastName}`),
+                h('span', { class: 'muted' }, `Username: ${a.username}`),
+                h('span', {}, 'Request: Users with a congregation assignment'),
+                h('span', {}, 'Status: Pending')
+              ),
+              h('label', { class: 'radio' },
+                h('input', { type: 'checkbox', checked: !!state.draft.reason, onchange: e => setDraft('reason', e.target.checked) }),
+                h('span', {}, 'Confirmed: this person has a reason to use JW Hub')
+              ),
+              h('p', {}, 'Select the matching person record to link (or create a new one only if none exists):'),
+              radioGroup('linkTo', [
+                ...PERSON_RECORDS.map(p => ({ value: p.id, label: p.name })),
+                { value: 'new', label: 'Create a new person record' }
+              ])
+            );
+          },
+          validate: () => {
+            if (!state.draft.reason) return 'Please confirm that Caleb has a reason to use JW Hub first.';
+            const match = matchRecord();
+            const expected = match ? match.id : 'new';
+            if (state.draft.linkTo !== expected) {
+              return match
+                ? `There is already a record for ${match.name}. Select it to avoid creating a duplicate.`
+                : 'No existing record matches this name — choose "Create a new person record".';
+            }
+            return null;
+          }
+        },
+        {
+          render: b => b.append(
+            h('p', {}, 'All set! Caleb\'s account is linked and his JW Hub access is active.'),
+            whyBox('Linking connects the jw.org login to the congregation person record and unlocks the right features.')
+          )
+        }
+      ],
+      complete: () => { state.accessLinked = true; giveItem('access'); }
+    },
+
+    hdFullTime: {
+      chapter: 2, title: 'Help Desk: full-time servant request', hotspot: 'phone', viaPhone: true, role: 'helpdesk',
+      goal: 'Go to the Telephone to call the Help Desk and process the full-time servant request.',
+      hint: 'Requests from full-time servants without a congregation assignment go to the Help Desk, not the congregation.',
+      why: 'The JW.ORG Help Desk processes accounts without a congregation assignment in the User Accounts tool.',
+      finishLabel: 'Finish',
+      screens: quiz('ftQuestion', {
+        question: 'A full-time servant with no congregation assignment requests access. Who processes the request?',
+        options: [
+          { label: 'The congregation secretary, in Access Requests', explain: 'The congregation does not process requests from people without a congregation assignment.' },
+          { label: 'The JW.ORG Help Desk, in the User Accounts tool', correct: true },
+          { label: 'The circuit overseer', explain: 'The Help Desk handles this case, not the circuit overseer.' }
+        ],
+        result: 'Spot on! The Help Desk links the account in the User Accounts tool so access is granted.'
+      }, 'The JW.ORG Help Desk processes accounts without a congregation assignment in the User Accounts tool.'),
+      complete: () => { state.accessLinked = true; giveItem('access'); }
+    },
+
+    submit: {
+      chapter: 3, title: 'My Applications', hotspot: 'applications', role: 'publisher',
+      goal: 'Walk to My Applications and submit Caleb\'s application to serve at Bethel.',
+      hint: 'Pick A-19 (Volunteer Program) or A-8 (Special Full-Time Service), then add at least 10 characters of details.',
+      why: 'My Applications lists eligible forms. Once submitted, answers can\'t be edited directly — any changes require the Congregation Service Committee.',
+      finishLabel: 'Submit application',
+      screens: [
+        {
+          render: b => b.append(
+            h('p', {}, 'Select the application Caleb wants to submit to serve at Bethel (such as A-19 or A-8):'),
+            radioGroup('appCode', APPLICATIONS.map(a => ({ value: a.code, label: `${a.code}: ${a.name}`, note: a.section })))
+          ),
+          validate: () => state.draft.appCode ? null : 'Please choose an application first.'
+        },
+        {
+          render: b => {
+            const app = appByCode(state.draft.appCode);
+            if (app && app.requiresEvent) {
+              b.append(
+                h('p', {}, 'This form requires selecting a confirmed event:'),
+                radioGroup('eventId', EVENTS.map(e => ({ value: e.id, label: `${e.name} (${e.status})` })))
+              );
+            } else {
+              b.append(h('p', {}, 'Good news: this application does not require choosing an event.'));
+            }
+          },
+          validate: () => {
+            const app = appByCode(state.draft.appCode);
+            if (!app || !app.requiresEvent) return null;
+            if (!state.draft.eventId) return 'Choose an event to continue.';
+            const ev = EVENTS.find(e => e.id === state.draft.eventId);
+            return ev.status === 'Confirmed'
+              ? null
+              : 'That event isn\'t confirmed yet, so the application stays locked. Pick a confirmed event.';
+          }
+        },
+        {
+          render: b => b.append(
+            h('p', {}, 'Add brief details for Caleb\'s application. Remember: once submitted, it cannot be changed directly.'),
+            textareaField('details', 'Details'),
+            whyBox('My Applications lists eligible forms. Once submitted, answers can\'t be edited directly — any changes require the Congregation Service Committee.')
+          ),
+          validate: () => (state.draft.details || '').trim().length >= 10 ? null : 'Please write at least 10 characters in Details.'
+        }
+      ],
+      complete: () => {
+        const app = appByCode(state.draft.appCode);
+        state.app = {
+          code: app.code,
+          name: app.name,
+          approval: app.approval,
+          eventId: app.requiresEvent ? state.draft.eventId : null,
+          status: 'submitted'
+        };
+        giveItem('application');
+      }
+    },
+
+    review: {
+      chapter: 4, title: 'Applications Pending Review', hotspot: 'secreview', role: 'secretary',
+      goal: 'Walk to Review Applications at the Congregation Office and review Caleb\'s submitted application.',
+      hint: 'Everything looks complete here — choose Approve (only return an application if there is a mistake to fix).',
+      why: 'Complete applications can be approved; if something needs fixing, return it to the applicant since submitted forms aren\'t deleted.',
+      finishLabel: 'Complete review',
+      screens: [
+        {
+          render: b => {
+            const a = state.app;
+            b.append(
+              h('p', {}, 'Check the application details and choose your review decision:'),
+              h('div', { class: 'card' },
+                h('strong', {}, `${a.code} ${a.name}`),
+                h('span', {}, `Status: ${STATUS_TEXT[a.status]}`),
+                h('span', {}, `Approval route: ${a.approval.map(r => r === 'secretary' ? 'Secretary' : 'Circuit overseer').join(' then ')}`)
+              ),
+              radioGroup('decision', [
+                { value: 'approve', label: 'Approve' },
+                { value: 'return', label: 'Return to applicant (a mistake must be corrected)' },
+                { value: 'disapprove', label: 'Disapprove' }
+              ])
+            );
+          },
+          validate: () => {
+            if (!state.draft.decision) return 'Choose a decision before continuing.';
+            if (state.draft.decision !== 'approve') {
+              return 'The details are complete with no mistakes, so Approve is the right choice here.';
+            }
+            return null;
+          }
+        },
+        {
+          render: b => {
+            const a = state.app;
+            b.append(
+              h('p', {}, a.approval.includes('co')
+                ? `Secretary review done! Because ${a.code} also needs the circuit overseer, it moves to their queue next.`
+                : 'Approved! The status is now Active and visible in Congregation Persons.'),
+              whyBox('Complete applications can be approved; if something needs fixing, return it to the applicant since submitted forms aren\'t deleted.')
+            );
+          }
+        }
+      ],
+      complete: () => {
+        const a = state.app;
+        a.status = a.approval.includes('co') ? 'waiting_co' : 'active';
+        if (a.status === 'active') giveItem('approval');
+      }
+    },
+
+    coReview: {
+      chapter: 5, title: 'Circuit overseer approval', hotspot: 'coreview', role: 'overseer',
+      goal: 'Walk to Review Applications (Circuit overseer) and give the final approval.',
+      hint: 'A-8 and G-8 need the circuit overseer\'s approval after the secretary approves.',
+      why: 'Final approval completes the workflow so the approved application appears in Congregation Persons.',
+      finishLabel: 'Give final approval',
+      screens: [
+        {
+          render: b => {
+            const a = state.app;
+            b.append(
+              h('p', {}, 'The secretary already approved this application. Ready for your final decision:'),
+              h('div', { class: 'card' },
+                h('strong', {}, `${a.code} ${a.name}`),
+                h('span', {}, 'Secretary status: Approved')
+              ),
+              radioGroup('coDecision', [
+                { value: 'approve', label: 'Approve' },
+                { value: 'return', label: 'Return to applicant (a mistake must be corrected)' },
+                { value: 'disapprove', label: 'Disapprove' }
+              ])
+            );
+          },
+          validate: () => {
+            if (!state.draft.coDecision) return 'Choose your decision first.';
+            if (state.draft.coDecision !== 'approve') {
+              return 'The application is complete, so choose Approve to finish.';
+            }
+            return null;
+          }
+        },
+        {
+          render: b => b.append(
+            h('p', {}, 'Final approval granted! Caleb\'s application is now Active.'),
+            whyBox('Final approval completes the workflow so the approved application appears in Congregation Persons.')
+          )
+        }
+      ],
+      complete: () => { state.app.status = 'active'; giveItem('approval'); }
+    },
+
+    hdLocked: {
+      detour: true, clock: true, chapter: 1, title: 'Help Desk: locked account', hotspot: 'phone', viaPhone: true, role: 'helpdesk',
+      goal: 'Go to the Telephone to call the Help Desk and help with the locked account.',
+      hint: 'Locks last up to 30 minutes, and extra login attempts reset/extend the wait.',
+      finishLabel: 'Finish',
+      screens: quiz('lockedQuestion', {
+        question: 'The account is locked after 3 failed login attempts. What should you tell the user?',
+        options: [
+          { label: 'Reset the password right away', explain: 'The account is locked, not forgotten. Wait for the lock to end first.' },
+          { label: 'Wait up to 30 minutes and avoid more attempts, since extra attempts extend the lock. Check the lock icon on the Change User page', correct: true },
+          { label: 'Create a new account for the user', explain: 'A new account is not needed. The existing account is only temporarily locked.' }
+        ],
+        result: 'Right! The lock lasts up to 30 minutes — pause new attempts and try again once it clears.'
+      }),
+      complete: () => { state.locked = false; state.attempts = 0; }
+    },
+
+    hdCode: {
+      detour: true, chapter: 1, title: 'Help Desk: confirmation code', hotspot: 'phone', viaPhone: true, role: 'helpdesk',
+      goal: 'Go to the Telephone to call the Help Desk about the missing confirmation code.',
+      hint: 'Verify the email address and check spam/junk folders first.',
+      finishLabel: 'Finish',
+      screens: quiz('codeQuestion', {
+        question: 'The user did not receive the 6-digit confirmation code. What do you check first?',
+        options: [
+          { label: 'Ask the user to create a new account', explain: 'A new account is not the first step. Check the address and the spam folder first.' },
+          { label: 'Confirm the email address matches the profile, then check the spam or junk folder', correct: true },
+          { label: 'Reset the password', explain: 'The confirmation code is what verifies the email address, so check that first.' }
+        ],
+        result: 'Exactly! Check the email address and spam folder first, wait 24–48 hours if a mailbox was full, then resend.'
+      })
+    },
+
+    summary: {
+      chapter: 6, title: 'Training summary', hotspot: 'board', role: 'publisher',
+      goal: 'Walk to the Notice Board to review Caleb\'s progress and key takeaways.',
+      hint: 'Open the Notice Board to view the recap and wrap up.',
+      finishLabel: 'Finish training',
+      screens: [{ render: b => b.append(summaryContent()) }]
+    }
+  };
+
+  // ============================================================
+  // 8. FLOW ENGINE, REWARDS, AND SUMMARY
+  // ============================================================
+  function flowSequence() {
+    const seq = [
+      'create', 'login', 'requestAccess',
+      state.route === 'fulltime' ? 'hdFullTime' : 'accessReview',
+      'submit', 'review'
+    ];
+    if (state.app && state.app.approval.includes('co')) seq.push('coReview');
+    seq.push('summary');
+    return seq;
+  }
+
+  function currentStepId() {
+    if (state.detour) return state.detour;
+    return flowSequence().find(id => !state.done[id]) || null;
+  }
+
+  function targetStation() {
+    const id = currentStepId();
+    return id ? STEPS[id].hotspot : 'board';
+  }
+
+  const level = () => Math.floor(state.xp / 50) + 1;
+  const floaters = [];
+
+  function addXP(n, label) {
+    const before = level();
+    state.xp += n;
+    floaters.push({ text: `+${n} XP${label ? ' ' + label : ''}`, x: state.pos.x, y: state.pos.y - 74, start: performance.now() });
+    if (level() > before) toast(`Level up! You are now level ${level()}.`);
+  }
+
+  function itemLabel(id) {
+    if (id === 'application' && state.app) return `${state.app.code} form`;
+    return ITEMS[id].label;
+  }
+
+  function giveItem(id) {
+    if (state.items.includes(id)) return;
+    state.items.push(id);
+    save();
+    SFX.coin();
+    toast(`New item: ${ITEMS[id].long}`);
+  }
+
+  function chapterDone(ch) {
+    return flowSequence().filter(id => STEPS[id].chapter === ch).every(id => state.done[id]);
+  }
+
+  function chapterMistakes(ch) {
+    return Object.keys(STEPS)
+      .filter(id => STEPS[id].chapter === ch)
+      .reduce((sum, id) => sum + (state.mistakes[id] || 0), 0);
+  }
+
+  function chapterStars(ch) {
+    const m = chapterMistakes(ch);
+    return m === 0 ? 3 : (m <= 2 ? 2 : 1);
+  }
+
+  function computeMedals() {
+    const flow = flowSequence();
+    return MEDAL_ROLES.filter(role => {
+      const flowSteps = flow.filter(id => STEPS[id].role === role && id !== 'summary');
+      const detours = Object.keys(STEPS).filter(id => STEPS[id].detour && STEPS[id].role === role && state.detoursDone[id]);
+      const all = flowSteps.concat(detours);
+      if (!all.length) return false;
+      if (state.detour && STEPS[state.detour].role === role) return false;
+      return all.every(id => state.done[id] || state.detoursDone[id]);
+    });
+  }
+
+  function checkMedals() {
+    for (const role of computeMedals()) {
+      if (state.medals.includes(role)) continue;
+      state.medals.push(role);
+      SFX.medal();
+      toast(`Medal earned: ${ROLE_LABEL[role]}`);
+    }
+  }
+
+  const starText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+
+  function summaryContent() {
+    const app = state.app;
+    const rules = [
+      'Account: use a personal email (not @jwpub.org or @bethel.jw.org).',
+      'Congregation features need access approved and linked by the secretary.',
+      'A submitted application cannot be changed or deleted: approve it or return it.',
+      'CO-152 needs a confirmed event. A-8 and G-8 also need the circuit overseer.'
+    ];
+    const accessText = state.accessLinked
+      ? (state.route === 'fulltime' ? 'granted by the Help Desk' : 'approved and linked by the secretary')
+      : 'not granted yet';
+    const chapters = [1, 2, 3, 4, 5].filter(ch => state.stars[ch]);
+    return h('div', {},
+      h('p', {}, 'Nice work guiding Caleb through the process! Here is where things stand:'),
+      h('div', { class: 'card' },
+        h('span', {}, `Account: ${state.account ? `created (${state.account.username})` : 'not created'}`),
+        h('span', {}, `Access: ${accessText}`),
+        h('span', {}, `Application: ${app ? `${app.code} ${app.name} - ${STATUS_TEXT[app.status]}` : 'not submitted'}`)
+      ),
+      h('h3', {}, 'Your score'),
+      h('div', { class: 'card' },
+        h('span', {}, `XP: ${state.xp} (level ${level()})`),
+        chapters.map(ch => h('span', {}, `Chapter ${ch}: ${starText(state.stars[ch])}`)),
+        h('span', {}, `Medals: ${state.medals.length ? state.medals.map(r => ROLE_LABEL[r]).join(', ') : 'none yet'}`),
+        h('span', {}, `Items: ${state.items.length ? state.items.map(i => ITEMS[i].long).join(', ') : 'none'}`)
+      ),
+      h('h3', {}, 'Key rules'),
+      h('ul', {}, rules.map(r => h('li', {}, r)))
+    );
+  }
+
+  // ============================================================
+  // 9. WINDOWS & IN-GAME SPEECH INSTRUCTION BALLOON
+  // ============================================================
+  const $modal = $('#modal');
+  const $title = $('#m-title');
+  const $body = $('#m-body');
+  const $err = $('#m-error');
+  const $foot = $('#m-foot');
+  const $back = $('#m-back');
+  const $next = $('#m-next');
+  const modal = { step: null, stepId: null, index: 0 };
+  const isModalOpen = () => !$modal.hidden;
+
+  let speechBubble = {
+    visible: true,
+    speaker: 'JW Hub',
+    text: ''
+  };
+
+  function syncInstructionBubble() {
+    const id = currentStepId();
+    const step = id ? STEPS[id] : null;
+    const target = targetStation();
+    speechBubble.speaker = 'JW Hub';
+    if (!step) {
+      speechBubble.text = 'Training complete! Tap the Notice Board to see the full summary.';
+      return;
+    }
+    const nextLabel = target ? STATIONS[target].label : '';
+    speechBubble.text = `${step.goal}${nextLabel ? ` Next: ${nextLabel}.` : ''}`;
+  }
+
+  function showHelpInGameBubble() {
+    speechBubble.visible = true;
+    speechBubble.speaker = 'JW Hub';
+    speechBubble.text = 'Drag anywhere to use the virtual joystick, tap a building to walk, or press E to interact.';
+    $('#stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function openModal(step, stepId = null) {
+    modal.step = step;
+    modal.stepId = stepId;
+    modal.index = stepId ? Math.min(state.resume[stepId] || 0, step.screens.length - 1) : 0;
+    showScreen();
+    $modal.hidden = false;
+    $next.focus();
+    if (stepId) SFX.door();
+  }
+
+  function showScreen() {
+    const screens = modal.step.screens;
+    const s = screens[modal.index];
+    $title.textContent = screens.length > 1
+      ? `${modal.step.title} (${modal.index + 1}/${screens.length})`
+      : modal.step.title;
+    $body.replaceChildren();
+    s.render($body);
+    $err.textContent = '';
+    $foot.hidden = !!modal.step.noFooter;
+    $back.hidden = modal.index === 0;
+    $next.textContent = modal.index === screens.length - 1
+      ? (modal.step.finishLabel || 'Finish')
+      : 'Next';
+    if (modal.stepId) { state.resume[modal.stepId] = modal.index; save(); }
+  }
+
+  function closeModal() {
+    $modal.hidden = true;
+    modal.step = null;
+    modal.stepId = null;
+    refresh();
+  }
+
+  function nextScreen() {
+    const s = modal.step.screens[modal.index];
+    const result = s.validate ? s.validate() : null;
+    if (result === 'handled') return;
+    if (result) {
+      $err.textContent = result;
+      if (modal.stepId) {
+        state.mistakes[modal.stepId] = (state.mistakes[modal.stepId] || 0) + 1;
+        save();
+      }
+      SFX.error();
+      return;
+    }
+    if (modal.index < modal.step.screens.length - 1) {
+      modal.index++;
+      showScreen();
+      return;
+    }
+    completeStep();
+  }
+
+  function completeStep() {
+    const id = modal.stepId;
+    const step = modal.step;
+    closeModal();
+    if (!id) {
+      if (step.then) step.then();
+      return;
+    }
+    delete state.resume[id];
+    if (step.detour) {
+      state.detour = null;
+      state.detoursDone[id] = true;
+    } else {
+      state.done[id] = true;
+    }
+    if (step.complete) step.complete();
+
+    const mistakes = state.mistakes[id] || 0;
+    addXP(mistakes === 0 ? 20 : 10, mistakes === 0 ? 'Perfect!' : null);
+    SFX.success();
+
+    const windows = [];
+    const ch = step.chapter;
+    if (!step.detour && ch < 6 && !state.stars[ch] && chapterDone(ch)) {
+      state.stars[ch] = chapterStars(ch);
+      windows.push(starsWindow(ch));
+    }
+    checkMedals();
+    save();
+    refresh();
+
+    const after = () => continueFlow();
+    showChain(windows, step.clock ? () => startClock(after) : after);
+  }
+
+  function showChain(list, done) {
+    if (!list.length) { done(); return; }
+    const w = list.shift();
+    w.then = () => showChain(list, done);
+    openModal(w);
+  }
+
+  function infoWindow(title, text) {
+    return {
+      title,
+      finishLabel: 'Close',
+      screens: [{ render: b => b.append(h('p', {}, text)) }]
+    };
+  }
+
+  function openInfo(title, text, then) {
+    openModal({ ...infoWindow(title, text), then });
+  }
+
+  function openHelp() {
+    showHelpInGameBubble();
+  }
+
+  function openIntro() {
+    openModal({
+      title: 'Welcome to JW Hub Applications Training',
+      finishLabel: 'Start Mission',
+      screens: [{
+        render: b => b.append(
+          h('p', {}, 'Caleb wants to submit an application to serve at Bethel. Your mission is to guide him through this process.'),
+          h('p', {}, 'Does Caleb already have a jw.org account? If not, he will first need to create a new account before requesting access and submitting his application (such as A-19 or A-8).')
+        )
+      }],
+      then: () => { state.introSeen = true; save(); syncInstructionBubble(); }
+    });
+  }
+
+  function starsWindow(ch) {
+    const stars = state.stars[ch];
+    const m = chapterMistakes(ch);
+    return {
+      title: 'Chapter complete!',
+      finishLabel: 'Continue',
+      screens: [{
+        render: b => b.append(
+          h('p', { class: 'stars', 'aria-label': `${stars} of 3 stars` }, starText(stars)),
+          h('p', {}, `Chapter ${ch}: ${CHAPTER_TITLES[ch]}`),
+          h('p', { class: 'muted' }, stars === 3
+            ? 'No mistakes. Well done!'
+            : `Mistakes in this chapter: ${m}. Replay to earn up to 3 stars.`)
+        )
+      }]
+    };
+  }
+
+  const stationOfStep = step => (step.viaPhone ? 'helpdesk' : step.hotspot);
+
+  function applyHandover(roleTo, stationId, onArrive, resume = false) {
+    const from = state.activeRole;
+    const parked = state.npcs.find(n => n.role === roleTo);
+    if (from !== roleTo) {
+      state.npcs = state.npcs.filter(n => n.role !== roleTo && n.role !== from);
+      state.npcs.push({ role: from, x: state.pos.x, y: state.pos.y, facing: motion.facing });
+    }
+    state.activeRole = roleTo;
+    if (resume && parked) {
+      state.pos = { x: parked.x, y: parked.y };
+      motion.facing = parked.facing || 'down';
+      focus = { x: parked.x, y: parked.y, until: performance.now() + 1500 };
+      save();
+      return;
+    }
+    const s = STATIONS[stationId];
+    const entry = entryOf(stationId);
+    state.pos = { x: entry.x, y: s.rect.y + s.rect.h - 16 };
+    motion.facing = 'down';
+    focus = { x: entry.x, y: s.rect.y + s.rect.h / 2 + 10, until: performance.now() + 1800 };
+    autoPath = { points: [entry], onArrive, cutscene: true };
+    SFX.door();
+    save();
+  }
+
+  function handoverWindow(targetId) {
+    const target = STEPS[targetId];
+    const from = state.activeRole;
+    const station = stationOfStep(target);
+    const parked = state.npcs.find(n => n.role === target.role);
+    return {
+      title: 'Role change',
+      finishLabel: 'Continue',
+      screens: [{
+        render: b => b.append(
+          h('p', {}, `${ROLE_LABEL[from]} will wait right here.`),
+          h('p', {}, parked
+            ? `You are stepping in as ${ROLE_LABEL[target.role]} where you left off. Next, head over to ${STATIONS[station].label}.`
+            : `You are stepping in as ${ROLE_LABEL[target.role]} outside ${STATIONS[station].label}.`)
+        )
+      }],
+      then: () => applyHandover(target.role, station, () => openModal(target, targetId), true)
+    };
+  }
+
+  function continueFlow() {
+    refresh();
+    const next = currentStepId();
+    if (!next) return;
+    const s = STEPS[next];
+    if (s.role !== state.activeRole && !s.viaPhone) openModal(handoverWindow(next));
+  }
+
+  function callIntro(step, id) {
+    return {
+      title: 'Calling the Help Desk',
+      finishLabel: 'Take the call',
+      cancelable: true,
+      screens: [{
+        render: b => b.append(
+          h('p', {}, 'You pick up the telephone and call the Help Desk. An agent answers from Bethel Help Desk.'),
+          h('p', {}, 'The agent hands the case over to you — you\'re now playing as Help Desk.')
+        )
+      }],
+      then: () => applyHandover(step.role, 'helpdesk', () => openModal(step, id))
+    };
+  }
+
+  function openTip(w) {
+    const tip = TIPS[w.tipIndex % TIPS.length];
+    w.tipIndex++;
+    speechBubble.visible = true;
+    speechBubble.speaker = w.name;
+    speechBubble.text = tip;
+  }
+
+  let clockAnim = null;
+  function startClock(done) {
+    clockAnim = { start: performance.now(), dur: 3200, done, ticks: 0 };
+  }
+
+  $next.addEventListener('click', nextScreen);
+  $back.addEventListener('click', () => {
+    modal.index = Math.max(0, modal.index - 1);
+    showScreen();
+  });
+  function dismissModal() {
+    const step = modal.step;
+    const id = modal.stepId;
+    closeModal();
+    if (!id && step && step.then && !step.cancelable) step.then();
+  }
+  $('#m-close').addEventListener('click', dismissModal);
+
+  // ============================================================
+  // 10. MOVEMENT, VIRTUAL JOYSTICK, PATHFINDING, AND INTERACTION
+  // ============================================================
+  const isWalkTile = (c, r) =>
+    c >= 0 && r >= 0 && c < COLS && r < ROWS && (GRID[r][c] === '.' || GRID[r][c] === '=');
+
+  const walkableAt = (px, py) => isWalkTile(Math.floor(px / T), Math.floor(py / T));
+
+  function blockedAt(x, y) {
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      if (!walkableAt(x + Math.cos(a) * PLAYER_RADIUS, y + Math.sin(a) * PLAYER_RADIUS)) return true;
+    }
+    return !walkableAt(x, y);
+  }
+
+  function tryMove(ax, ay) {
+    const nx = state.pos.x + ax;
+    const ny = state.pos.y + ay;
+    if (blockedAt(nx, ny)) return false;
+    state.pos.x = nx;
+    state.pos.y = ny;
+    return true;
+  }
+
+  const motion = { facing: 'down', walking: false, phase: 0 };
+  let autoPath = null;
+  let focus = null;
+  let wrongAlert = null;
+
+  const joystick = {
+    active: false,
+    engaged: false,
+    pointerId: null,
+    originX: 0,
+    originY: 0,
+    knobX: 0,
+    knobY: 0,
+    dx: 0,
+    dy: 0,
+    maxRadius: 42,
+    deadzone: 10
+  };
+
+  function resetJoystick() {
+    joystick.active = false;
+    joystick.engaged = false;
+    joystick.pointerId = null;
+    joystick.dx = 0;
+    joystick.dy = 0;
+  }
+
+  function triggerWrongLocation(stationId, message) {
+    wrongAlert = { stationId, message, until: performance.now() + 3400 };
+    SFX.error();
+  }
+
+  const facingFor = (dx, dy, current) => {
+    if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left';
+    if (dy !== 0) return dy > 0 ? 'down' : 'up';
+    return current;
+  };
+
+  const tileCenter = t => ({ x: t.c * T + T / 2, y: t.r * T + T / 2 });
+
+  function findPathFrom(start, goal) {
+    const key = (c, r) => r * COLS + c;
+    const prev = new Map([[key(start.c, start.r), null]]);
+    const queue = [start];
+    while (queue.length) {
+      const cur = queue.shift();
+      if (goal(cur.c, cur.r)) {
+        const path = [];
+        for (let node = cur; node; node = prev.get(key(node.c, node.r))) path.unshift(node);
+        return path;
+      }
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nc = cur.c + dc;
+        const nr = cur.r + dr;
+        if (!isWalkTile(nc, nr) || prev.has(key(nc, nr))) continue;
+        prev.set(key(nc, nr), cur);
+        queue.push({ c: nc, r: nr });
+      }
+    }
+    return null;
+  }
+
+  const playerTile = () => ({ c: Math.floor(state.pos.x / T), r: Math.floor(state.pos.y / T) });
+  const findPath = goal => findPathFrom(playerTile(), goal);
+
+  function besideStation(c, r, stationId) {
+    const b = STATIONS[stationId].building;
+    if (!isWalkTile(c, r)) return false;
+    return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => {
+      const nc = c + dc;
+      const nr = r + dr;
+      return nc >= b.c1 && nc <= b.c2 && nr >= b.r1 && nr <= b.r2;
+    });
+  }
+
+  function startAutoWalk(tiles, onArrive) {
+    wrongAlert = null;
+    autoPath = { points: tiles.map(tileCenter), onArrive, cutscene: false };
+  }
+
+  function stepAutoWalk() {
+    const speed = (autoPath.cutscene ? CUTSCENE_SPEED : SPEED) * dt;
+    const p = autoPath.points[0];
+    const dx = p.x - state.pos.x;
+    const dy = p.y - state.pos.y;
+    const d = Math.hypot(dx, dy);
+    motion.facing = facingFor(dx, dy, motion.facing);
+    motion.walking = true;
+    motion.phase += 0.3 * dt;
+    if (d > speed) {
+      state.pos.x += (dx / d) * speed;
+      state.pos.y += (dy / d) * speed;
+      return;
+    }
+    state.pos.x = p.x;
+    state.pos.y = p.y;
+    autoPath.points.shift();
+    if (autoPath.points.length) return;
+    const { onArrive, cutscene } = autoPath;
+    autoPath = null;
+    motion.walking = false;
+    save();
+    if (onArrive) {
+      if (cutscene) setTimeout(onArrive, 300);
+      else onArrive();
+    }
+  }
+
+  function distanceTo(rect) {
+    const p = state.pos;
+    const dx = Math.max(rect.x - p.x, 0, p.x - (rect.x + rect.w));
+    const dy = Math.max(rect.y - p.y, 0, p.y - (rect.y + rect.h));
+    return Math.hypot(dx, dy);
+  }
+
+  function nearestStationId() {
+    const id = currentStepId();
+    const wanted = [targetStation(), id && STEPS[id].hotspot, id && STEPS[id].alt].filter(Boolean);
+    for (const w of wanted) if (distanceTo(STATIONS[w].rect) <= INTERACT_RANGE) return w;
+    let best = null;
+    let bestDist = Infinity;
+    for (const [id, s] of Object.entries(STATIONS)) {
+      const d = distanceTo(s.rect);
+      if (d < bestDist) { best = id; bestDist = d; }
+    }
+    return bestDist <= INTERACT_RANGE ? best : null;
+  }
+
+  const ROAD_TILES = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (GRID[r][c] === '=') ROAD_TILES.push({ c, r });
+
+  const wanderers = WANDERER_DEFS.map((d, i) => ({
+    name: d.name, role: d.role, x: d.c * T + T / 2, y: d.r * T + T / 2,
+    path: [], waitUntil: 0, facing: 'down', phase: 0, walking: false, tipIndex: i * 3
+  }));
+
+  function updateWanderers(now) {
+    for (const w of wanderers) {
+      if (now < w.waitUntil) { w.walking = false; continue; }
+      if (!w.path.length) {
+        const target = ROAD_TILES[Math.floor(Math.random() * ROAD_TILES.length)];
+        const start = { c: Math.floor(w.x / T), r: Math.floor(w.y / T) };
+        const tiles = findPathFrom(start, (c, r) => c === target.c && r === target.r);
+        if (!tiles || tiles.length < 2) { w.waitUntil = now + 1000; continue; }
+        w.path = tiles.slice(1).map(tileCenter);
+      }
+      const p = w.path[0];
+      const dx = p.x - w.x;
+      const dy = p.y - w.y;
+      const d = Math.hypot(dx, dy);
+      w.facing = facingFor(dx, dy, w.facing);
+      w.walking = true;
+      w.phase += 0.22 * dt;
+      const speed = WANDER_SPEED * dt;
+      if (d > speed) {
+        w.x += (dx / d) * speed;
+        w.y += (dy / d) * speed;
+      } else {
+        w.x = p.x;
+        w.y = p.y;
+        w.path.shift();
+        if (!w.path.length) w.waitUntil = now + 1500 + Math.random() * 2500;
+      }
+    }
+  }
+
+  function nearestWanderer() {
+    let best = null;
+    let bestDist = TALK_RANGE;
+    for (const w of wanderers) {
+      const d = Math.hypot(w.x - state.pos.x, w.y - state.pos.y);
+      if (d <= bestDist) { best = w; bestDist = d; }
+    }
+    return best;
+  }
+
+  function talkTo(w) {
+    wrongAlert = null;
+    w.walking = false;
+    w.facing = facingFor(state.pos.x - w.x, state.pos.y - w.y, w.facing);
+    motion.facing = facingFor(w.x - state.pos.x, w.y - state.pos.y, motion.facing);
+    openTip(w);
+  }
+
+  const busy = () => (autoPath && autoPath.cutscene) || !!clockAnim;
+
+  function updateQuickInteractButton() {
+    const btn = $('#quick-interact-btn');
+    if (!btn) return;
+    const canInteract = !isModalOpen() && !busy() && (!!nearestWanderer() || !!nearestStationId());
+    btn.hidden = !canInteract;
+  }
+
+  function interact(stationId) {
+    if (busy()) return;
+    if (!stationId) { toast('Walk along the road to a building, then press E.'); return; }
+    const id = currentStepId();
+    const step = id ? STEPS[id] : null;
+    const role = state.activeRole;
+
+    if (role === 'overseer' && stationId === 'coreview' && id !== 'coReview') {
+      triggerWrongLocation(stationId, 'There are no applications for you to approve right now.');
+      return;
+    }
+    if (role === 'secretary' && (stationId === 'secreview' || stationId === 'accessreq')) {
+      if (stationId === 'secreview' && id !== 'review') {
+        triggerWrongLocation(stationId, 'There are no applications for you to approve right now.');
+        return;
+      }
+      if (stationId === 'accessreq' && id !== 'accessReview') {
+        triggerWrongLocation(stationId, 'There are no access requests to approve right now.');
+        return;
+      }
+    }
+    if (role === 'helpdesk' && (stationId === 'helpdesk' || stationId === 'phone')) {
+      const hasTicket = !!step && step.role === 'helpdesk';
+      if (!hasTicket) {
+        triggerWrongLocation(stationId, 'There are no support tickets to handle right now.');
+        return;
+      }
+    }
+
+    if (!step) {
+      if (stationId === 'board') {
+        wrongAlert = null;
+        openModal(STEPS.summary);
+        return;
+      }
+      triggerWrongLocation(stationId, 'Training complete! Open the Notice Board for the summary.');
+      return;
+    }
+    if (step.hotspot !== stationId && step.alt !== stationId) {
+      triggerWrongLocation(stationId, `Wrong place! Go to ${STATIONS[targetStation()].label}.`);
+      return;
+    }
+    if (step.viaPhone && stationId === 'phone') {
+      wrongAlert = null;
+      SFX.ring();
+      openModal(callIntro(step, id));
+      return;
+    }
+    if (step.role !== state.activeRole && !step.viaPhone) {
+      triggerWrongLocation(stationId, `Not authorized! Only the ${ROLE_LABEL[step.role]} can enter here.`);
+      return;
+    }
+    wrongAlert = null;
+    openModal(step, id);
+  }
+
+  const ROLE_HOME = { publisher: 'signup', secretary: 'accessreq', overseer: 'coreview', helpdesk: 'helpdesk' };
+  function switchCharacter(role) {
+    if (role === state.activeRole || isModalOpen() || busy()) return;
+    wrongAlert = null;
+    const id = currentStepId();
+    const step = id ? STEPS[id] : null;
+    const station = step && step.role === role && !step.viaPhone ? step.hotspot : ROLE_HOME[role];
+    applyHandover(role, station, null, true);
+    refresh();
+    toast(`You are now playing as ${ROLE_LABEL[role]}.`);
+  }
+
+  function pressInteract() {
+    if (isModalOpen() || busy()) return;
+    const w = nearestWanderer();
+    if (w) { talkTo(w); return; }
+    interact(nearestStationId());
+  }
+
+  const held = { up: false, down: false, left: false, right: false };
+  const KEYMAP = {
+    arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down',
+    arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right'
+  };
+  window.addEventListener('keydown', e => {
+    ensureAudio();
+    const k = e.key.toLowerCase();
+    if (KEYMAP[k]) {
+      if (!isModalOpen()) { held[KEYMAP[k]] = true; e.preventDefault(); }
+      return;
+    }
+    if (k === 'escape' && isModalOpen()) { dismissModal(); return; }
+    if (['1', '2', '3', '4'].includes(k) && !isModalOpen() && !e.repeat) {
+      switchCharacter(MEDAL_ROLES[Number(k) - 1]);
+      return;
+    }
+    if ((k === 'e' || k === 'enter') && !isModalOpen() && !e.repeat) {
+      e.preventDefault();
+      pressInteract();
+    }
+  });
+  window.addEventListener('keyup', e => {
+    const dir = KEYMAP[e.key.toLowerCase()];
+    if (dir) held[dir] = false;
+  });
+  window.addEventListener('blur', () => {
+    Object.keys(held).forEach(k => { held[k] = false; });
+    resetJoystick();
+  });
+  window.addEventListener('pointerdown', () => ensureAudio(), { once: true });
+
+  document.querySelectorAll('[data-dir]').forEach(btn => {
+    const dir = btn.dataset.dir;
+    btn.addEventListener('pointerdown', e => { held[dir] = true; e.preventDefault(); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev =>
+      btn.addEventListener(ev, () => { held[dir] = false; })
+    );
+  });
+  $('#interact-btn').addEventListener('click', pressInteract);
+  $('#quick-interact-btn').addEventListener('click', pressInteract);
+
+  let actionsOpen = false;
+  let dpadOpen = false;
+
+  function setActionsOpen(open, scroll = false) {
+    actionsOpen = open;
+    $('#actions-btn').setAttribute('aria-expanded', String(open));
+    $('#actions-panel').hidden = !open;
+    $('#actions-drawer').hidden = !open;
+    $('#main-layout').classList.toggle('actions-hidden', !open);
+    if (open && scroll) {
+      requestAnimationFrame(() => {
+        $('#actions-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }
+
+  function setDpadOpen(open) {
+    dpadOpen = open;
+    $('#dpad-btn').setAttribute('aria-expanded', String(open));
+    $('#dpad-controls').hidden = !open;
+  }
+
+  const canvas = $('#stage');
+  const ctx = canvas.getContext('2d');
+  let dpr = window.devicePixelRatio || 1;
+
+  function applyPortraitLayout(savePref = false) {
+    dpr = window.devicePixelRatio || 1;
+    const sz = getViewportSize();
+    VW = sz.vw;
+    VH = sz.vh;
+    CANVAS_H = HUD_H + VH + INV_H;
+    document.body.classList.toggle('portrait-mode', portraitMode);
+    const pBtn = $('#portrait-btn');
+    pBtn.setAttribute('aria-pressed', String(portraitMode));
+    canvas.width = VW * dpr;
+    canvas.height = CANVAS_H * dpr;
+    if (savePref) {
+      try { localStorage.setItem(PORTRAIT_KEY, portraitMode ? 'on' : 'off'); } catch (e) {}
+    }
+    updateCamera(true);
+  }
+
+  $('#actions-btn').addEventListener('click', () => {
+    const nextOpen = !actionsOpen;
+    setActionsOpen(nextOpen, nextOpen);
+  });
+  $('#dpad-btn').addEventListener('click', () => setDpadOpen(!dpadOpen));
+  $('#portrait-btn').addEventListener('click', () => {
+    portraitMode = !portraitMode;
+    applyPortraitLayout(true);
+  });
+  $('#help-btn').addEventListener('click', openHelp);
+
+  const cam = { x: 0, y: 0 };
+  function updateCamera(snap) {
+    const tx = clamp(state.pos.x - VW / 2, 0, Math.max(0, W - VW));
+    const ty = clamp(state.pos.y - VH / 2, 0, Math.max(0, H - VH));
+    if (snap) { cam.x = tx; cam.y = ty; return; }
+    const k = 1 - Math.pow(0.88, dt);
+    cam.x += (tx - cam.x) * k;
+    cam.y += (ty - cam.y) * k;
+  }
+
+  function getBubbleRect() {
+    if (!speechBubble.visible || !speechBubble.text) return null;
+    const isNarrow = VW < 480;
+    const iconSize = isNarrow ? 42 : 54;
+    const padX = isNarrow ? 10 : 14;
+    const iconX = isNarrow ? 8 : 14;
+    const boxX = iconX + iconSize + (isNarrow ? 8 : 12);
+    const boxW = Math.min(VW - boxX - (isNarrow ? 8 : 14), 520);
+    const titleH = isNarrow ? 18 : 22;
+    const lineH = isNarrow ? 17 : 21;
+    const fontSize = isNarrow ? 13 : 16;
+    ctx.save();
+    ctx.font = `${fontSize}px system-ui, sans-serif`;
+    const lines = wrapLines(speechBubble.text, boxW - padX * 2 - 16);
+    ctx.restore();
+    const boxH = Math.max(iconSize, titleH + lines.length * lineH + (isNarrow ? 12 : 16));
+    const bottomY = HUD_H + VH - (isNarrow ? 10 : 14);
+    const boxY = bottomY - boxH;
+    const iconY = bottomY - iconSize;
+    return {
+      x: boxX, y: boxY, w: boxW, h: boxH,
+      iconX, iconY, iconSize, lines, lineH, fontSize, isNarrow
+    };
+  }
+
+  function handleTapAt(sx, sy) {
+    const bRect = getBubbleRect();
+    if (bRect && sx >= bRect.x && sx <= bRect.x + bRect.w && sy >= bRect.y && sy <= bRect.y + bRect.h) {
+      speechBubble.visible = false;
+      return;
+    }
+
+    if (sy < HUD_H || sy > HUD_H + VH) return;
+    const x = sx + cam.x;
+    const y = sy - HUD_H + cam.y;
+
+    const person = wanderers.find(w => Math.hypot(w.x - x, w.y - 30 - y) < 26);
+    if (person) {
+      if (Math.hypot(person.x - state.pos.x, person.y - state.pos.y) <= TALK_RANGE + 20) { talkTo(person); return; }
+      const tc = Math.floor(person.x / T);
+      const tr = Math.floor(person.y / T);
+      const path = findPath((c, rr) => c === tc && rr === tr);
+      if (path) startAutoWalk(path, () => { const w = nearestWanderer(); if (w) talkTo(w); });
+      return;
+    }
+
+    const id = Object.keys(STATIONS).find(k => {
+      const s = STATIONS[k].rect;
+      return x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h;
+    });
+    if (id) {
+      if (distanceTo(STATIONS[id].rect) <= INTERACT_RANGE) { interact(id); return; }
+      const path = findPath((c, rr) => besideStation(c, rr, id));
+      if (!path) { toast('There is no road to that place from here.'); return; }
+      startAutoWalk(path, () => interact(id));
+      return;
+    }
+    const c = Math.floor(x / T);
+    const rr = Math.floor(y / T);
+    if (!isWalkTile(c, rr)) return;
+    const path = findPath((pc, pr) => pc === c && pr === rr);
+    if (path) startAutoWalk(path, null);
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (isModalOpen() || busy()) return;
+    const r = canvas.getBoundingClientRect();
+    const sx = (e.clientX - r.left) * (VW / r.width);
+    const sy = (e.clientY - r.top) * (CANVAS_H / r.height);
+    if (sy < HUD_H || sy > HUD_H + VH) return;
+
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    joystick.active = true;
+    joystick.engaged = false;
+    joystick.pointerId = e.pointerId;
+    joystick.originX = sx;
+    joystick.originY = sy;
+    joystick.knobX = sx;
+    joystick.knobY = sy;
+    joystick.dx = 0;
+    joystick.dy = 0;
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!joystick.active || e.pointerId !== joystick.pointerId) return;
+    const r = canvas.getBoundingClientRect();
+    const sx = (e.clientX - r.left) * (VW / r.width);
+    const sy = (e.clientY - r.top) * (CANVAS_H / r.height);
+    const vx = sx - joystick.originX;
+    const vy = sy - joystick.originY;
+    const dist = Math.hypot(vx, vy);
+
+    if (!joystick.engaged && dist >= joystick.deadzone) {
+      joystick.engaged = true;
+      autoPath = null;
+    }
+
+    if (joystick.engaged) {
+      const clampedDist = Math.min(dist, joystick.maxRadius);
+      const ang = Math.atan2(vy, vx);
+      joystick.knobX = joystick.originX + Math.cos(ang) * clampedDist;
+      joystick.knobY = joystick.originY + Math.sin(ang) * clampedDist;
+      joystick.dx = (Math.cos(ang) * clampedDist) / joystick.maxRadius;
+      joystick.dy = (Math.sin(ang) * clampedDist) / joystick.maxRadius;
+    }
+  });
+
+  function finishJoystickPointer(e) {
+    if (!joystick.active || e.pointerId !== joystick.pointerId) return;
+    const wasEngaged = joystick.engaged;
+    const tapX = joystick.originX;
+    const tapY = joystick.originY;
+    resetJoystick();
+    try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+    if (!wasEngaged && !isModalOpen() && !busy()) {
+      handleTapAt(tapX, tapY);
+    }
+  }
+
+  canvas.addEventListener('pointerup', finishJoystickPointer);
+  canvas.addEventListener('pointercancel', finishJoystickPointer);
+
+  $('#hint-btn').addEventListener('click', () => {
+    const id = currentStepId();
+    if (id) openInfo('Hint', STEPS[id].hint);
+  });
+  $('#sound-btn').addEventListener('click', () => {
+    soundOn = !soundOn;
+    try { localStorage.setItem(SOUND_KEY, soundOn ? 'on' : 'off'); } catch (e) {}
+    updateSoundButton();
+    if (soundOn) SFX.coin();
+  });
+  $('#reset-btn').addEventListener('click', () => {
+    if (!confirm('Reset all training progress?')) return;
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    state = defaultState();
+    autoPath = null;
+    focus = null;
+    wrongAlert = null;
+    clockAnim = null;
+    resetJoystick();
+    floaters.length = 0;
+    closeModal();
+    updateCamera(true);
+    openIntro();
+  });
+
+  let dt = 1;
+  let stepSoundTimer = 0;
+  function update() {
+    const now = performance.now();
+    if (wrongAlert && now > wrongAlert.until) wrongAlert = null;
+    updateQuickInteractButton();
+    if (isModalOpen() || clockAnim) {
+      motion.walking = false;
+      resetJoystick();
+      return;
+    }
+    updateWanderers(now);
+    movePlayer();
+    if (motion.walking) {
+      stepSoundTimer += dt;
+      if (stepSoundTimer >= 16) { stepSoundTimer = 0; SFX.step(); }
+    }
+  }
+
+  function movePlayer() {
+    let dx = (held.right ? 1 : 0) - (held.left ? 1 : 0);
+    let dy = (held.down ? 1 : 0) - (held.up ? 1 : 0);
+
+    if (joystick.engaged && (Math.abs(joystick.dx) > 0.05 || Math.abs(joystick.dy) > 0.05)) {
+      dx = joystick.dx;
+      dy = joystick.dy;
+      autoPath = null;
+    }
+
+    if (autoPath) {
+      if ((dx || dy) && !autoPath.cutscene) autoPath = null;
+      else { stepAutoWalk(); return; }
+    }
+    if (!dx && !dy) { motion.walking = false; return; }
+    const mag = Math.hypot(dx, dy);
+    const speedFactor = Math.min(1, mag);
+    const ux = dx / mag;
+    const uy = dy / mag;
+    const movedX = tryMove(ux * SPEED * speedFactor * dt, 0);
+    const movedY = tryMove(0, uy * SPEED * speedFactor * dt);
+    motion.facing = facingFor(dx, dy, motion.facing);
+    motion.walking = movedX || movedY;
+    if (motion.walking) {
+      motion.phase += 0.3 * dt;
+      wrongAlert = null;
+    }
+  }
+
+  function drawVirtualJoystick() {
+    if (!joystick.engaged) return;
+    ctx.save();
+    ctx.fillStyle = 'rgba(28, 31, 38, 0.36)';
+    ctx.beginPath();
+    ctx.arc(joystick.originX, joystick.originY, joystick.maxRadius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(joystick.originX, joystick.originY, joystick.maxRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.beginPath();
+    ctx.arc(joystick.knobX, joystick.knobY, 17, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#2c5aa0';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ============================================================
+  // 11. DRAWING (REALISTIC TERRAIN, BUILDINGS & OBJECTS)
+  // ============================================================
+  const tileRand = (r, c) => (((r * 73856093) ^ (c * 19349663)) >>> 0) % 1000 / 1000;
+
+  const grassPattern = (() => {
+    const pc = document.createElement('canvas');
+    pc.width = 120;
+    pc.height = 120;
+    const g = pc.getContext('2d');
+
+    const grad = g.createLinearGradient(0, 0, 120, 120);
+    grad.addColorStop(0, '#86c860');
+    grad.addColorStop(0.5, '#7ec058');
+    grad.addColorStop(1, '#75b54f');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 120, 120);
+
+    const patches = [
+      [22, 24, 28, 'rgba(255, 250, 210, 0.07)'],
+      [78, 36, 34, 'rgba(34, 78, 22, 0.08)'],
+      [48, 88, 30, 'rgba(255, 250, 210, 0.06)'],
+      [96, 94, 26, 'rgba(34, 78, 22, 0.07)']
+    ];
+    for (const [px, py, rad, col] of patches) {
+      const rg = g.createRadialGradient(px, py, 2, px, py, rad);
+      rg.addColorStop(0, col);
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = rg;
+      g.beginPath(); g.arc(px, py, rad, 0, Math.PI * 2); g.fill();
+    }
+
+    for (let i = 0; i < 42; i++) {
+      const gx = ((i * 37) % 114) + 3;
+      const gy = ((i * 53) % 114) + 3;
+      g.strokeStyle = i % 2 === 0 ? '#65a242' : '#9ad674';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(gx, gy); g.lineTo(gx - 2.5, gy - 5);
+      g.moveTo(gx, gy); g.lineTo(gx + 0.5, gy - 6);
+      g.moveTo(gx, gy); g.lineTo(gx + 3, gy - 4.5);
+      g.stroke();
+    }
+
+    return ctx.createPattern(pc, 'repeat');
+  })();
+
+  const roadPattern = (() => {
+    const pc = document.createElement('canvas');
+    pc.width = 80;
+    pc.height = 80;
+    const g = pc.getContext('2d');
+    g.fillStyle = '#dccba3';
+    g.fillRect(0, 0, 80, 80);
+
+    for (let i = 0; i < 65; i++) {
+      const px = ((i * 29) % 78) + 1;
+      const py = ((i * 47) % 78) + 1;
+      g.fillStyle = i % 3 === 0 ? 'rgba(130, 105, 70, 0.16)' : 'rgba(255, 248, 230, 0.18)';
+      g.fillRect(px, py, i % 4 === 0 ? 2.5 : 1.5, 1.5);
+    }
+    return ctx.createPattern(pc, 'repeat');
+  })();
+
+  function roundRect(x, y, w, hh, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + hh, r);
+    ctx.arcTo(x + w, y + hh, x, y + hh, r);
+    ctx.arcTo(x, y + hh, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function clip(text, max) {
+    return text.length > max ? text.slice(0, max - 1) + '…' : text;
+  }
+
+  function highlight(b, hot) {
+    ctx.save();
+    ctx.strokeStyle = hot;
+    ctx.lineWidth = 3 + 2 * Math.sin(performance.now() / 200);
+    roundRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8, 8);
+    ctx.stroke();
+    drawQuestMarker(b.x + b.w / 2, b.y);
+    ctx.restore();
+  }
+
+  function drawWrongMarker(cx, top) {
+    const yy = top - 16 + Math.sin(performance.now() / 160) * 3;
+    ctx.save();
+    ctx.fillStyle = '#d93025';
+    ctx.beginPath();
+    ctx.arc(cx, yy, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - 4.5, yy - 4.5);
+    ctx.lineTo(cx + 4.5, yy + 4.5);
+    ctx.moveTo(cx + 4.5, yy - 4.5);
+    ctx.lineTo(cx - 4.5, yy + 4.5);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawTreeCluster(x, y, rSeed) {
+    ctx.fillStyle = 'rgba(15, 32, 12, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(x + T * 0.56, y + T * 0.62, T * 0.44, T * 0.34, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#234c20';
+    ctx.beginPath();
+    ctx.arc(x + T * 0.5, y + T * 0.52, T * 0.43, 0, Math.PI * 2);
+    ctx.fill();
+
+    const puffs = [
+      [x + T * 0.36, y + T * 0.44, T * 0.25, '#346d2e'],
+      [x + T * 0.64, y + T * 0.46, T * 0.24, '#2d6128'],
+      [x + T * 0.50, y + T * 0.62, T * 0.24, '#295824'],
+      [x + T * 0.46, y + T * 0.36, T * 0.19, '#4c8e3f']
+    ];
+    for (const [px, py, rad, col] of puffs) {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const shift = (rSeed - 0.5) * 3;
+    ctx.fillStyle = 'rgba(185, 232, 130, 0.28)';
+    ctx.beginPath();
+    ctx.arc(x + T * 0.38 + shift, y + T * 0.32, T * 0.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawTerrain(hot, target) {
+    const c0 = Math.max(0, Math.floor(cam.x / T));
+    const c1 = Math.min(COLS - 1, Math.floor((cam.x + VW) / T));
+    const r0 = Math.max(0, Math.floor(cam.y / T));
+    const r1 = Math.min(ROWS - 1, Math.floor((cam.y + VH) / T));
+
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        const ch = GRID[r][c];
+        const x = c * T;
+        const y = r * T;
+
+        if (ch === '=') {
+          ctx.fillStyle = roadPattern || '#dccba3';
+          ctx.fillRect(x, y, T, T);
+
+          ctx.fillStyle = 'rgba(82, 66, 42, 0.16)';
+          if (r > 0 && GRID[r - 1][c] !== '=' && GRID[r - 1][c] !== 'F') ctx.fillRect(x, y, T, 3);
+          if (r < ROWS - 1 && GRID[r + 1][c] !== '=' && GRID[r + 1][c] !== 'F') ctx.fillRect(x, y + T - 3, T, 3);
+          if (c > 0 && GRID[r][c - 1] !== '=' && GRID[r][c - 1] !== 'F') ctx.fillRect(x, y, 3, T);
+          if (c < COLS - 1 && GRID[r][c + 1] !== '=' && GRID[r][c + 1] !== 'F') ctx.fillRect(x + T - 3, y, 3, T);
+        } else if (ch === 'F') {
+          ctx.fillStyle = '#d6ceba';
+          ctx.fillRect(x, y, T, T);
+          ctx.strokeStyle = 'rgba(110, 100, 82, 0.25)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 1, y + 1, T - 2, T - 2);
+        } else {
+          ctx.fillStyle = grassPattern || '#7ec058';
+          ctx.fillRect(x, y, T, T);
+        }
+      }
+    }
+
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        if (GRID[r][c] !== '.') continue;
+        const x = c * T;
+        const y = r * T;
+        const rnd = tileRand(r, c);
+        if (rnd > 0.78) {
+          const fx = x + 8 + ((c * 13 + r * 7) % 22);
+          const fy = y + 8 + ((c * 11 + r * 17) % 22);
+          const petal = rnd > 0.89 ? '#fff4a3' : '#ffffff';
+          ctx.fillStyle = petal;
+          ctx.beginPath();
+          ctx.arc(fx - 2.2, fy, 2, 0, Math.PI * 2);
+          ctx.arc(fx + 2.2, fy, 2, 0, Math.PI * 2);
+          ctx.arc(fx, fy - 2.2, 2, 0, Math.PI * 2);
+          ctx.arc(fx, fy + 2.2, 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#e89b2d';
+          ctx.beginPath(); ctx.arc(fx, fy, 1.8, 0, Math.PI * 2); ctx.fill();
+        } else if (rnd < 0.14) {
+          ctx.fillStyle = 'rgba(90, 82, 68, 0.35)';
+          ctx.beginPath();
+          ctx.ellipse(x + 24, y + 26, 3.2, 2, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        if (GRID[r][c] === '#') {
+          drawTreeCluster(c * T, r * T, tileRand(r, c));
+        }
+      }
+    }
+
+    const fx = FOUNTAIN.x + FOUNTAIN.w / 2;
+    const fy = FOUNTAIN.y + FOUNTAIN.h / 2;
+    const now = performance.now();
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.beginPath(); ctx.ellipse(fx + 5, fy + 6, 60, 38, 0, 0, Math.PI * 2); ctx.fill();
+
+    const rimGrad = ctx.createLinearGradient(fx, fy - 38, fx, fy + 38);
+    rimGrad.addColorStop(0, '#b5ac99');
+    rimGrad.addColorStop(1, '#857c6b');
+    ctx.fillStyle = rimGrad;
+    ctx.beginPath(); ctx.ellipse(fx, fy, 58, 36, 0, 0, Math.PI * 2); ctx.fill();
+
+    const waterGrad = ctx.createRadialGradient(fx - 8, fy - 6, 4, fx, fy, 50);
+    waterGrad.addColorStop(0, '#8ad4f5');
+    waterGrad.addColorStop(0.65, '#4aa3d4');
+    waterGrad.addColorStop(1, '#2f7ba8');
+    ctx.fillStyle = waterGrad;
+    ctx.beginPath(); ctx.ellipse(fx, fy, 48, 28, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.lineWidth = 1.5;
+    const ripple = (now / 42) % 28;
+    ctx.beginPath(); ctx.ellipse(fx, fy, 8 + ripple, (8 + ripple) * 0.58, 0, 0, Math.PI * 2); ctx.stroke();
+
+    ctx.fillStyle = '#ddd5c2';
+    ctx.beginPath(); ctx.ellipse(fx, fy, 9, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#d9f2ff';
+    for (let i = 0; i < 4; i++) {
+      const ang = (i / 4) * Math.PI * 2 + now / 900;
+      const jx = fx + Math.cos(ang) * 5;
+      const jy = fy - 8 - ((now / 110 + i * 5) % 16) + Math.sin(ang) * 2;
+      ctx.beginPath(); ctx.arc(jx, jy, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.fillStyle = 'rgba(28, 34, 26, 0.72)';
+    roundRect(fx - 64, FOUNTAIN.y - 26, 128, 18, 4);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Kingdom Hall Garden', fx, FOUNTAIN.y - 13);
+
+    for (const [id, s] of Object.entries(STATIONS)) {
+      const b = s.rect;
+      if (s.kind === 'phone') drawPhoneBooth(b);
+      else if (s.kind === 'board') drawNoticeBoard(b);
+      else if (s.kind === 'bethel') drawBethel(b, s.label);
+      else drawHouse(b, s);
+
+      if (wrongAlert && wrongAlert.stationId === id) {
+        ctx.save();
+        ctx.strokeStyle = '#d93025';
+        ctx.lineWidth = 3 + 1.5 * Math.sin(now / 140);
+        roundRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8, 8);
+        ctx.stroke();
+        drawWrongMarker(b.x + b.w / 2, b.y);
+        ctx.restore();
+      } else if (target === id) {
+        highlight(b, hot);
+      }
+    }
+    ctx.textAlign = 'left';
+  }
+
+  function wrapLines(text, maxW) {
+    const lines = [];
+    let cur = '';
+    for (const word of text.split(' ')) {
+      const test = cur ? `${cur} ${word}` : word;
+      if (cur && ctx.measureText(test).width > maxW) { lines.push(cur); cur = word; }
+      else cur = test;
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function drawFittedText(text, cx, top, boxW, boxH, maxSize, color) {
+    let size = maxSize;
+    let lines;
+    for (;;) {
+      ctx.font = `bold ${size}px system-ui, sans-serif`;
+      lines = wrapLines(text, boxW);
+      if (lines.length * (size + 1) <= boxH || size <= 8) break;
+      size--;
+    }
+    const lh = size + 1;
+    const first = top + (boxH - lines.length * lh) / 2 + lh / 2;
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    lines.forEach((line, i) => ctx.fillText(line, cx, first + i * lh));
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  function drawHouse(b, s) {
+    const roofH = Math.round(b.h * 0.48);
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+    roundRect(b.x + 5, b.y + 6, b.w, b.h - 2, 5);
+    ctx.fill();
+
+    const wallGrad = ctx.createLinearGradient(b.x, b.y + roofH, b.x, b.y + b.h);
+    wallGrad.addColorStop(0, '#e3d5b7');
+    wallGrad.addColorStop(1, '#f5ecd8');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(b.x + 4, b.y + roofH - 2, b.w - 8, b.h - roofH + 2);
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+    ctx.fillRect(b.x + 4, b.y + b.h - 3, b.w - 8, 3);
+
+    const roofGrad = ctx.createLinearGradient(b.x, b.y, b.x, b.y + roofH);
+    roofGrad.addColorStop(0, s.roof);
+    roofGrad.addColorStop(1, '#261d17');
+    ctx.fillStyle = s.roof;
+    roundRect(b.x - 2, b.y + 1, b.w + 4, roofH, 4);
+    ctx.fill();
+
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = roofGrad;
+    roundRect(b.x - 2, b.y + 1, b.w + 4, roofH, 4);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1;
+    for (let ry = b.y + 8; ry < b.y + roofH - 2; ry += 6) {
+      ctx.beginPath();
+      ctx.moveTo(b.x + 2, ry);
+      ctx.lineTo(b.x + b.w - 2, ry);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.fillRect(b.x + 2, b.y + roofH + 1, b.w - 4, 4);
+
+    const doorX = b.x + b.w / 2;
+    ctx.fillStyle = '#b9b1a0';
+    ctx.fillRect(doorX - 9, b.y + b.h - 2, 18, 4);
+    ctx.fillStyle = '#472f18';
+    ctx.fillRect(doorX - 8, b.y + b.h - 23, 16, 21);
+    ctx.fillStyle = '#75512f';
+    ctx.fillRect(doorX - 6, b.y + b.h - 21, 12, 19);
+    ctx.fillStyle = '#f2c341';
+    ctx.fillRect(doorX + 3, b.y + b.h - 12, 2, 2);
+
+    if (b.w >= 70) {
+      const wx = b.x + 10;
+      const wy = b.y + roofH + 10;
+      ctx.fillStyle = '#5a4632';
+      ctx.fillRect(wx - 1, wy - 1, 14, 14);
+      const winGrad = ctx.createLinearGradient(wx, wy, wx + 12, wy + 12);
+      winGrad.addColorStop(0, '#5b89b5');
+      winGrad.addColorStop(1, '#2b445e');
+      ctx.fillStyle = winGrad;
+      ctx.fillRect(wx, wy, 12, 12);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+      ctx.beginPath();
+      ctx.moveTo(wx + 2, wy + 10);
+      ctx.lineTo(wx + 6, wy + 2);
+      ctx.lineTo(wx + 9, wy + 2);
+      ctx.lineTo(wx + 5, wy + 10);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    const [main, place] = s.label.split(' (');
+    drawFittedText(main, b.x + b.w / 2, b.y + 2, b.w - 10, roofH - 4, 11, '#ffffff');
+    if (place) {
+      ctx.font = 'bold 9px system-ui, sans-serif';
+      ctx.fillStyle = '#3b2c1e';
+      ctx.textAlign = 'center';
+      ctx.fillText(place.replace(')', ''), b.x + b.w / 2, b.y + roofH + 13);
+    }
+  }
+
+  function drawPhoneBooth(b) {
+    const cx = b.x + b.w / 2;
+
+    ctx.fillStyle = 'rgba(28, 34, 26, 0.78)';
+    roundRect(cx - 21, b.y - 16, 42, 13, 3);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Phone', cx, b.y - 6);
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(cx + 4, b.y + b.h - 1, 13, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#b93226';
+    roundRect(b.x + 6, b.y + 5, b.w - 12, b.h - 6, 3);
+    ctx.fill();
+
+    ctx.fillStyle = '#8d2219';
+    ctx.beginPath();
+    ctx.arc(cx, b.y + 6, (b.w - 12) / 2, Math.PI, 0);
+    ctx.fill();
+
+    const gx = b.x + 10;
+    const gy = b.y + 9;
+    const gw = b.w - 20;
+    const gh = 15;
+    ctx.fillStyle = '#e7f4fc';
+    ctx.fillRect(gx, gy, gw, gh);
+
+    ctx.strokeStyle = '#1d1d1f';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - 5, gy + 11);
+    ctx.quadraticCurveTo(cx, gy + 3, cx + 5, gy + 11);
+    ctx.stroke();
+
+    ctx.fillStyle = '#1d1d1f';
+    ctx.fillRect(cx - 7, gy + 9, 3.5, 3);
+    ctx.fillRect(cx + 3.5, gy + 9, 3.5, 3);
+
+    ctx.fillRect(b.x + 14, b.y + 27, b.w - 28, 3);
+  }
+
+  function drawNoticeBoard(b) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(b.x + b.w / 2 + 4, b.y + b.h - 1, 15, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#5c3e22';
+    ctx.fillRect(b.x + 8, b.y + 23, 4, 15);
+    ctx.fillRect(b.x + 28, b.y + 23, 4, 15);
+
+    ctx.fillStyle = '#9c6f42';
+    roundRect(b.x + 4, b.y + 5, 32, 22, 3);
+    ctx.fill();
+    ctx.fillStyle = '#6b4726';
+    ctx.fillRect(b.x + 2, b.y + 3, 36, 4);
+
+    ctx.fillStyle = '#fffdf7';
+    ctx.fillRect(b.x + 8, b.y + 9, 10, 8);
+    ctx.fillRect(b.x + 21, b.y + 11, 10, 8);
+    ctx.fillStyle = '#f2c341';
+    ctx.fillRect(b.x + 11, b.y + 19, 11, 6);
+    ctx.fillStyle = '#d63031';
+    ctx.fillRect(b.x + 12, b.y + 9, 2, 2);
+  }
+
+  function drawBethel(b, label) {
+    const x = b.x;
+    const y = b.y;
+    const bh = b.h;
+    const cream = '#efe3c4';
+    const roofCream = '#e0d4b6';
+    const tan = '#a99b86';
+    const teal = '#2c7a8a';
+    const tealDark = '#1d5a68';
+    const outline = '#5b5648';
+
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillRect(x + 2, y + bh - 4, b.w + 4, 9);
+
+    ctx.fillStyle = cream;
+    ctx.fillRect(x, y + 40, 120, bh - 40);
+    ctx.fillStyle = roofCream;
+    ctx.fillRect(x - 4, y + 32, 128, 9);
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x - 4, y + 32, 128, 9);
+
+    const winGrad = ctx.createLinearGradient(x, y + 46, x, y + 58);
+    winGrad.addColorStop(0, '#449eb0');
+    winGrad.addColorStop(1, teal);
+    ctx.fillStyle = winGrad;
+    ctx.fillRect(x + 6, y + 46, 108, 12);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    for (let i = 1; i < 8; i++) ctx.fillRect(x + 6 + i * 13.5, y + 46, 1.5, 12);
+
+    ctx.fillStyle = tealDark;
+    ctx.fillRect(x + 22, y + 80, 82, bh - 82);
+    ctx.fillStyle = tan;
+    [x + 10, x + 40, x + 72, x + 104].forEach(cx => ctx.fillRect(cx, y + 74, 8, bh - 76));
+    ctx.fillStyle = '#f4ead0';
+    ctx.beginPath();
+    ctx.moveTo(x + 4, y + 74);
+    ctx.quadraticCurveTo(x + 60, y + 54, x + 118, y + 74);
+    ctx.lineTo(x + 118, y + 80);
+    ctx.quadraticCurveTo(x + 60, y + 62, x + 4, y + 80);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#5f8f9c';
+    ctx.fillRect(x + 2, y + 79, 118, 5);
+
+    ctx.fillStyle = tan;
+    ctx.fillRect(x + 122, y + 8, 38, bh - 8);
+    ctx.fillStyle = cream;
+    ctx.fillRect(x + 128, y + 26, 26, 54);
+    ctx.fillStyle = roofCream;
+    ctx.fillRect(x + 114, y, 54, 9);
+    ctx.strokeRect(x + 114, y, 54, 9);
+    ctx.fillStyle = teal;
+    ctx.fillRect(x + 126, y + 10, 30, 12);
+    ctx.fillStyle = tealDark;
+    ctx.fillRect(x + 134, y + 92, 14, bh - 94);
+
+    ctx.fillStyle = cream;
+    ctx.fillRect(x + 162, y + 46, 38, bh - 46);
+    ctx.fillStyle = roofCream;
+    ctx.fillRect(x + 160, y + 40, 42, 8);
+    ctx.strokeRect(x + 160, y + 40, 42, 8);
+    ctx.fillStyle = teal;
+    ctx.fillRect(x + 166, y + 54, 30, 12);
+    ctx.fillRect(x + 166, y + 84, 30, 12);
+
+    [[x + 6, bh - 6, 8], [x + 116, bh - 5, 7], [x + 172, bh - 5, 8], [x + 194, bh - 6, 7]].forEach(([sx, sy, r]) => {
+      ctx.fillStyle = '#2d5c24';
+      ctx.beginPath(); ctx.arc(sx + 1, y + sy + 1, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4f8a3a';
+      ctx.beginPath(); ctx.arc(sx, y + sy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(180, 225, 130, 0.35)';
+      ctx.beginPath(); ctx.arc(sx - 2, y + sy - 2, r * 0.4, 0, Math.PI * 2); ctx.fill();
+    });
+
+    ctx.fillStyle = '#12414c';
+    roundRect(x + 28, y + 86, 70, 28, 4);
+    ctx.fill();
+    drawFittedText(label, x + 63, y + 87, 62, 26, 12, '#ffffff');
+  }
+
+  function drawCharacter(role, x, yFeet, anim = {}) {
+    const y0 = yFeet - 30;
+    const facing = anim.facing || 'down';
+    const walking = !!anim.walking;
+    const phase = anim.phase || 0;
+    const t = anim.t || 0;
+    const seed = anim.seed || 0;
+    const side = facing === 'left' || facing === 'right';
+    const back = facing === 'up';
+    const dir = facing === 'left' ? -1 : 1;
+    const swing = walking ? Math.sin(phase) : 0;
+    const bob = walking ? -Math.abs(Math.sin(phase)) * 2 : Math.sin(t / 700 + seed) * 0.6;
+    const y = y0 + bob;
+    const hy = y - 22;
+    const skin = role === 'villager2' ? '#a8754f' : '#e0b48a';
+    const hairColor = {
+      helpdesk: '#4a2c1d', publisher: '#5a3b22', villager1: '#2b1d14', villager2: '#1d1410', villager3: '#8a5a2b'
+    }[role] || '#9aa0a6';
+    const shirt = {
+      publisher: '#6fa3d8', secretary: '#f4f4f4', overseer: '#2b2f3a', helpdesk: '#8e5bb5',
+      villager1: '#e07a5f', villager2: '#81b29a', villager3: '#f2cc8f'
+    }[role];
+    const pants = role === 'overseer' ? '#2b2f3a' : (role === 'villager3' ? '#5b6b8a' : '#3d4451');
+    const longHair = role === 'helpdesk' || role === 'villager3';
+    const hasTie = role === 'secretary' || role === 'overseer';
+    const tieColor = role === 'overseer' ? '#8b1e2d' : '#7a1f1f';
+
+    const arm = (ax, ay) => {
+      ctx.fillStyle = shirt;
+      ctx.fillRect(ax, ay, 4, 15);
+      ctx.fillStyle = skin;
+      ctx.fillRect(ax, ay + 15, 4, 3);
+      return { x: ax + 2, y: ay + 18 };
+    };
+
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(x, y0 + 30, 11, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = pants;
+    if (side) {
+      ctx.fillRect(x - 3 + swing * 4, y + 12, 6, 16);
+      ctx.fillRect(x - 3 - swing * 4, y + 12, 6, 16);
+      ctx.fillStyle = '#1d1d1f';
+      ctx.fillRect(x - 3 + swing * 4 + dir, y + 26, 7, 3);
+      ctx.fillRect(x - 3 - swing * 4 + dir, y + 26, 7, 3);
+    } else {
+      const liftL = Math.max(0, swing) * 3;
+      const liftR = Math.max(0, -swing) * 3;
+      ctx.fillRect(x - 8, y + 12, 6, 16 - liftL);
+      ctx.fillRect(x + 2, y + 12, 6, 16 - liftR);
+      ctx.fillStyle = '#1d1d1f';
+      ctx.fillRect(x - 8, y + 25 - liftL, 6, 3);
+      ctx.fillRect(x + 2, y + 25 - liftR, 6, 3);
+    }
+
+    if (longHair) {
+      ctx.fillStyle = hairColor;
+      ctx.beginPath();
+      ctx.ellipse(x, hy + 2, 12, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (back) ctx.fillRect(x - 11, hy, 22, 18);
+    }
+
+    if (side) arm(x - 2 + swing * 5, y - 10);
+
+    const tw = side ? 14 : 20;
+    ctx.fillStyle = shirt;
+    ctx.fillRect(x - tw / 2, y - 12, tw, 24);
+    if (role === 'overseer' && !back) {
+      ctx.fillStyle = '#ffffff';
+      if (side) {
+        ctx.fillRect(x + dir * 4 - 1, y - 12, 3, 14);
+      } else {
+        ctx.fillRect(x - 3, y - 12, 6, 16);
+        ctx.fillStyle = '#3a4150';
+        ctx.fillRect(x - 10, y - 12, 4, 24);
+        ctx.fillRect(x + 6, y - 12, 4, 24);
+      }
+    }
+
+    if (hasTie && !back) {
+      ctx.fillStyle = tieColor;
+      if (side) {
+        ctx.fillRect(x + dir * 5 - 1, y - 11, 2, 15);
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(x - 3, y - 11);
+        ctx.lineTo(x + 3, y - 11);
+        ctx.lineTo(x + 1.5, y + 6);
+        ctx.lineTo(x, y + 10);
+        ctx.lineTo(x - 1.5, y + 6);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    let hand;
+    if (side) {
+      hand = arm(x - 2 - swing * 5, y - 10);
+    } else {
+      const left = arm(x - 14, y - 10 + swing * 2);
+      const right = arm(x + 10, y - 10 - swing * 2);
+      hand = back ? left : right;
+    }
+
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.arc(x, hy, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = hairColor;
+    ctx.beginPath();
+    if (back) {
+      ctx.arc(x, hy, 9.5, 0, Math.PI * 2);
+    } else if (side) {
+      ctx.arc(x, hy, 9.5, Math.PI, 0);
+      ctx.fill();
+      ctx.beginPath();
+      if (dir > 0) ctx.arc(x, hy, 9.5, Math.PI * 0.5, Math.PI * 1.5);
+      else ctx.arc(x, hy, 9.5, -Math.PI * 0.5, Math.PI * 0.5);
+    } else {
+      ctx.arc(x, hy, 9.5, Math.PI, 0);
+    }
+    ctx.fill();
+    if (longHair && !back) {
+      if (side) {
+        ctx.fillRect(x - dir * 8 - 1.5, hy - 2, 3, 14);
+      } else {
+        ctx.fillRect(x - 10, hy - 2, 3, 14);
+        ctx.fillRect(x + 7, hy - 2, 3, 14);
+      }
+    }
+
+    if (!back) {
+      const blink = ((t + seed * 1300) % 4200) < 130;
+      ctx.fillStyle = '#2a1d14';
+      const eye = ex => (blink ? ctx.fillRect(ex - 1.5, hy + 1, 3, 1) : ctx.fillRect(ex - 1, hy, 2, 2.5));
+      if (side) {
+        eye(x + dir * 4);
+      } else {
+        eye(x - 3.5);
+        eye(x + 3.5);
+      }
+    }
+
+    if (role === 'helpdesk') {
+      ctx.strokeStyle = '#222222';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, hy, 11, Math.PI, 0);
+      ctx.stroke();
+      ctx.fillStyle = '#222222';
+      if (side) {
+        ctx.fillRect(x - dir - 2, hy - 1, 4, 7);
+        ctx.beginPath();
+        ctx.moveTo(x - dir, hy + 6);
+        ctx.quadraticCurveTo(x + dir * 3, hy + 11, x + dir * 7, hy + 8);
+        ctx.stroke();
+        ctx.fillRect(x + dir * 7 - 1.5, hy + 7, 3, 3);
+      } else {
+        ctx.fillRect(x - 12, hy - 1, 4, 7);
+        ctx.fillRect(x + 8, hy - 1, 4, 7);
+        if (!back) {
+          ctx.beginPath();
+          ctx.moveTo(x - 10, hy + 6);
+          ctx.quadraticCurveTo(x - 8, hy + 13, x - 2, hy + 10);
+          ctx.stroke();
+          ctx.fillRect(x - 4, hy + 9, 4, 3);
+        }
+      }
+    }
+
+    if (role === 'overseer') {
+      const bx = hand.x - 6;
+      const by = hand.y - 1;
+      ctx.fillStyle = '#7a4e2a';
+      ctx.fillRect(bx, by, 13, 10);
+      ctx.strokeStyle = '#4a2c12';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx, by, 13, 10);
+      ctx.beginPath();
+      ctx.moveTo(bx + 4, by);
+      ctx.lineTo(bx + 4, by - 3);
+      ctx.lineTo(bx + 9, by - 3);
+      ctx.lineTo(bx + 9, by);
+      ctx.stroke();
+    }
+  }
+
+  function drawBalloon(text, x, headTop, isError = false) {
+    ctx.font = isError ? 'bold 12px system-ui, sans-serif' : '12px system-ui, sans-serif';
+    const w = ctx.measureText(text).width + 18;
+    const bx = clamp(x - w / 2, 4, W - w - 4);
+    const by = Math.max(4, headTop - 32);
+    ctx.fillStyle = isError ? 'rgba(255, 245, 245, 0.98)' : 'rgba(255, 255, 255, 0.95)';
+    roundRect(bx, by, w, 24, 8);
+    ctx.fill();
+    ctx.strokeStyle = isError ? '#c62828' : '#333333';
+    ctx.lineWidth = isError ? 1.5 : 1;
+    ctx.stroke();
+
+    const tipX = clamp(x, bx + 8, bx + w - 8);
+    ctx.beginPath();
+    ctx.moveTo(tipX - 5, by + 24);
+    ctx.lineTo(tipX, by + 31);
+    ctx.lineTo(tipX + 5, by + 24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = isError ? '#b71c1c' : '#1d1d1f';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, bx + w / 2, by + 12);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  function drawJwHubBadge(x, y, size) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    roundRect(x + 2, y + 3, size, size, 10);
+    ctx.fill();
+
+    ctx.fillStyle = '#e67600';
+    roundRect(x, y, size, size, 10);
+    ctx.fill();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    roundRect(x, y, size, size, 10);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `bold ${Math.round(size * 0.34)}px system-ui, -apple-system, sans-serif`;
+    ctx.fillText('JW', x + size * 0.52, y + size * 0.36);
+
+    ctx.font = `bold ${Math.round(size * 0.22)}px system-ui, -apple-system, sans-serif`;
+    ctx.fillText('.ORG', x + size * 0.54, y + size * 0.72);
+
+    ctx.fillRect(x + size * 0.14, y + size * 0.74, size * 0.08, size * 0.08);
+    ctx.restore();
+  }
+
+  function drawInGameSpeechBubble() {
+    const bRect = getBubbleRect();
+    if (!bRect) return;
+
+    ctx.save();
+    drawJwHubBadge(bRect.iconX, bRect.iconY, bRect.iconSize);
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+    roundRect(bRect.x + 3, bRect.y + 4, bRect.w, bRect.h, 12);
+    ctx.fill();
+
+    ctx.fillStyle = '#fffdf8';
+    roundRect(bRect.x, bRect.y, bRect.w, bRect.h, 12);
+    ctx.fill();
+    ctx.strokeStyle = '#2c5aa0';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const tailY = bRect.iconY + bRect.iconSize / 2;
+    ctx.fillStyle = '#fffdf8';
+    ctx.beginPath();
+    ctx.moveTo(bRect.x, tailY - 7);
+    ctx.lineTo(bRect.x - 10, tailY);
+    ctx.lineTo(bRect.x, tailY + 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    const padX = bRect.isNarrow ? 10 : 14;
+    const titleY = bRect.y + (bRect.isNarrow ? 12 : 15);
+    ctx.fillStyle = '#2c5aa0';
+    ctx.font = `bold ${bRect.isNarrow ? 12 : 14}px system-ui, sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(speechBubble.speaker, bRect.x + padX, titleY);
+
+    ctx.fillStyle = '#7a828e';
+    ctx.font = `bold ${bRect.isNarrow ? 12 : 14}px system-ui, sans-serif`;
+    ctx.textAlign = 'right';
+    ctx.fillText('✕', bRect.x + bRect.w - 10, titleY);
+
+    ctx.fillStyle = '#1d1d1f';
+    ctx.font = `${bRect.fontSize}px system-ui, sans-serif`;
+    ctx.textAlign = 'left';
+    const firstLineY = bRect.y + (bRect.isNarrow ? 28 : 38);
+    bRect.lines.forEach((line, i) => {
+      ctx.fillText(line, bRect.x + padX, firstLineY + i * bRect.lineH);
+    });
+    ctx.restore();
+  }
+
+  function npcBalloon(n) {
+    const id = currentStepId();
+    if (!id) return null;
+    if (n.role === 'publisher') {
+      if (state.activeRole === 'helpdesk') return 'On the phone…';
+      if (id === 'accessReview') return 'Waiting for access…';
+      if (id === 'review' || id === 'coReview') return 'Waiting for approval…';
+    }
+    if (n.role === 'secretary' && id === 'coReview') return 'Sent to the circuit overseer';
+    return null;
+  }
+
+  function drawQuestMarker(cx, top) {
+    const yy = top - 16 + Math.sin(performance.now() / 250) * 4;
+    ctx.fillStyle = '#f0c040';
+    ctx.beginPath();
+    ctx.arc(cx, yy, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#7a5a00';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#3b2a00';
+    ctx.font = 'bold 14px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('!', cx, yy + 1);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  function drawDestination() {
+    if (!autoPath || autoPath.cutscene) return;
+    const p = autoPath.points[autoPath.points.length - 1];
+    const r = 8 + Math.sin(performance.now() / 150) * 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y + 14, r, r * 0.45, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  function drawFocus(now) {
+    if (!focus) return;
+    if (now > focus.until) { focus = null; return; }
+    const alpha = Math.min(1, (focus.until - now) / 400) * 0.6;
+    const g = ctx.createRadialGradient(focus.x, focus.y, 50, focus.x, focus.y, 230);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, `rgba(0,0,0,${alpha})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(cam.x, cam.y, VW, VH);
+  }
+
+  function drawFloaters(now) {
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      const f = floaters[i];
+      const p = (now - f.start) / 1400;
+      if (p >= 1) { floaters.splice(i, 1); continue; }
+      ctx.globalAlpha = 1 - p;
+      ctx.font = 'bold 14px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#3b2a00';
+      ctx.strokeText(f.text, f.x, f.y - p * 30);
+      ctx.fillStyle = '#ffd54f';
+      ctx.fillText(f.text, f.x, f.y - p * 30);
+      ctx.globalAlpha = 1;
+      ctx.textAlign = 'left';
+    }
+  }
+
+  function drawClock(now) {
+    if (!clockAnim) return;
+    const p = Math.min(1, (now - clockAnim.start) / clockAnim.dur);
+    const cx = VW / 2;
+    const cy = HUD_H + VH / 2;
+    ctx.fillStyle = 'rgba(10, 12, 20, 0.6)';
+    ctx.fillRect(0, HUD_H, VW, VH);
+    ctx.fillStyle = '#fdf8ec';
+    ctx.beginPath(); ctx.arc(cx, cy, 70, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#5a4632';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * 58, cy + Math.sin(a) * 58);
+      ctx.lineTo(cx + Math.cos(a) * 66, cy + Math.sin(a) * 66);
+      ctx.stroke();
+    }
+    const hand = (angle, len, width) => {
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(angle) * len, cy + Math.sin(angle) * len);
+      ctx.stroke();
+    };
+    hand(-Math.PI / 2 + (2 / 12) * Math.PI * 2 + p * (Math.PI / 12), 32, 5);
+    hand(-Math.PI / 2 + p * Math.PI, 52, 3);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 18px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('30 minutes later…', cx, cy - 92);
+    ctx.font = '14px system-ui, sans-serif';
+    ctx.fillText(p > 0.85 ? 'The lock has ended. Log in again.' : 'Waiting for the lock to end', cx, cy + 100);
+    ctx.textAlign = 'left';
+    const ticks = Math.floor(p * 10);
+    if (ticks > clockAnim.ticks) { clockAnim.ticks = ticks; SFX.tick(); }
+    if (p >= 1) {
+      const done = clockAnim.done;
+      clockAnim = null;
+      done();
+    }
+  }
+
+  function drawHUD(role, target) {
+    const id = currentStepId();
+    const step = id ? STEPS[id] : null;
+    const flow = flowSequence();
+    const doneCount = flow.filter(sid => state.done[sid]).length;
+
+    ctx.fillStyle = '#1c1f26';
+    ctx.fillRect(0, 0, VW, HUD_H);
+
+    const leftW = Math.min(236, Math.floor(VW * 0.48));
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    roundRect(6, 6, leftW - 4, 48, 10);
+    ctx.fill();
+    ctx.fillStyle = ROLE_COLOR[role];
+    ctx.beginPath();
+    ctx.arc(24, 30, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#f0c040';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${level()}`, 24, 34);
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.fillText(clip(ROLE_LABEL[role], VW < 420 ? 13 : 18), 44, 25);
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.fillStyle = '#cfd8e3';
+    ctx.fillText(`Lv ${level()} · ${state.xp} XP`, 44, 43);
+
+    const qx = VW - leftW + 2;
+    const qw = leftW - 8;
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    roundRect(qx, 6, qw, 48, 10);
+    ctx.fill();
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#f0c040';
+    ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.fillText('[QUEST] ' + (step ? clip(step.title, VW < 420 ? 11 : 18) : 'Complete'), qx + 8, 23);
+    const barW = Math.max(36, qw - 54);
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.fillRect(qx + 8, 36, barW, 6);
+    ctx.fillStyle = '#7bd389';
+    ctx.fillRect(qx + 8, 36, barW * (doneCount / flow.length), 6);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.fillText(`${doneCount}/${flow.length}`, qx + 12 + barW, 43);
+
+    if (VW >= 720) {
+      const bw = 260;
+      ctx.fillStyle = 'rgba(120, 70, 30, 0.9)';
+      roundRect(VW / 2 - bw / 2, 6, bw, 48, 10);
+      ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffe9a8';
+      ctx.font = 'bold 14px system-ui, sans-serif';
+      ctx.fillText('Congregation Village', VW / 2, 25);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillText(target ? clip(`Next: ${STATIONS[target].label}`, 40) : 'Training complete', VW / 2, 43);
+    }
+  }
+
+  function drawItemIcon(icon, x, y, has) {
+    ctx.globalAlpha = has ? 1 : 0.3;
+    if (icon === 'letter') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x - 10, y - 7, 20, 14);
+      ctx.strokeStyle = '#9aa3ad';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x - 10, y - 7); ctx.lineTo(x, y + 1); ctx.lineTo(x + 10, y - 7);
+      ctx.stroke();
+    } else if (icon === 'key') {
+      ctx.strokeStyle = '#f0c040';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x - 5, y, 5, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 11, y); ctx.lineTo(x + 11, y + 4); ctx.stroke();
+    } else if (icon === 'form') {
+      ctx.fillStyle = '#f4f4f4';
+      ctx.fillRect(x - 8, y - 10, 16, 20);
+      ctx.fillStyle = '#9aa3ad';
+      for (let i = 0; i < 4; i++) ctx.fillRect(x - 5, y - 6 + i * 4, 10, 1.5);
+    } else if (icon === 'stamp') {
+      ctx.fillStyle = '#2e7d32';
+      ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x - 5, y); ctx.lineTo(x - 1, y + 4); ctx.lineTo(x + 6, y - 4); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawInventory() {
+    const y0 = HUD_H + VH;
+    ctx.fillStyle = '#1c1f26';
+    ctx.fillRect(0, y0, VW, INV_H);
+    const medSpan = 128;
+    const slotW = Math.min(132, Math.max(46, Math.floor((VW - medSpan - 16) / 4)));
+    ITEM_ORDER.forEach((id, i) => {
+      const x = 8 + i * slotW;
+      const has = state.items.includes(id);
+      ctx.fillStyle = has ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.04)';
+      roundRect(x, y0 + 8, slotW - 4, 40, 8);
+      ctx.fill();
+      drawItemIcon(ITEMS[id].icon, x + 14, y0 + 28, has);
+      if (slotW >= 78) {
+        ctx.fillStyle = has ? '#ffffff' : '#5f6670';
+        ctx.font = '11px system-ui, sans-serif';
+        ctx.fillText(clip(has ? itemLabel(id) : '—', 9), x + 28, y0 + 32);
+      }
+    });
+    const medStart = VW - medSpan + 12;
+    MEDAL_ROLES.forEach((role, i) => {
+      const x = medStart + i * 28;
+      const y = y0 + 28;
+      const has = state.medals.includes(role);
+      ctx.fillStyle = has ? '#f0c040' : '#3a404b';
+      ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = has ? '#7a5a00' : '#4b5260';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = has ? '#3b2a00' : '#6b7280';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(MEDAL_LETTER[role], x, y + 4);
+      ctx.textAlign = 'left';
+    });
+  }
+
+  function draw() {
+    const now = performance.now();
+    const hot = hotColor();
+    const target = targetStation();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, HUD_H, VW, VH);
+    ctx.clip();
+    ctx.translate(-Math.round(cam.x), HUD_H - Math.round(cam.y));
+    drawTerrain(hot, target);
+    drawDestination();
+
+    const people = state.npcs.map((n, i) => ({
+      role: n.role, x: n.x, y: n.y, npc: n,
+      anim: { facing: n.facing || 'down', t: now, seed: i + 1 }
+    }));
+    wanderers.forEach((w, i) => people.push({
+      role: w.role, x: w.x, y: w.y, wanderer: w,
+      anim: { facing: w.facing, walking: w.walking, phase: w.phase, t: now, seed: i + 5 }
+    }));
+    people.push({
+      role: state.activeRole, x: state.pos.x, y: state.pos.y, isPlayer: true,
+      anim: { facing: motion.facing, walking: motion.walking, phase: motion.phase, t: now, seed: 0 }
+    });
+    people.sort((a, b) => a.y - b.y);
+    for (const p of people) drawCharacter(p.role, p.x, p.y, p.anim);
+
+    const near = isModalOpen() ? null : nearestWanderer();
+    for (const p of people) {
+      if (p.isPlayer && wrongAlert && now <= wrongAlert.until && !isModalOpen()) {
+        drawBalloon(wrongAlert.message, p.x, p.y - 62, true);
+      } else if (p.npc) {
+        const text = npcBalloon(p.npc);
+        if (text) drawBalloon(text, p.x, p.y - 62);
+      } else if (p.wanderer && p.wanderer === near && !wrongAlert) {
+        drawBalloon(`${p.wanderer.name}: press E to talk`, p.x, p.y - 62);
+      }
+    }
+
+    drawFloaters(now);
+    drawFocus(now);
+    ctx.restore();
+
+    if (!isModalOpen() && !clockAnim) {
+      drawInGameSpeechBubble();
+      drawVirtualJoystick();
+    }
+
+    drawClock(now);
+    drawHUD(state.activeRole, target);
+    drawInventory();
+  }
+
+  // ============================================================
+  // 12. PANEL
+  // ============================================================
+  function refresh() {
+    const id = currentStepId();
+    const step = id ? STEPS[id] : null;
+    const target = targetStation();
+    syncInstructionBubble();
+    updateQuickInteractButton();
+    $('#chapter').textContent = step
+      ? `Chapter ${step.chapter}: ${CHAPTER_TITLES[step.chapter]}`
+      : 'Training complete';
+    $('#goal').textContent = !step
+      ? 'You finished every chapter! Open the Notice Board to review what you learned.'
+      : step.goal;
+    const wrongRole = !!step && !step.viaPhone && step.role !== state.activeRole;
+    $('#where').textContent = !target ? ''
+      : (wrongRole
+        ? `Switch to ${ROLE_LABEL[step.role]} first, then head to: ${STATIONS[target].label}`
+        : `Next stop: ${STATIONS[target].label}`);
+
+    $('#roles').replaceChildren(...MEDAL_ROLES.map((role, i) => {
+      const active = role === state.activeRole;
+      const needed = !!step && !step.viaPhone && step.role === role;
+      const parked = state.npcs.some(n => n.role === role);
+      return h('button', {
+        class: 'role-btn', type: 'button', 'aria-pressed': String(active),
+        onclick: () => switchCharacter(role)
+      },
+      h('span', { class: 'role-dot', style: `background:${ROLE_COLOR[role]}` }),
+      h('span', {}, `${i + 1}. ${ROLE_LABEL[role]}`,
+        h('small', {}, active ? 'Playing now' : (needed ? 'Needed for the next step' : (parked ? 'Waiting on the map' : 'Not on the map yet')))));
+    }));
+    $('#score').textContent = `XP ${state.xp} · Level ${level()} · Medals ${state.medals.length}/4`;
+    $('#hint-btn').disabled = !step;
+
+    const items = flowSequence().map(sid => {
+      const done = !!state.done[sid];
+      const cls = done ? 'done' : (sid === id ? 'current' : '');
+      const stars = done && state.stars[STEPS[sid].chapter] && sid === lastStepOfChapter(STEPS[sid].chapter)
+        ? ` ${starText(state.stars[STEPS[sid].chapter])}` : '';
+      return h('li', { class: cls }, (done ? '✔ ' : '') + STEPS[sid].title + stars);
+    });
+    if (state.detour) {
+      items.push(h('li', { class: 'current' }, STEPS[state.detour].title));
+    }
+    $('#progress').replaceChildren(...items);
+  }
+
+  function lastStepOfChapter(ch) {
+    const ids = flowSequence().filter(id => STEPS[id].chapter === ch);
+    return ids[ids.length - 1];
+  }
+
+  let lastFrame = performance.now();
+  function loop() {
+    const now = performance.now();
+    let budget = Math.min(30, (now - lastFrame) / (1000 / 60));
+    lastFrame = now;
+    while (budget > 0) {
+      dt = Math.min(3, budget);
+      update();
+      updateCamera(false);
+      budget -= dt;
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // ============================================================
+  // 13. START
+  // ============================================================
+  updateSoundButton();
+  applyPortraitLayout(false);
+  refresh();
+  if (!state.introSeen) openIntro();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
