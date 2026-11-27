@@ -98,12 +98,34 @@ body.portrait-mode canvas {
 .mobile-action-btn[hidden] {
   display: none;
 }
-.controls {
-  display: grid; grid-template-columns: repeat(3, 64px); gap: 6px;
-  justify-content: center; margin: 4px 0 2px;
+.screen-joystick {
+  position: absolute;
+  left: 3%;
+  bottom: 11%;
+  z-index: 3;
+  width: clamp(88px, 14vw, 116px);
+  aspect-ratio: 1;
+  border: 2px solid rgba(255, 255, 255, .7);
+  border-radius: 50%;
+  background: rgba(28, 31, 38, .48);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .3), inset 0 0 0 7px rgba(255, 255, 255, .08);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
 }
-.controls[hidden] { display: none; }
-.controls .blank { visibility: hidden; }
+.screen-joystick[hidden] { display: none; }
+.screen-joystick:active { cursor: grabbing; }
+.screen-joystick-knob {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 38%; aspect-ratio: 1;
+  border: 2px solid #244879;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .9);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
 .mobile-role-switcher { display: none; }
 .muted { color: var(--muted); font-size: 0.92rem; }
 .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
@@ -228,9 +250,8 @@ textarea { min-height: 90px; }
 <header>
   <h1>JW Hub Applications Training</h1>
   <div class="row">
-    <button class="btn secondary icon-btn" id="help-btn" type="button" aria-label="Help and instructions" title="Help &amp; instructions">?</button>
     <button class="btn secondary icon-btn" id="actions-btn" type="button" aria-expanded="false" aria-label="Actions" title="Actions">☰</button>
-    <button class="btn secondary icon-btn" id="dpad-btn" type="button" aria-expanded="false" aria-label="D-pad" title="D-pad">🎮</button>
+    <button class="btn secondary icon-btn" id="dpad-btn" type="button" aria-expanded="true" aria-label="Joystick" title="Joystick">🎮</button>
     <button class="btn secondary icon-btn toggle-active" id="portrait-btn" type="button" aria-pressed="false" aria-label="Vertical mode" title="Vertical mode">↕</button>
     <button class="btn secondary icon-btn" id="sound-btn" type="button" aria-pressed="true" aria-label="Sound: On" title="Sound: On">🔊</button>
     <button class="btn secondary icon-btn" id="reset-btn" type="button" aria-label="Reset progress" title="Reset progress">↺</button>
@@ -239,18 +260,10 @@ textarea { min-height: 90px; }
 
 <main id="main-layout" class="actions-hidden">
   <section class="stage">
-    <canvas id="stage" width="800" height="596" aria-label="Village map. Walk along the road, tap a building to walk there, and drag to use the virtual joystick."></canvas>
+    <canvas id="stage" width="800" height="596" aria-label="Village map. Walk along the road, tap a building to walk there, or drag the on-screen joystick to move."></canvas>
     <button class="mobile-action-btn" id="quick-interact-btn" type="button" aria-label="Interact" title="Interact (E)" hidden>E</button>
-    <div class="controls" id="dpad-controls" aria-label="Movement controls" hidden>
-      <span class="blank"></span>
-      <button class="btn secondary" type="button" data-dir="up" aria-label="Move up">&#9650;</button>
-      <span class="blank"></span>
-      <button class="btn secondary" type="button" data-dir="left" aria-label="Move left">&#9664;</button>
-      <button class="btn secondary" type="button" id="interact-btn">E</button>
-      <button class="btn secondary" type="button" data-dir="right" aria-label="Move right">&#9654;</button>
-      <span class="blank"></span>
-      <button class="btn secondary" type="button" data-dir="down" aria-label="Move down">&#9660;</button>
-      <span class="blank"></span>
+    <div class="screen-joystick" id="screen-joystick" role="application" aria-label="Movement joystick">
+      <div class="screen-joystick-knob" id="screen-joystick-knob"></div>
     </div>
     <div class="mobile-role-switcher" aria-label="Choose a character">
       <span>Switch character</span>
@@ -428,6 +441,7 @@ textarea { min-height: 90px; }
     fill(20, 10, 22, 11, 'F');
     g[4][4] = 'P';
     g[4][12] = 'N';
+    g[5][8] = '#';
     return g;
   })();
   const FOUNTAIN = { x: 20 * T, y: 10 * T, w: 3 * T, h: 2 * T };
@@ -442,7 +456,8 @@ textarea { min-height: 90px; }
     coreview:     { label: 'Review Applications (Circuit overseer)', roof: '#6b3fa0', building: { c1: 25, r1: 1, c2: 26, r2: 2 } },
     helpdesk:     { label: 'Bethel Help Desk', kind: 'bethel', building: { c1: 2, r1: 10, c2: 6, r2: 12 } },
     phone:        { label: 'Telephone', kind: 'phone', building: { c1: 4, r1: 4, c2: 4, r2: 4 } },
-    board:        { label: 'Notice Board', kind: 'board', building: { c1: 12, r1: 4, c2: 12, r2: 4 } }
+    board:        { label: 'Notice Board', kind: 'board', building: { c1: 12, r1: 4, c2: 12, r2: 4 } },
+    info:         { label: 'Information', kind: 'info', building: { c1: 8, r1: 5, c2: 8, r2: 5 } }
   };
   for (const s of Object.values(STATIONS)) {
     const b = s.building;
@@ -1079,7 +1094,10 @@ textarea { min-height: 90px; }
       complete: () => {
         const a = state.app;
         a.status = a.approval.includes('co') ? 'waiting_co' : 'active';
-        if (a.status === 'active') giveItem('approval');
+        celebratePublisher();
+        if (a.status === 'active') {
+          giveItem('approval');
+        }
       }
     },
 
@@ -1121,7 +1139,11 @@ textarea { min-height: 90px; }
           )
         }
       ],
-      complete: () => { state.app.status = 'active'; giveItem('approval'); }
+      complete: () => {
+        state.app.status = 'active';
+        giveItem('approval');
+        celebratePublisher();
+      }
     },
 
     hdLocked: {
@@ -1321,7 +1343,7 @@ textarea { min-height: 90px; }
     speechBubble.visible = true;
     speechBubble.speaker = 'JW Hub';
     speechBubble.anchor = null;
-    speechBubble.text = 'Drag anywhere to use the virtual joystick, tap a building to walk, or press E to interact.';
+    speechBubble.text = 'Drag the on-screen joystick to move, tap a building to walk there, or press E to interact.';
     $('#stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
@@ -1434,8 +1456,25 @@ textarea { min-height: 90px; }
     openModal({ ...infoWindow(title, text), then });
   }
 
-  function openHelp() {
-    openInfo('How to play', 'On a phone, drag anywhere on the map to move with the virtual joystick. Tap an open path to walk there automatically, or tap a building to walk to it. When you are close, tap E to interact. Use the 🎮 button for on-screen direction buttons. Tap one of the four character buttons below the map to switch characters. On a computer, use the arrow keys or WASD to move, E to interact, and keys 1–4 to switch characters.');
+  function openInformation() {
+    const stepId = currentStepId();
+    const step = stepId ? STEPS[stepId] : null;
+    const task = !step
+      ? 'Training complete. Visit the Notice Board to review your progress.'
+      : step.role === state.activeRole
+        ? step.goal
+        : `No task is assigned to ${ROLE_LABEL[state.activeRole]} right now. Switch to ${ROLE_LABEL[step.role]} to continue: ${step.goal}`;
+    openModal({
+      title: 'Information Point',
+      finishLabel: 'Close',
+      screens: [{ render: b => b.append(
+        h('h3', {}, 'How to play'),
+        h('p', {}, 'Walk with the arrow keys or WASD, or drag the on-screen joystick. Tap an open path to walk there. Tap a place to walk to it, then tap it again or press E when nearby to interact.'),
+        h('p', {}, 'Switch characters with the buttons below the map, or use keys 1–4. On a phone, drag the map to move.'),
+        h('h3', {}, `Current task · ${ROLE_LABEL[state.activeRole]}`),
+        h('p', {}, task)
+      ) }]
+    });
   }
 
   function openIntro() {
@@ -1479,6 +1518,10 @@ textarea { min-height: 90px; }
       state.npcs.push({ role: from, x: state.pos.x, y: state.pos.y, facing: motion.facing });
     }
     state.activeRole = roleTo;
+    if (roleTo === 'publisher' && publisherCelebrationPending) {
+      celebrateUntil = performance.now() + 4500;
+      publisherCelebrationPending = false;
+    }
     const s = STATIONS[stationId];
     state.pos = handoverPosition(stationId);
     motion.facing = facingFor(s.rect.x + s.rect.w / 2 - state.pos.x, s.rect.y + s.rect.h / 2 - state.pos.y, motion.facing);
@@ -1587,6 +1630,13 @@ textarea { min-height: 90px; }
   let autoPath = null;
   let focus = null;
   let wrongAlert = null;
+  let celebrateUntil = 0;
+  let publisherCelebrationPending = false;
+
+  function celebratePublisher() {
+    celebrateUntil = performance.now() + 4500;
+    publisherCelebrationPending = true;
+  }
 
   const joystick = {
     active: false,
@@ -1608,6 +1658,8 @@ textarea { min-height: 90px; }
     joystick.pointerId = null;
     joystick.dx = 0;
     joystick.dy = 0;
+    const knob = $('#screen-joystick-knob');
+    if (knob) knob.style.transform = 'translate(-50%, -50%)';
   }
 
   function triggerWrongLocation(stationId, message) {
@@ -1807,6 +1859,7 @@ textarea { min-height: 90px; }
   function interact(stationId) {
     if (busy()) return;
     if (!stationId) { toast('Walk along the road to a building, then press E.'); return; }
+    if (stationId === 'info') { openInformation(); return; }
     const id = currentStepId();
     const step = id ? STEPS[id] : null;
     const role = state.activeRole;
@@ -1911,18 +1964,10 @@ textarea { min-height: 90px; }
   });
   window.addEventListener('pointerdown', () => ensureAudio(), { once: true });
 
-  document.querySelectorAll('[data-dir]').forEach(btn => {
-    const dir = btn.dataset.dir;
-    btn.addEventListener('pointerdown', e => { held[dir] = true; e.preventDefault(); });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev =>
-      btn.addEventListener(ev, () => { held[dir] = false; })
-    );
-  });
-  $('#interact-btn').addEventListener('click', pressInteract);
   $('#quick-interact-btn').addEventListener('click', pressInteract);
 
   let actionsOpen = false;
-  let dpadOpen = false;
+  let joystickOpen = true;
 
   function setActionsOpen(open, scroll = false) {
     actionsOpen = open;
@@ -1937,10 +1982,11 @@ textarea { min-height: 90px; }
     }
   }
 
-  function setDpadOpen(open) {
-    dpadOpen = open;
+  function setJoystickOpen(open) {
+    joystickOpen = open;
     $('#dpad-btn').setAttribute('aria-expanded', String(open));
-    $('#dpad-controls').hidden = !open;
+    $('#screen-joystick').hidden = !open;
+    if (!open) resetJoystick();
   }
 
   const canvas = $('#stage');
@@ -1968,12 +2014,11 @@ textarea { min-height: 90px; }
     const nextOpen = !actionsOpen;
     setActionsOpen(nextOpen, nextOpen);
   });
-  $('#dpad-btn').addEventListener('click', () => setDpadOpen(!dpadOpen));
+  $('#dpad-btn').addEventListener('click', () => setJoystickOpen(!joystickOpen));
   $('#portrait-btn').addEventListener('click', () => {
     portraitMode = !portraitMode;
     applyPortraitLayout(true);
   });
-  $('#help-btn').addEventListener('click', openHelp);
 
   const cam = { x: 0, y: 0 };
   function updateCamera(snap) {
@@ -2123,6 +2168,49 @@ textarea { min-height: 90px; }
   canvas.addEventListener('pointerup', finishJoystickPointer);
   canvas.addEventListener('pointercancel', finishJoystickPointer);
 
+  const screenJoystick = $('#screen-joystick');
+  const screenJoystickKnob = $('#screen-joystick-knob');
+  screenJoystick.addEventListener('pointerdown', e => {
+    if (!joystickOpen || isModalOpen() || busy()) return;
+    e.preventDefault();
+    screenJoystick.setPointerCapture(e.pointerId);
+    joystick.active = true;
+    joystick.engaged = false;
+    joystick.pointerId = e.pointerId;
+    joystick.dx = 0;
+    joystick.dy = 0;
+  });
+  screenJoystick.addEventListener('pointermove', e => {
+    if (!joystick.active || e.pointerId !== joystick.pointerId) return;
+    const rect = screenJoystick.getBoundingClientRect();
+    const radius = rect.width * 0.3;
+    const dx = e.clientX - (rect.left + rect.width / 2);
+    const dy = e.clientY - (rect.top + rect.height / 2);
+    const distance = Math.hypot(dx, dy);
+    if (distance < 6) {
+      joystick.engaged = false;
+      joystick.dx = 0;
+      joystick.dy = 0;
+      screenJoystickKnob.style.transform = 'translate(-50%, -50%)';
+      return;
+    }
+    joystick.engaged = true;
+    autoPath = null;
+    const clampedDistance = Math.min(distance, radius);
+    const knobX = (dx / distance) * clampedDistance;
+    const knobY = (dy / distance) * clampedDistance;
+    joystick.dx = knobX / radius;
+    joystick.dy = knobY / radius;
+    screenJoystickKnob.style.transform = `translate(calc(-50% + ${knobX}px), calc(-50% + ${knobY}px))`;
+  });
+  const finishScreenJoystick = e => {
+    if (!joystick.active || e.pointerId !== joystick.pointerId) return;
+    resetJoystick();
+    try { screenJoystick.releasePointerCapture(e.pointerId); } catch (err) {}
+  };
+  screenJoystick.addEventListener('pointerup', finishScreenJoystick);
+  screenJoystick.addEventListener('pointercancel', finishScreenJoystick);
+
   $('#hint-btn').addEventListener('click', () => {
     const id = currentStepId();
     if (id) openInfo('Hint', STEPS[id].hint);
@@ -2198,31 +2286,6 @@ textarea { min-height: 90px; }
       motion.phase += 0.3 * dt;
       wrongAlert = null;
     }
-  }
-
-  function drawVirtualJoystick() {
-    if (!joystick.engaged) return;
-    ctx.save();
-    ctx.fillStyle = 'rgba(28, 31, 38, 0.36)';
-    ctx.beginPath();
-    ctx.arc(joystick.originX, joystick.originY, joystick.maxRadius, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(joystick.originX, joystick.originY, joystick.maxRadius, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.beginPath();
-    ctx.arc(joystick.knobX, joystick.knobY, 17, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = '#2c5aa0';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.restore();
   }
 
   // ============================================================
@@ -2543,6 +2606,7 @@ textarea { min-height: 90px; }
       const b = s.rect;
       if (s.kind === 'phone') drawPhoneBooth(b);
       else if (s.kind === 'board') drawNoticeBoard(b);
+      else if (s.kind === 'info') drawInfoKiosk(b);
       else if (s.kind === 'bethel') drawBethel(b, s.label);
       else drawHouse(b, s);
 
@@ -2746,6 +2810,35 @@ textarea { min-height: 90px; }
     ctx.fillRect(b.x + 12, b.y + 9, 2, 2);
   }
 
+  function drawInfoKiosk(b) {
+    const cx = b.x + b.w / 2;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(cx + 3, b.y + b.h - 1, 17, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#59452f';
+    ctx.fillRect(b.x + 6, b.y + 9, b.w - 12, b.h - 10);
+    ctx.fillStyle = '#d6bd8b';
+    roundRect(b.x + 3, b.y + 3, b.w - 6, 29, 4);
+    ctx.fill();
+    ctx.fillStyle = '#355c67';
+    roundRect(b.x + 7, b.y + 7, b.w - 14, 21, 3);
+    ctx.fill();
+    ctx.fillStyle = '#fff4cf';
+    ctx.font = 'bold 17px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('i', cx, b.y + 17);
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(28, 34, 26, 0.8)';
+    roundRect(cx - 39, b.y - 15, 78, 12, 3);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 8px system-ui, sans-serif';
+    ctx.fillText('Information', cx, b.y - 6);
+    ctx.textAlign = 'left';
+  }
+
   function drawBethel(b, label) {
     const x = b.x;
     const y = b.y;
@@ -2839,7 +2932,10 @@ textarea { min-height: 90px; }
     const back = facing === 'up';
     const dir = facing === 'left' ? -1 : 1;
     const swing = walking ? Math.sin(phase) : 0;
-    const bob = walking ? -Math.abs(Math.sin(phase)) * 2 : Math.sin(t / 700 + seed) * 0.6;
+    const celebrating = !!anim.celebrating && role === 'publisher';
+    const bob = celebrating
+      ? -Math.abs(Math.sin(t / 100)) * 7
+      : (walking ? -Math.abs(Math.sin(phase)) * 2 : Math.sin(t / 700 + seed) * 0.6);
     const y = y0 + bob;
     const hy = y - 22;
     const skin = role === 'villager2' ? '#a8754f' : '#e0b48a';
@@ -2927,7 +3023,11 @@ textarea { min-height: 90px; }
     }
 
     let hand;
-    if (side) {
+    if (celebrating) {
+      arm(x - 13, y - 25);
+      arm(x + 9, y - 25);
+      hand = { x, y: y - 22 };
+    } else if (side) {
       hand = arm(x - 2 - swing * 5, y - 10);
     } else {
       const left = arm(x - 14, y - 10 + swing * 2);
@@ -3433,7 +3533,7 @@ textarea { min-height: 90px; }
 
     const people = state.npcs.map((n, i) => ({
       role: n.role, x: n.x, y: n.y, npc: n,
-      anim: { facing: n.facing || 'down', t: now, seed: i + 1 }
+      anim: { facing: n.facing || 'down', t: now, seed: i + 1, celebrating: n.role === 'publisher' && now < celebrateUntil }
     }));
     wanderers.forEach((w, i) => people.push({
       role: w.role, x: w.x, y: w.y, wanderer: w,
@@ -3441,7 +3541,7 @@ textarea { min-height: 90px; }
     }));
     people.push({
       role: state.activeRole, x: state.pos.x, y: state.pos.y, isPlayer: true,
-      anim: { facing: motion.facing, walking: motion.walking, phase: motion.phase, t: now, seed: 0 }
+      anim: { facing: motion.facing, walking: motion.walking, phase: motion.phase, t: now, seed: 0, celebrating: state.activeRole === 'publisher' && now < celebrateUntil }
     });
     people.sort((a, b) => a.y - b.y);
     for (const p of people) drawCharacter(p.role, p.x, p.y, p.anim);
@@ -3450,6 +3550,8 @@ textarea { min-height: 90px; }
     for (const p of people) {
       if (p.isPlayer && wrongAlert && now <= wrongAlert.until && !isModalOpen()) {
         drawBalloon(wrongAlert.message, p.x, p.y - 62, true);
+      } else if (p.role === 'publisher' && now < celebrateUntil) {
+        drawBalloon('Application approved!', p.x, p.y - 62);
       } else if (p.npc) {
         const text = npcBalloon(p.npc);
         if (text) drawBalloon(text, p.x, p.y - 62);
@@ -3464,7 +3566,6 @@ textarea { min-height: 90px; }
 
     if (!isModalOpen() && !clockAnim) {
       drawInGameSpeechBubble();
-      drawVirtualJoystick();
     }
 
     drawClock(now);
