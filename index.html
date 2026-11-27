@@ -2170,10 +2170,12 @@ textarea { min-height: 90px; }
 
   const screenJoystick = $('#screen-joystick');
   const screenJoystickKnob = $('#screen-joystick-knob');
+  let screenJoystickTap = null;
   screenJoystick.addEventListener('pointerdown', e => {
     if (!joystickOpen || isModalOpen() || busy()) return;
     e.preventDefault();
     screenJoystick.setPointerCapture(e.pointerId);
+    screenJoystickTap = { x: e.clientX, y: e.clientY };
     joystick.active = true;
     joystick.engaged = false;
     joystick.pointerId = e.pointerId;
@@ -2205,8 +2207,17 @@ textarea { min-height: 90px; }
   });
   const finishScreenJoystick = e => {
     if (!joystick.active || e.pointerId !== joystick.pointerId) return;
+    const wasEngaged = joystick.engaged;
+    const tap = screenJoystickTap;
+    screenJoystickTap = null;
     resetJoystick();
     try { screenJoystick.releasePointerCapture(e.pointerId); } catch (err) {}
+    if (!wasEngaged && tap && !isModalOpen() && !busy()) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = (tap.x - rect.left) * (VW / rect.width);
+      const sy = (tap.y - rect.top) * (CANVAS_H / rect.height);
+      handleTapAt(sx, sy);
+    }
   };
   screenJoystick.addEventListener('pointerup', finishScreenJoystick);
   screenJoystick.addEventListener('pointercancel', finishScreenJoystick);
