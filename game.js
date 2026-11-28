@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const { DEMO_CODE, ORG_DOMAINS, COMMON_PASSWORDS, PERSON_RECORDS, EVENTS, APPLICATIONS, CHAPTER_TITLES, STATUS_TEXT, ROLE_LABEL, ROLE_COLOR, MEDAL_ROLES, MEDAL_LETTER, ITEMS, ITEM_ORDER, TIPS, WANDERER_TIP_VISIBLE_MS, WANDERER_TIP_PAUSE_MS } = window.TRAINING_DATA;
+  const { DEMO_CODE, ORG_DOMAINS, COMMON_PASSWORDS, PERSON_RECORDS, EVENTS, APPLICATIONS, CHAPTER_TITLES, STATUS_TEXT, ROLE_LABEL, ROLE_COLOR, MEDAL_ROLES, ITEMS, TIPS, WANDERER_TIP_VISIBLE_MS, WANDERER_TIP_PAUSE_MS } = window.TRAINING_DATA;
 
 
   // ============================================================
@@ -22,7 +22,6 @@
   const W = COLS * T;
   const H = ROWS * T;
   const HUD_H = 60;
-  const INV_H = 56;
 
   let portraitMode = window.matchMedia('(max-width: 768px)').matches;
   try {
@@ -39,7 +38,7 @@
   }
 
   let { vw: VW, vh: VH } = getViewportSize();
-  let CANVAS_H = HUD_H + VH + INV_H;
+  let CANVAS_H = HUD_H + VH;
 
   const GRID = (() => {
     const g = Array.from({ length: ROWS }, () => Array(COLS).fill('#'));
@@ -82,7 +81,7 @@
     secreview:    { label: 'Review Applications (Congregation)', roof: '#3b82c4', building: { c1: 20, r1: 1, c2: 21, r2: 2 } },
     coreview:     { label: 'Review Applications (Circuit overseer)', roof: '#6b3fa0', building: { c1: 25, r1: 1, c2: 26, r2: 2 } },
     helpdesk:     { label: 'Bethel Help Desk', kind: 'bethel', building: { c1: 2, r1: 10, c2: 6, r2: 12 } },
-    helpdeskPhone:{ label: 'Telephone', kind: 'phone', building: { c1: 4, r1: 13, c2: 4, r2: 13 } },
+    helpdeskPhone:{ label: 'Computer', kind: 'computer', building: { c1: 4, r1: 13, c2: 4, r2: 13 } },
     phone:        { label: 'Telephone', kind: 'phone', building: { c1: 4, r1: 4, c2: 4, r2: 4 } },
     board:        { label: 'Notice Board', kind: 'board', building: { c1: 12, r1: 4, c2: 12, r2: 4 } },
     info:         { label: 'Information', kind: 'info', building: { c1: 8, r1: 5, c2: 8, r2: 5 } }
@@ -837,7 +836,9 @@
 
   function targetStation() {
     const id = currentStepId();
-    return id ? STEPS[id].hotspot : 'board';
+    if (!id) return 'board';
+    const step = STEPS[id];
+    return step.viaPhone && state.activeRole === 'helpdesk' ? 'helpdeskPhone' : step.hotspot;
   }
 
   const level = () => Math.floor(state.xp / 50) + 1;
@@ -1217,16 +1218,12 @@
       screens: [{
         render: b => b.append(
           h('p', {}, 'You pick up the telephone and call the Help Desk. An agent answers from Bethel Help Desk.'),
-          h('p', {}, 'The agent hands the case over to you — you\'re now playing as Help Desk.')
+          h('p', {}, 'The agent hands the case over to you — you\'re now playing as Help Desk. Walk to the computer to handle the request.')
         )
       }],
       then: () => {
-        applyHandover(step.role, 'helpdesk');
-        const path = findPath((c, r) => c === 4 && r === 14);
-        if (path) {
-          startAutoWalk(path.slice(1), null);
-          autoPath.cutscene = true;
-        }
+        applyHandover(step.role, 'helpdeskPhone');
+        motion.facing = 'down';
       }
     };
   }
@@ -1517,7 +1514,6 @@
 
   function interact(stationId) {
     if (busy()) return;
-    if (stationId === 'helpdeskPhone') stationId = 'phone';
     if (!stationId) { toast('Walk along the road to a building, then press E.'); return; }
     if (stationId === 'info') { openInformation(); return; }
     const id = currentStepId();
@@ -1538,7 +1534,7 @@
         return;
       }
     }
-    if (role === 'helpdesk' && (stationId === 'helpdesk' || stationId === 'phone')) {
+    if (role === 'helpdesk' && (stationId === 'helpdesk' || stationId === 'phone' || stationId === 'helpdeskPhone')) {
       const hasTicket = !!step && step.role === 'helpdesk';
       if (!hasTicket) {
         triggerWrongLocation(stationId, 'There are no calls to answer right now.');
@@ -1555,7 +1551,8 @@
       triggerWrongLocation(stationId, 'Training complete! Open the Notice Board for the summary.');
       return;
     }
-    if (step.hotspot !== stationId && step.alt !== stationId) {
+    const expectedStation = step.viaPhone && role === 'helpdesk' ? 'helpdeskPhone' : step.hotspot;
+    if (expectedStation !== stationId && step.alt !== stationId) {
       triggerWrongLocation(stationId, `Wrong place! Go to ${STATIONS[targetStation()].label}.`);
       return;
     }
@@ -1663,7 +1660,7 @@
     const sz = getViewportSize();
     VW = sz.vw;
     VH = sz.vh;
-    CANVAS_H = HUD_H + VH + INV_H;
+    CANVAS_H = HUD_H + VH;
     document.body.classList.toggle('portrait-mode', portraitMode);
     const pBtn = $('#portrait-btn');
     pBtn.setAttribute('aria-pressed', String(portraitMode));
@@ -2269,6 +2266,7 @@
     for (const [id, s] of Object.entries(STATIONS)) {
       const b = s.rect;
       if (s.kind === 'phone') drawPhoneBooth(b);
+      else if (s.kind === 'computer') drawComputer(b);
       else if (s.kind === 'board') drawNoticeBoard(b);
       else if (s.kind === 'info') drawInfoKiosk(b);
       else if (s.kind === 'bethel') drawBethel(b, s.label);
@@ -2448,6 +2446,33 @@
     ctx.fillRect(cx + 3.5, gy + 9, 3.5, 3);
 
     ctx.fillRect(b.x + 14, b.y + 27, b.w - 28, 3);
+  }
+
+  function drawComputer(b) {
+    const cx = b.x + b.w / 2;
+
+    ctx.fillStyle = 'rgba(28, 34, 26, 0.78)';
+    roundRect(cx - 26, b.y - 16, 52, 13, 3);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(translate('Computer'), cx, b.y - 6);
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(cx + 2, b.y + b.h - 1, 15, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#3b4650';
+    roundRect(b.x + 4, b.y + 5, b.w - 8, 21, 3);
+    ctx.fill();
+    ctx.fillStyle = '#b9e4f2';
+    ctx.fillRect(b.x + 7, b.y + 8, b.w - 14, 13);
+    ctx.fillStyle = '#4c8295';
+    ctx.fillRect(cx - 2, b.y + 21, 4, 5);
+    ctx.fillRect(cx - 7, b.y + 26, 14, 2);
   }
 
   function drawNoticeBoard(b) {
@@ -3149,73 +3174,6 @@
     }
   }
 
-  function drawItemIcon(icon, x, y, has) {
-    ctx.globalAlpha = has ? 1 : 0.3;
-    if (icon === 'letter') {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(x - 10, y - 7, 20, 14);
-      ctx.strokeStyle = '#9aa3ad';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(x - 10, y - 7); ctx.lineTo(x, y + 1); ctx.lineTo(x + 10, y - 7);
-      ctx.stroke();
-    } else if (icon === 'key') {
-      ctx.strokeStyle = '#f0c040';
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(x - 5, y, 5, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 11, y); ctx.lineTo(x + 11, y + 4); ctx.stroke();
-    } else if (icon === 'form') {
-      ctx.fillStyle = '#f4f4f4';
-      ctx.fillRect(x - 8, y - 10, 16, 20);
-      ctx.fillStyle = '#9aa3ad';
-      for (let i = 0; i < 4; i++) ctx.fillRect(x - 5, y - 6 + i * 4, 10, 1.5);
-    } else if (icon === 'stamp') {
-      ctx.fillStyle = '#2e7d32';
-      ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(x - 5, y); ctx.lineTo(x - 1, y + 4); ctx.lineTo(x + 6, y - 4); ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function drawInventory() {
-    const y0 = HUD_H + VH;
-    ctx.fillStyle = '#1c1f26';
-    ctx.fillRect(0, y0, VW, INV_H);
-    const medSpan = 128;
-    const slotW = Math.min(132, Math.max(46, Math.floor((VW - medSpan - 16) / 4)));
-    ITEM_ORDER.forEach((id, i) => {
-      const x = 8 + i * slotW;
-      const has = state.items.includes(id);
-      ctx.fillStyle = has ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.04)';
-      roundRect(x, y0 + 8, slotW - 4, 40, 8);
-      ctx.fill();
-      drawItemIcon(ITEMS[id].icon, x + 14, y0 + 28, has);
-      if (slotW >= 78) {
-        ctx.fillStyle = has ? '#ffffff' : '#5f6670';
-        ctx.font = '11px system-ui, sans-serif';
-        ctx.fillText(clip(has ? translate(itemLabel(id)) : '—', 9), x + 28, y0 + 32);
-      }
-    });
-    const medStart = VW - medSpan + 12;
-    MEDAL_ROLES.forEach((role, i) => {
-      const x = medStart + i * 28;
-      const y = y0 + 28;
-      const has = state.medals.includes(role);
-      ctx.fillStyle = has ? '#f0c040' : '#3a404b';
-      ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = has ? '#7a5a00' : '#4b5260';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = has ? '#3b2a00' : '#6b7280';
-      ctx.font = 'bold 11px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(MEDAL_LETTER[role], x, y + 4);
-      ctx.textAlign = 'left';
-    });
-  }
-
   function draw() {
     const now = performance.now();
     const hot = hotColor();
@@ -3269,7 +3227,6 @@
 
     drawClock(now);
     drawHUD(state.activeRole, target);
-    drawInventory();
   }
 
   // ============================================================
@@ -3285,7 +3242,9 @@
       : 'Training complete');
     $('#goal').textContent = translate(!step
       ? 'You finished every chapter! Open the Notice Board to review what you learned.'
-      : step.goal);
+      : step.viaPhone && state.activeRole === 'helpdesk'
+        ? 'Walk to the Computer to process the request.'
+        : step.goal);
     const wrongRole = !!step && !step.viaPhone && step.role !== state.activeRole;
     $('#where').textContent = translate(!target ? ''
       : (wrongRole
