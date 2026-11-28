@@ -51,12 +51,13 @@
     fill(24, 3, 28, 6, '.');
     fill(18, 9, 24, 12, '.');
     fill(1, 13, 9, 14, '.');
-    fill(4, 7, 26, 7, '=');
-    fill(14, 7, 14, 15, '=');
-    fill(21, 7, 21, 9, '=');
-    fill(21, 12, 21, 15, '=');
-    fill(26, 7, 26, 15, '=');
-    fill(3, 15, 26, 15, '=');
+    // Two-tile-wide roads give two characters room to pass side by side.
+    fill(4, 7, 26, 8, '=');
+    fill(13, 7, 14, 15, '=');
+    fill(20, 7, 21, 9, '=');
+    fill(20, 12, 21, 15, '=');
+    fill(25, 7, 26, 15, '=');
+    fill(10, 14, 26, 15, '=');
     fill(2, 1, 3, 2, 'B');
     fill(5, 1, 6, 2, 'B');
     fill(8, 1, 9, 2, 'B');
@@ -1335,7 +1336,31 @@
 
   const walkableAt = (px, py) => isWalkTile(Math.floor(px / T), Math.floor(py / T));
 
+  const PERSON_COLLISION_DISTANCE = PLAYER_RADIUS + 12;
+
+  function personCollisionAt(x, y) {
+    for (const w of wanderers) {
+      if (Math.hypot(w.x - x, w.y - y) < PERSON_COLLISION_DISTANCE) return true;
+    }
+    for (const n of state.npcs || []) {
+      if (Math.hypot(n.x - x, n.y - y) < PERSON_COLLISION_DISTANCE) return true;
+    }
+    return false;
+  }
+
+  function personOccupiedAt(x, y, movingPerson) {
+    if (Math.hypot(state.pos.x - x, state.pos.y - y) < PERSON_COLLISION_DISTANCE) return true;
+    for (const w of wanderers) {
+      if (w !== movingPerson && Math.hypot(w.x - x, w.y - y) < PERSON_COLLISION_DISTANCE) return true;
+    }
+    for (const n of state.npcs || []) {
+      if (Math.hypot(n.x - x, n.y - y) < PERSON_COLLISION_DISTANCE) return true;
+    }
+    return false;
+  }
+
   function blockedAt(x, y) {
+    if (personCollisionAt(x, y)) return true;
     if (AREA_PLAQUES.some(plaque => {
       const b = plaqueBounds(plaque);
       return x + PLAYER_RADIUS > b.left && x - PLAYER_RADIUS < b.right && y + PLAYER_RADIUS > b.top && y - PLAYER_RADIUS < b.bottom;
@@ -1481,8 +1506,10 @@
     motion.walking = true;
     motion.phase += 0.3 * dt;
     if (d > speed) {
-      state.pos.x += (dx / d) * speed;
-      state.pos.y += (dy / d) * speed;
+      if (!tryMove((dx / d) * speed, (dy / d) * speed)) {
+        autoPath = null;
+        motion.walking = false;
+      }
       return;
     }
     state.pos.x = p.x;
@@ -1546,9 +1573,17 @@
       w.walking = true;
       w.phase += 0.22 * dt;
       const speed = WANDER_SPEED * dt;
+      const nextX = d > speed ? w.x + (dx / d) * speed : p.x;
+      const nextY = d > speed ? w.y + (dy / d) * speed : p.y;
+      if (personOccupiedAt(nextX, nextY, w)) {
+        w.walking = false;
+        w.path = [];
+        w.waitUntil = now + 450;
+        continue;
+      }
       if (d > speed) {
-        w.x += (dx / d) * speed;
-        w.y += (dy / d) * speed;
+        w.x = nextX;
+        w.y = nextY;
       } else {
         w.x = p.x;
         w.y = p.y;
