@@ -26,7 +26,7 @@ body {
 }
 header {
   display: flex; flex-wrap: nowrap; gap: 6px; justify-content: space-between; align-items: center;
-  padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--border);
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px; background: var(--panel); border-bottom: 1px solid var(--border);
 }
 header h1 {
   font-size: 0.95rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -73,6 +73,11 @@ body.portrait-mode canvas {
   touch-action: manipulation; transition: transform 0.12s ease, opacity 0.15s ease;
 }
 .mobile-action-btn:active { transform: scale(0.93); }
+.mobile-action-btn.is-ready {
+  border-color: #ffe9a8;
+  box-shadow: 0 0 0 4px rgba(255, 213, 79, .24), 0 6px 18px rgba(0, 0, 0, .35);
+  animation: action-ready 1.2s ease-in-out infinite;
+}
 .mobile-action-btn[hidden] { display: none; }
 .screen-joystick {
   position: absolute;
@@ -162,7 +167,21 @@ body.portrait-mode canvas {
   body.portrait-mode canvas { max-height: calc(100dvh - 142px); }
   .actions-drawer .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mobile-action-btn {
-    right: 14px; bottom: 70px; width: 58px; height: 58px; font-size: 1.1rem;
+    right: calc(14px + env(safe-area-inset-right, 0px));
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px)); width: 58px; height: 58px; font-size: 1.1rem;
+  }
+  .screen-joystick {
+    right: calc(3% + env(safe-area-inset-right, 0px));
+    bottom: calc(4% + env(safe-area-inset-bottom, 0px));
+  }
+  header {
+    padding-left: calc(8px + env(safe-area-inset-left, 0px));
+    padding-right: calc(8px + env(safe-area-inset-right, 0px));
+  }
+  main, main.actions-hidden {
+    padding-left: calc(6px + env(safe-area-inset-left, 0px));
+    padding-right: calc(6px + env(safe-area-inset-right, 0px));
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -172,6 +191,8 @@ body.portrait-mode canvas {
   display: flex; align-items: center; justify-content: center; padding: 14px;
 }
 .overlay[hidden] { display: none; }
+.overlay.is-closing { animation: overlay-out .16s ease both; }
+.overlay.is-closing .dialog { animation: quest-out .16s ease both; }
 .dialog {
   position: relative; isolation: isolate;
   background: var(--panel);
@@ -206,8 +227,18 @@ body.portrait-mode canvas {
   from { opacity: 0; transform: translateY(10px) scale(.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+@keyframes quest-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(6px) scale(.985); }
+}
+@keyframes overlay-out { to { opacity: 0; } }
+@keyframes action-ready {
+  50% { transform: scale(1.04); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .dialog { animation: none; }
+  .dialog, .overlay.is-closing { animation: none; }
+  .overlay.is-closing .dialog { animation: none; }
+  .mobile-action-btn.is-ready { animation: none; }
   .dialog .radio, .dialog-foot .btn { transition: none; }
 }
 .field { display: grid; gap: 4px; }

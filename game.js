@@ -956,7 +956,8 @@
         h('span', {}, `Items: ${state.items.length ? state.items.map(i => ITEMS[i].long).join(', ') : 'none'}`)
       ),
       h('h3', {}, 'Key rules'),
-      h('ul', {}, rules.map(r => h('li', {}, r)))
+      h('ul', {}, rules.map(r => h('li', {}, r))),
+      h('button', { class: 'btn secondary', type: 'button', onclick: () => startTrainingOver(false) }, 'Play again')
     );
   }
 
@@ -971,6 +972,7 @@
   const $back = $('#m-back');
   const $next = $('#m-next');
   const modal = { step: null, stepId: null, index: 0 };
+  let modalCloseTimer = null;
   const isModalOpen = () => !$modal.hidden;
 
   let speechBubble = {
@@ -1002,6 +1004,9 @@
   }
 
   function openModal(step, stepId = null) {
+    if (modalCloseTimer) clearTimeout(modalCloseTimer);
+    modalCloseTimer = null;
+    $modal.classList.remove('is-closing');
     modal.step = step;
     modal.stepId = stepId;
     modal.index = stepId ? Math.min(state.resume[stepId] || 0, step.screens.length - 1) : 0;
@@ -1029,7 +1034,15 @@
   }
 
   function closeModal() {
-    $modal.hidden = true;
+    if ($modal.hidden || $modal.classList.contains('is-closing')) return;
+    $modal.classList.add('is-closing');
+    modalCloseTimer = setTimeout(() => {
+      if ($modal.classList.contains('is-closing')) {
+        $modal.hidden = true;
+        $modal.classList.remove('is-closing');
+      }
+      modalCloseTimer = null;
+    }, 160);
     modal.step = null;
     modal.stepId = null;
     refresh();
@@ -1524,7 +1537,14 @@
   function updateQuickInteractButton() {
     const btn = $('#quick-interact-btn');
     if (!btn) return;
-    const canInteract = !isModalOpen() && !busy() && (!!nearestWanderer() || !!nearestStationId());
+    const nearbyPerson = nearestWanderer();
+    const nearbyStation = nearestStationId();
+    const ready = !isModalOpen() && !busy() && (!!nearbyPerson || !!nearbyStation);
+    btn.textContent = nearbyPerson ? '💬' : 'E';
+    btn.setAttribute('aria-label', translate(nearbyPerson ? 'Talk to a nearby person' : 'Interact'));
+    btn.title = translate(nearbyPerson ? 'Talk to a nearby person' : 'Interact (E)');
+    btn.classList.toggle('is-ready', ready);
+    const canInteract = ready;
     btn.hidden = !canInteract;
   }
 
@@ -1995,8 +2015,8 @@
     updateSoundButton();
     if (soundOn) SFX.coin();
   });
-  $('#reset-btn').addEventListener('click', () => {
-    if (!confirm(translate('Reset all training progress?'))) return;
+  function startTrainingOver(askFirst = true) {
+    if (askFirst && !confirm(translate('Reset all training progress?'))) return;
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     state = defaultState();
     autoPath = null;
@@ -2007,8 +2027,11 @@
     floaters.length = 0;
     closeModal();
     updateCamera(true);
+    speechBubble.visible = true;
+    speechBubble.anchor = null;
     openIntro();
-  });
+  }
+  $('#reset-btn').addEventListener('click', () => startTrainingOver(true));
 
   let dt = 1;
   let stepSoundTimer = 0;
@@ -3329,6 +3352,24 @@
     ctx.textBaseline = 'alphabetic';
   }
 
+  function drawTalkMarker(cx, yFeet, now) {
+    const y = yFeet - 70 + Math.sin(now / 220) * 2;
+    ctx.save();
+    ctx.fillStyle = 'rgba(35, 79, 135, .94)';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, y, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('…', cx, y - 1);
+    ctx.restore();
+  }
+
   function drawDestination() {
     if (!autoPath || autoPath.cutscene) return;
     const p = autoPath.points[autoPath.points.length - 1];
@@ -3537,7 +3578,7 @@
         const text = npcBalloon(p.npc);
         if (text) drawBalloon(text, p.x, p.y - 62);
       } else if (p.wanderer && p.wanderer === near && !wrongAlert) {
-        drawBalloon(`${p.wanderer.name}: tap to hear a tip`, p.x, p.y - 62);
+        drawTalkMarker(p.x, p.y, now);
       }
     }
 
@@ -3625,6 +3666,7 @@
       updateCamera(false);
       budget -= dt;
     }
+    updateQuickInteractButton();
     draw();
     requestAnimationFrame(loop);
   }
