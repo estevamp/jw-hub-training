@@ -8,6 +8,8 @@
     'Actions': 'Ações', 'Joystick': 'Joystick', 'Vertical mode': 'Modo vertical',
     'Sound: On': 'Som: ligado', 'Sound: Off': 'Som: desligado', 'Reset progress': 'Redefinir progresso',
     'Village map. Walk along the road, tap a building to walk there, or drag the on-screen joystick to move.': 'Mapa da vila. Caminhe pela estrada, toque em um prédio para ir até ele ou arraste o joystick na tela para se mover.',
+    'This place is still locked. Create the account first.': 'Esse lugar ainda está trancado. Primeiro, crie a conta.',
+    'This place is still locked. Log in first.': 'Esse lugar ainda está trancado. Primeiro, entre com seu login.',
     'Interact': 'Interagir', 'Interact (E)': 'Interagir (E)', 'Talk to a nearby person': 'Falar com alguém próximo', 'Movement joystick': 'Joystick de movimento',
     'Choose a character': 'Escolher personagem', 'Switch character': 'Trocar personagem',
     'Hint': 'Dica', 'Play as': 'Jogar como', '(keys 1 to 4)': '(teclas 1 a 4)', 'Progress': 'Progresso',

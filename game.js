@@ -1556,6 +1556,21 @@
     const step = id ? STEPS[id] : null;
     const role = state.activeRole;
 
+    if (role === 'publisher' && stationId === 'login' && !state.done.create) {
+      toast('This place is still locked. Create the account first.');
+      return;
+    }
+    if (role === 'publisher' && stationId === 'access') {
+      if (!state.done.create) {
+        toast('This place is still locked. Create the account first.');
+        return;
+      }
+      if (!state.done.login) {
+        toast('This place is still locked. Log in first.');
+        return;
+      }
+    }
+
     if (role === 'overseer' && stationId === 'coreview' && id !== 'coReview') {
       triggerWrongLocation(stationId, 'There are no applications for you to approve right now.');
       return;
