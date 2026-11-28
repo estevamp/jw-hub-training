@@ -2370,23 +2370,20 @@
       winGrad.addColorStop(1, '#2b445e');
       ctx.fillStyle = winGrad;
       ctx.fillRect(wx, wy, 12, 12);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-      ctx.beginPath();
-      ctx.moveTo(wx + 2, wy + 10);
-      ctx.lineTo(wx + 6, wy + 2);
-      ctx.lineTo(wx + 9, wy + 2);
-      ctx.lineTo(wx + 5, wy + 10);
-      ctx.closePath();
-      ctx.fill();
     }
 
     const [main, place] = s.label.split(' (');
     drawFittedText(main, b.x + b.w / 2, b.y + 2, b.w - 10, roofH - 4, 11, '#ffffff');
     if (place) {
-      ctx.font = 'bold 9px system-ui, sans-serif';
-      ctx.fillStyle = '#3b2c1e';
-      ctx.textAlign = 'center';
-      ctx.fillText(translate(place.replace(')', '')), b.x + b.w / 2, b.y + roofH + 13);
+      drawFittedText(
+        place.replace(')', ''),
+        b.x + b.w / 2,
+        b.y + roofH + 1,
+        b.w - 10,
+        b.h - roofH - 24,
+        9,
+        '#3b2c1e'
+      );
     }
   }
 

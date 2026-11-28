@@ -76,8 +76,8 @@ body.portrait-mode canvas {
 .mobile-action-btn[hidden] { display: none; }
 .screen-joystick {
   position: absolute;
-  right: 3%;
-  bottom: 22%;
+  left: 3%;
+  bottom: 4%;
   z-index: 3;
   width: clamp(88px, 14vw, 116px);
   aspect-ratio: 1;
