@@ -19,7 +19,7 @@
     'Help Desk: locked account': 'Suporte: conta bloqueada', 'Help Desk: confirmation code': 'Suporte: código de confirmação',
     'Create account and request access': 'Criar conta e solicitar acesso',
     'Create Account': 'Criar conta', 'Log In': 'Entrar', 'Request More Access': 'Solicitar mais acesso',
-    'My Applications': 'Minhas Petições', 'Access Requests (Congregation)': 'Solicitações de acesso (congregação)',
+    'My Applications': 'Minhas Petições', 'Access Requests (Congregation)': 'Solicitações de acesso (congregação)', 'Congregation': 'Congregação', 'Review Applications': 'Revisar solicitações',
     'Review Applications (Congregation)': 'Revisar Petições (congregação)',
     'Review Applications (Circuit overseer)': 'Revisar Petições (superintendente de circuito)',
     'Bethel Help Desk': 'Suporte de Betel', 'Telephone': 'Telefone', 'Notice Board': 'Quadro de anúncios', 'Information': 'Informações',
@@ -170,6 +170,9 @@
     'none yet': 'nenhuma', 'Medals': 'Medalhas', 'Why this matters': 'Por que isso é importante',
     'Kingdom Hall Garden': 'Jardim do Salão do Reino', 'Phone': 'Telefone',
     'Information': 'Informações', '30 minutes later…': '30 minutos depois…',
+    'On the phone…': 'No telefone…', 'Waiting for access…': 'Aguardando acesso…',
+    'Waiting for approval…': 'Aguardando aprovação…', 'Sent to the circuit overseer': 'Enviado ao superintendente de circuito',
+    'Application approved!': 'Solicitação aprovada!',
     'The lock has ended. Log in again.': 'O bloqueio terminou. Entre novamente.',
     'Waiting for the lock to end': 'Aguardando o fim do bloqueio', 'JW Hub Village': 'Vila do JW Hub',
     'Training complete! Tap the Notice Board to see the full summary.': 'Treinamento concluído! Toque no Quadro de avisos para ver o resumo completo.',
@@ -254,8 +257,14 @@
     // Preserve variable portions in common status and instruction messages.
     let match = value.match(/^Chapter (\d+): (.*)$/);
     if (match) return `Capítulo ${match[1]}: ${translate(match[2])}`;
+    match = value.match(/^(.+): tap to hear a tip$/);
+    if (match) return `${match[1]}: toque para ouvir uma dica`;
+    match = value.match(/^Code (.+)$/);
+    if (match) return `Código ${match[1]}`;
     match = value.match(/^Next stop: (.*)$/);
     if (match) return `Próxima parada: ${translate(match[1])}`;
+    match = value.match(/^(.*) Next: (.*)\.$/);
+    if (match) return `${translate(match[1])} Próxima: ${translate(match[2])}.`;
     match = value.match(/^Switch to (.*) first, then head to: (.*)$/);
     if (match) return `Troque para ${translate(match[1])} e vá até: ${translate(match[2])}`;
     match = value.match(/^Wrong place! Go to (.*)\.$/);
@@ -274,6 +283,8 @@
     if (match) return `Enviamos um código de 6 dígitos para ${match[1]}. Copie-o da mensagem abaixo:`;
     match = value.match(/^To: (.*)$/);
     if (match) return `Para: ${match[1]}`;
+    match = value.match(/^(\+\d+ XP)(?: (.*))?$/);
+    if (match) return `${match[1]}${match[2] ? ` ${translate(match[2])}` : ''}`;
     match = value.match(/^Level up! You are now level (\d+)\.$/);
     if (match) return `Subiu de nível! Você agora está no nível ${match[1]}.`;
     match = value.match(/^New item: (.*)$/);

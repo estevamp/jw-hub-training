@@ -2106,7 +2106,7 @@ textarea { min-height: 90px; }
     const fontSize = anchored ? (isNarrow ? 12 : 14) : (isNarrow ? 13 : 16);
     ctx.save();
     ctx.font = `${fontSize}px system-ui, sans-serif`;
-    const lines = wrapLines(speechBubble.text, anchored ? boxW - padX * 2 : boxW - padX * 2 - 16);
+    const lines = wrapLines(translate(speechBubble.text), anchored ? boxW - padX * 2 : boxW - padX * 2 - 16);
     ctx.restore();
     const boxH = anchored
       ? titleH + lines.length * lineH + 16
@@ -2670,7 +2670,7 @@ textarea { min-height: 90px; }
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 11px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Kingdom Hall Garden', fx, FOUNTAIN.y - 13);
+    ctx.fillText(translate('Kingdom Hall Garden'), fx, FOUNTAIN.y - 13);
 
     for (const [id, s] of Object.entries(STATIONS)) {
       const b = s.rect;
@@ -2708,6 +2708,7 @@ textarea { min-height: 90px; }
   }
 
   function drawFittedText(text, cx, top, boxW, boxH, maxSize, color) {
+    text = translate(text);
     let size = maxSize;
     let lines;
     for (;;) {
@@ -2803,7 +2804,7 @@ textarea { min-height: 90px; }
       ctx.font = 'bold 9px system-ui, sans-serif';
       ctx.fillStyle = '#3b2c1e';
       ctx.textAlign = 'center';
-      ctx.fillText(place.replace(')', ''), b.x + b.w / 2, b.y + roofH + 13);
+      ctx.fillText(translate(place.replace(')', '')), b.x + b.w / 2, b.y + roofH + 13);
     }
   }
 
@@ -2816,7 +2817,7 @@ textarea { min-height: 90px; }
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 9px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Phone', cx, b.y - 6);
+    ctx.fillText(translate('Phone'), cx, b.y - 6);
     ctx.textAlign = 'left';
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
@@ -2905,7 +2906,7 @@ textarea { min-height: 90px; }
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 8px system-ui, sans-serif';
-    ctx.fillText('Information', cx, b.y - 6);
+    ctx.fillText(translate('Information'), cx, b.y - 6);
     ctx.textAlign = 'left';
   }
 
@@ -3190,6 +3191,7 @@ textarea { min-height: 90px; }
   }
 
   function drawBalloon(text, x, headTop, isError = false) {
+    text = translate(text);
     ctx.font = isError ? 'bold 12px system-ui, sans-serif' : '12px system-ui, sans-serif';
     const w = ctx.measureText(text).width + 18;
     const bx = clamp(x - w / 2, 4, W - w - 4);
@@ -3280,7 +3282,7 @@ textarea { min-height: 90px; }
       ctx.font = `bold ${bRect.isNarrow ? 12 : 14}px system-ui, sans-serif`;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(speechBubble.speaker, bRect.x + bRect.padX, bRect.y + 13);
+      ctx.fillText(translate(speechBubble.speaker), bRect.x + bRect.padX, bRect.y + 13);
       ctx.fillStyle = '#7a828e';
       ctx.textAlign = 'right';
       ctx.fillText('✕', bRect.x + bRect.w - 10, bRect.y + 13);
@@ -3324,7 +3326,7 @@ textarea { min-height: 90px; }
     ctx.font = `bold ${bRect.isNarrow ? 12 : 14}px system-ui, sans-serif`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(speechBubble.speaker, bRect.x + padX, titleY);
+    ctx.fillText(translate(speechBubble.speaker), bRect.x + padX, titleY);
 
     ctx.fillStyle = '#7a828e';
     ctx.font = `bold ${bRect.isNarrow ? 12 : 14}px system-ui, sans-serif`;
@@ -3403,9 +3405,10 @@ textarea { min-height: 90px; }
       ctx.textAlign = 'center';
       ctx.lineWidth = 3;
       ctx.strokeStyle = '#3b2a00';
-      ctx.strokeText(f.text, f.x, f.y - p * 30);
+      const text = translate(f.text);
+      ctx.strokeText(text, f.x, f.y - p * 30);
       ctx.fillStyle = '#ffd54f';
-      ctx.fillText(f.text, f.x, f.y - p * 30);
+      ctx.fillText(text, f.x, f.y - p * 30);
       ctx.globalAlpha = 1;
       ctx.textAlign = 'left';
     }
@@ -3443,9 +3446,9 @@ textarea { min-height: 90px; }
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 18px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('30 minutes later…', cx, cy - 92);
+    ctx.fillText(translate('30 minutes later…'), cx, cy - 92);
     ctx.font = '14px system-ui, sans-serif';
-    ctx.fillText(p > 0.85 ? 'The lock has ended. Log in again.' : 'Waiting for the lock to end', cx, cy + 100);
+    ctx.fillText(translate(p > 0.85 ? 'The lock has ended. Log in again.' : 'Waiting for the lock to end'), cx, cy + 100);
     ctx.textAlign = 'left';
     const ticks = Math.floor(p * 10);
     if (ticks > clockAnim.ticks) { clockAnim.ticks = ticks; SFX.tick(); }
@@ -3482,10 +3485,10 @@ textarea { min-height: 90px; }
     ctx.fillText(`${level()}`, 24, 34);
     ctx.textAlign = 'left';
     ctx.font = 'bold 12px system-ui, sans-serif';
-    ctx.fillText(clip(ROLE_LABEL[role], VW < 420 ? 13 : 18), 44, 25);
+    ctx.fillText(clip(translate(ROLE_LABEL[role]), VW < 420 ? 13 : 18), 44, 25);
     ctx.font = '11px system-ui, sans-serif';
     ctx.fillStyle = '#cfd8e3';
-    ctx.fillText(`Lv ${level()} · ${state.xp} XP`, 44, 43);
+    ctx.fillText(translate(`Lv ${level()} · ${state.xp} XP`), 44, 43);
 
     const qx = VW - leftW + 2;
     const qw = leftW - 8;
@@ -3495,7 +3498,7 @@ textarea { min-height: 90px; }
     ctx.textAlign = 'left';
     ctx.fillStyle = '#f0c040';
     ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.fillText('[QUEST] ' + (step ? clip(step.title, VW < 420 ? 11 : 18) : 'Complete'), qx + 8, 23);
+    ctx.fillText(clip(translate(`[QUEST] ${step ? step.title : 'Complete'}`), VW < 420 ? 21 : 34), qx + 8, 23);
     const barW = Math.max(36, qw - 54);
     ctx.fillStyle = 'rgba(255,255,255,0.2)';
     ctx.fillRect(qx + 8, 36, barW, 6);
@@ -3513,10 +3516,10 @@ textarea { min-height: 90px; }
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ffe9a8';
       ctx.font = 'bold 14px system-ui, sans-serif';
-      ctx.fillText('JW Hub Village', VW / 2, 25);
+      ctx.fillText(translate('JW Hub Village'), VW / 2, 25);
       ctx.fillStyle = '#ffffff';
       ctx.font = '12px system-ui, sans-serif';
-      ctx.fillText(target ? clip(`Next: ${STATIONS[target].label}`, 40) : 'Training complete', VW / 2, 43);
+      ctx.fillText(clip(translate(target ? `Next: ${STATIONS[target].label}` : 'Training complete'), 40), VW / 2, 43);
     }
   }
 
@@ -3566,7 +3569,7 @@ textarea { min-height: 90px; }
       if (slotW >= 78) {
         ctx.fillStyle = has ? '#ffffff' : '#5f6670';
         ctx.font = '11px system-ui, sans-serif';
-        ctx.fillText(clip(has ? itemLabel(id) : '—', 9), x + 28, y0 + 32);
+        ctx.fillText(clip(has ? translate(itemLabel(id)) : '—', 9), x + 28, y0 + 32);
       }
     });
     const medStart = VW - medSpan + 12;
