@@ -42,7 +42,7 @@
     'A-8 and G-8 need the secretary\'s approval first, then the circuit overseer\'s approval.': 'As petições A-8 e G-8 precisam primeiro da aprovação do secretário e depois da aprovação do superintendente de circuito.',
     'Once you submit an application, you cannot change it. Contact the Congregation Service Committee.': 'Depois de enviar uma petição, não é possível alterá-la. Entre em contato com a Comissão de Serviço da Congregação.',
     'Create your account': 'Crie sua conta',
-    'Does Caleb already have a jw.org account? Since he doesn\'t yet, walk to Create Account to set one up for him first.': 'Caleb já tem uma conta jw.org? Como ainda não tem, vá até Criar conta para criar uma para ele.',
+    'Does Caleb already have a jw.org account? If he doesn\'t yet, walk to Create Account to set one up for him first.': 'Caleb já tem uma conta jw.org? Se ainda não tem, vá até Criar conta para criar uma para ele.',
     'Use a personal email address (like caleb@example.com) or a mobile phone number. Organizational emails (@jwpub.org, @bethel.jw.org) are not allowed. Copy the 6-digit code from the simulated message and paste it into the field.': 'Use um e-mail pessoal (como caleb@example.com) ou um número de celular. E-mails organizacionais (@jwpub.org, @bethel.jw.org) não são permitidos. Copie o código de 6 dígitos da mensagem simulada e cole no campo.',
     'A personal email or verified phone confirms the account. Organizational addresses are not used for personal accounts.': 'Um e-mail pessoal ou telefone verificado confirma a conta. Endereços organizacionais não são usados em contas pessoais.',
     'Create account': 'Criar conta',
@@ -244,7 +244,20 @@
     'Walk along the road to a building, then press E.': 'Caminhe pela estrada até um prédio e pressione E.',
     'There are no applications for you to approve right now.': 'Não há solicitações para aprovar no momento.',
     'There are no access requests to approve right now.': 'Não há solicitações de acesso para aprovar no momento.',
-    'There are no support tickets to handle right now.': 'Não há chamados de suporte para atender no momento.',
+    "Does Caleb already have a jw.org account? Since he doesn't yet, walk to Create Account to set one up for him first.": "O Caleb já tem uma conta jw.org? Como ainda não tem, vá até Criar conta e crie uma para ele primeiro.",
+    "Choose how you want to confirm Caleb's account.": "Escolha como você quer confirmar a conta do Caleb.",
+    "Enter a valid personal email address.": "Digite um endereço de e-mail pessoal válido.",
+    "Organizational emails (@jwpub.org, @bethel.jw.org) are not allowed. Use a personal email address.": "E-mails organizacionais (@jwpub.org, @bethel.jw.org) não são permitidos. Use um endereço de e-mail pessoal.",
+    "Enter a valid mobile phone number.": "Digite um número de celular válido.",
+    "That code doesn't match. Check the message above and try again.": "Esse código não confere. Verifique a mensagem acima e tente novamente.",
+    "Got it! Since there is no congregation assignment, the Help Desk handles this via the User Accounts tool. Head to the Telephone to call them.": "Entendido! Como não há designação de congregação, o Help Desk resolve isso pela ferramenta User Accounts. Vá até o Telefone para ligar para eles.",
+    "Calling the Help Desk": "Ligando para o Help Desk",
+    "You pick up the telephone and call the Help Desk. An agent answers from Bethel Help Desk.": "Você pega o telefone e liga para o Help Desk. Um atendente responde do Bethel Help Desk.",
+    "The agent hands the case over to you — you're now playing as Help Desk.": "O atendente passa o caso para você — agora você está jogando como Help Desk.",
+    "You finished every chapter! Open the Notice Board to review what you learned.": "Você concluiu todos os capítulos! Abra o Quadro de avisos para revisar o que aprendeu.",
+    'There are no calls to answer right now.': 'Não há chamados para atender no momento.',
+    'Submit request': 'Enviar solicitação',
+    'Take the call': 'Atender a ligação',
     'Training complete! Open the Notice Board for the summary.': 'Treinamento concluído! Abra o Quadro de avisos para ver o resumo.',
     'Wrong place! Go to ': 'Lugar errado! Vá até ',
     'Perfect!': 'Perfeito!', 'There is no road to that place from here.': 'Não há caminho até esse lugar a partir daqui.',
@@ -255,6 +268,9 @@
     if (language !== 'pt-BR' || typeof value !== 'string') return value;
     if (PT[value] !== undefined) return PT[value];
     // Preserve variable portions in common status and instruction messages.
+    // Numbered options such as the character buttons: "1. Caleb (Publisher)".
+    const numbered = value.match(/^(\d)\. (.*)$/);
+    if (numbered) return `${numbered[1]}. ${translate(numbered[2])}`;
     let match = value.match(/^Chapter (\d+): (.*)$/);
     if (match) return `Capítulo ${match[1]}: ${translate(match[2])}`;
     match = value.match(/^(.+): tap to hear a tip$/);
