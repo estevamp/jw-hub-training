@@ -67,6 +67,7 @@
     fill(20, 10, 22, 11, 'F');
     g[4][4] = 'P';
     g[4][12] = 'N';
+    g[13][4] = 'B';
     g[5][8] = '#';
     return g;
   })();
@@ -1557,16 +1558,16 @@
     const role = state.activeRole;
 
     if (role === 'publisher' && stationId === 'login' && !state.done.create) {
-      toast('This place is still locked. Create the account first.');
+      triggerWrongLocation(stationId, 'This place is still locked. Create the account first.');
       return;
     }
     if (role === 'publisher' && stationId === 'access') {
       if (!state.done.create) {
-        toast('This place is still locked. Create the account first.');
+        triggerWrongLocation(stationId, 'This place is still locked. Create the account first.');
         return;
       }
       if (!state.done.login) {
-        toast('This place is still locked. Log in first.');
+        triggerWrongLocation(stationId, 'This place is still locked. Log in first.');
         return;
       }
     }
