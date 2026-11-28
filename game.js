@@ -305,7 +305,7 @@
           checked: state.draft[key] === o.value,
           onchange: () => setDraft(key, o.value)
         }),
-        h('span', {}, o.label, o.note ? h('small', {}, ` (${o.note})`) : null)
+        h('span', {}, o.label, o.note ? h('small', {}, ' (', o.note, ')') : null)
       )
     ));
   }
@@ -1014,9 +1014,9 @@
   function showScreen() {
     const screens = modal.step.screens;
     const s = screens[modal.index];
-    $title.textContent = translate(screens.length > 1
-      ? `${modal.step.title} (${modal.index + 1}/${screens.length})`
-      : modal.step.title);
+    $title.textContent = translate(modal.step.title) + (screens.length > 1
+      ? ` (${modal.index + 1}/${screens.length})`
+      : '');
     $body.replaceChildren();
     s.render($body);
     $err.textContent = '';
