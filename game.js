@@ -7,6 +7,7 @@
   // 1. CONFIGURATION (fictional data only)
   // ============================================================
   const STORAGE_KEY = 'jwhub-applications-training-v4';
+  const SESSION_PASSWORD_KEY = 'jwhub-applications-training-session-password';
   const SOUND_KEY = 'jwhub-applications-training-sound';
   const PORTRAIT_KEY = 'jwhub-applications-training-portrait';
   const LANGUAGE_KEY = 'jwhub-applications-training-language';
@@ -254,6 +255,25 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const s = { ...defaultState(), ...JSON.parse(raw) };
+        let sessionPassword = null;
+        try { sessionPassword = sessionStorage.getItem(SESSION_PASSWORD_KEY); } catch (e) {}
+
+        // Migrate credentials from older localStorage saves into session-only storage.
+        if (sessionPassword === null) {
+          const legacyPassword = s.draft?.password || s.account?.password || '';
+          if (legacyPassword) {
+            sessionPassword = legacyPassword;
+            try { sessionStorage.setItem(SESSION_PASSWORD_KEY, legacyPassword); } catch (e) {}
+          }
+        }
+
+        if (s.draft) delete s.draft.password;
+        if (s.account) delete s.account.password;
+        if (sessionPassword !== null) {
+          s.draft = { ...(s.draft || {}), password: sessionPassword };
+          if (s.account) s.account.password = sessionPassword;
+        }
+
         const p = s.pos || {};
         const inside = Object.values(STATIONS).some(st => p.x > st.rect.x && p.x < st.rect.x + st.rect.w && p.y > st.rect.y && p.y < st.rect.y + st.rect.h);
         if (typeof p.x !== 'number' || typeof p.y !== 'number' || inside || (p.x === PREVIOUS_START.x && p.y === PREVIOUS_START.y)) s.pos = { ...START };
@@ -264,11 +284,29 @@
   }
 
   function save() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    try {
+      const persistedState = {
+        ...state,
+        draft: { ...state.draft },
+        account: state.account ? { ...state.account } : null
+      };
+      delete persistedState.draft.password;
+      if (persistedState.account) delete persistedState.account.password;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(persistedState));
+    } catch (e) {}
   }
 
   let state = load();
-  const setDraft = (key, value) => { state.draft[key] = value; save(); };
+  const setDraft = (key, value) => {
+    state.draft[key] = value;
+    if (key === 'password') {
+      try {
+        if (value) sessionStorage.setItem(SESSION_PASSWORD_KEY, value);
+        else sessionStorage.removeItem(SESSION_PASSWORD_KEY);
+      } catch (e) {}
+    }
+    save();
+  };
 
   // ============================================================
   // 6. FORM HELPERS
