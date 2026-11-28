@@ -101,7 +101,7 @@
   const START = { x: 22 * T + T / 2, y: 12 * T + T / 2 };
   const PREVIOUS_START = entryOf('signup');
   const AREA_PLAQUES = [
-    { x: 480, y: 145, title: 'Home Page Yard', style: 'home' },
+    { x: 420, y: 235, title: 'Home Page Yard', style: 'home' },
     { x: 770, y: 145, title: 'Elders’ Square', style: 'modern' },
     { x: 990, y: 145, title: "CO’s Place", style: 'travel' }
   ];
