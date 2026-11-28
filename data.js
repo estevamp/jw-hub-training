@@ -29,7 +29,7 @@
     5: 'Circuit overseer approval',
     6: 'Summary'
   };
-  const CREATE_ACCOUNT_GOAL = "Does Caleb already have a jw.org account? If he doesn't yet, walk to Create Account to set one up for him first.";
+  const CREATE_ACCOUNT_GOAL = "Caleb still doesn't have a jw.org account. Walk to Create Account to set one up for him first.";
   const STATUS_TEXT = {
     submitted: 'Submitted (pending review)',
     waiting_co: 'Waiting for circuit overseer',
