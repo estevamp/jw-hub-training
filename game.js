@@ -274,6 +274,13 @@
           if (s.account) s.account.password = sessionPassword;
         }
 
+        // Immediately rewrite legacy saves without credentials.
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          ...s,
+          draft: { ...(s.draft || {}), password: undefined },
+          account: s.account ? { ...s.account, password: undefined } : null
+        }));
+
         const p = s.pos || {};
         const inside = Object.values(STATIONS).some(st => p.x > st.rect.x && p.x < st.rect.x + st.rect.w && p.y > st.rect.y && p.y < st.rect.y + st.rect.h);
         if (typeof p.x !== 'number' || typeof p.y !== 'number' || inside || (p.x === PREVIOUS_START.x && p.y === PREVIOUS_START.y)) s.pos = { ...START };
