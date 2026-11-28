@@ -2424,30 +2424,70 @@
         const x = c * T;
         const y = r * T;
         const rnd = tileRand(r, c);
-        if (rnd > 0.78) {
+
+        // Soft, irregular color variation keeps the lawn from looking tiled.
+        if (rnd > 0.28 && rnd < 0.76) {
+          const px = x + 5 + ((c * 17 + r * 11) % 26);
+          const py = y + 6 + ((c * 7 + r * 19) % 24);
+          ctx.fillStyle = rnd > 0.53
+            ? 'rgba(45, 103, 34, 0.075)'
+            : 'rgba(220, 244, 157, 0.10)';
+          ctx.beginPath();
+          ctx.ellipse(px, py, 7 + (rnd * 7), 3.5 + (rnd * 3), ((c + r) % 5) * 0.24, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Tiny clover-like grass tufts, scattered more often than flowers.
+        if (rnd < 0.28 || (rnd > 0.76 && rnd < 0.86)) {
+          const tx = x + 9 + ((c * 13 + r * 7) % 22);
+          const ty = y + 10 + ((c * 11 + r * 17) % 20);
+          ctx.strokeStyle = 'rgba(45, 100, 34, 0.52)';
+          ctx.lineWidth = 1.15;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(tx, ty + 3);
+          ctx.lineTo(tx - 2, ty - 1);
+          ctx.moveTo(tx, ty + 3);
+          ctx.lineTo(tx + 0.5, ty - 3);
+          ctx.moveTo(tx, ty + 3);
+          ctx.lineTo(tx + 2.5, ty - 1);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(177, 218, 111, 0.68)';
+          ctx.beginPath();
+          ctx.arc(tx - 2, ty - 1, 1.1, 0, Math.PI * 2);
+          ctx.arc(tx + 0.5, ty - 3, 1.1, 0, Math.PI * 2);
+          ctx.arc(tx + 2.5, ty - 1, 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Small flowers in three muted colors, deliberately kept sparse.
+        if (rnd > 0.88) {
           const fx = x + 8 + ((c * 13 + r * 7) % 22);
           const fy = y + 8 + ((c * 11 + r * 17) % 22);
-          ctx.fillStyle = 'rgba(22, 48, 16, 0.22)';
+          const flowerType = (c * 3 + r * 5) % 3;
+          const petal = flowerType === 0 ? '#fffdf0' : flowerType === 1 ? '#f5dc8a' : '#d9c5ee';
+          ctx.fillStyle = 'rgba(22, 48, 16, 0.20)';
           ctx.beginPath();
-          ctx.arc(fx + 0.8, fy + 1.4, 3.4, 0, Math.PI * 2);
+          ctx.arc(fx + 0.8, fy + 1.4, 3.1, 0, Math.PI * 2);
           ctx.fill();
-          const petal = rnd > 0.89 ? '#fff4a3' : '#ffffff';
           ctx.fillStyle = petal;
           ctx.beginPath();
-          ctx.arc(fx - 2.2, fy, 2, 0, Math.PI * 2);
-          ctx.arc(fx + 2.2, fy, 2, 0, Math.PI * 2);
-          ctx.arc(fx, fy - 2.2, 2, 0, Math.PI * 2);
-          ctx.arc(fx, fy + 2.2, 2, 0, Math.PI * 2);
+          ctx.arc(fx - 2, fy, 1.8, 0, Math.PI * 2);
+          ctx.arc(fx + 2, fy, 1.8, 0, Math.PI * 2);
+          ctx.arc(fx, fy - 2, 1.8, 0, Math.PI * 2);
+          ctx.arc(fx, fy + 2, 1.8, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = '#e89b2d';
-          ctx.beginPath(); ctx.arc(fx, fy, 1.8, 0, Math.PI * 2); ctx.fill();
-        } else if (rnd < 0.14) {
+          ctx.fillStyle = flowerType === 2 ? '#e7c76e' : '#d89b45';
+          ctx.beginPath();
+          ctx.arc(fx, fy, 1.35, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (rnd < 0.10) {
           const pebbleGrad = ctx.createRadialGradient(x + 23, y + 25, 0.5, x + 24, y + 26, 3.6);
-          pebbleGrad.addColorStop(0, 'rgba(130, 120, 102, 0.52)');
-          pebbleGrad.addColorStop(1, 'rgba(68, 62, 50, 0.42)');
+          pebbleGrad.addColorStop(0, 'rgba(130, 120, 102, 0.42)');
+          pebbleGrad.addColorStop(1, 'rgba(68, 62, 50, 0.34)');
           ctx.fillStyle = pebbleGrad;
           ctx.beginPath();
-          ctx.ellipse(x + 24, y + 26, 3.3, 2.1, 0.3, 0, Math.PI * 2);
+          ctx.ellipse(x + 24, y + 26, 3.1, 1.9, 0.3, 0, Math.PI * 2);
           ctx.fill();
         }
       }
