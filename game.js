@@ -1345,6 +1345,22 @@
     for (const n of state.npcs || []) {
       if (Math.hypot(n.x - x, n.y - y) < PERSON_COLLISION_DISTANCE) return true;
     }
+
+    // Ambient conversation characters are drawn separately from state.npcs.
+    // Include them too, otherwise the player can walk straight through them.
+    if (state.activeRole === 'publisher') {
+      const conversations = [
+        { role: 'secretary', partner: 'villager1', x: 440, y: 300 },
+        { role: 'overseer', partner: 'villager2', x: 920, y: 300 }
+      ];
+      for (const conversation of conversations) {
+        const parked = (state.npcs || []).find(n => n.role === conversation.role);
+        const personX = parked ? parked.x : conversation.x;
+        const personY = parked ? parked.y : conversation.y;
+        if (Math.hypot(personX - x, personY - y) < PERSON_COLLISION_DISTANCE) return true;
+        if (Math.hypot(personX + 36 - x, personY - y) < PERSON_COLLISION_DISTANCE) return true;
+      }
+    }
     return false;
   }
 
