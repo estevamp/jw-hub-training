@@ -168,6 +168,7 @@
     'Waiting on the map': 'Aguardando no mapa', 'Not on the map yet': 'Ainda não está no mapa',
     'none yet': 'nenhuma', 'Medals': 'Medalhas', 'Why this matters': 'Por que isso é importante',
     'Kingdom Hall Garden': 'Jardim do Salão do Reino', 'Phone': 'Telefone',
+    'Home Page Yard': 'Quintal da Home Page', 'Elders’ Square': 'Praça dos Anciãos', 'CO’s Place': 'Cantinho do Viajante',
     'Information': 'Informações', '30 minutes later…': '30 minutos depois…',
     'On the phone…': 'No telefone…', 'Waiting for access…': 'Aguardando acesso…',
     'Waiting for approval…': 'Aguardando aprovação…', 'Sent to the circuit overseer': 'Enviado ao superintendente de circuito',

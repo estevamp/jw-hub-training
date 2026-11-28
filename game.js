@@ -96,7 +96,10 @@
     return { x: s.rect.x + s.rect.w / 2, y: s.rect.y + s.rect.h + 14 };
   }
 
-  const START = entryOf('signup');
+  // Begin on the path just south of the garden fountain. The first task still
+  // asks the publisher to walk across the village to the Home Page area.
+  const START = { x: 22 * T + T / 2, y: 12 * T + T / 2 };
+  const PREVIOUS_START = entryOf('signup');
 
   const WANDERER_DEFS = [
     { name: 'Anna', role: 'villager1', c: 10, r: 7 },
@@ -242,7 +245,7 @@
         const s = { ...defaultState(), ...JSON.parse(raw) };
         const p = s.pos || {};
         const inside = Object.values(STATIONS).some(st => p.x > st.rect.x && p.x < st.rect.x + st.rect.w && p.y > st.rect.y && p.y < st.rect.y + st.rect.h);
-        if (typeof p.x !== 'number' || typeof p.y !== 'number' || inside) s.pos = { ...START };
+        if (typeof p.x !== 'number' || typeof p.y !== 'number' || inside || (p.x === PREVIOUS_START.x && p.y === PREVIOUS_START.y)) s.pos = { ...START };
         return s;
       }
     } catch (e) {}
@@ -2275,7 +2278,52 @@
         highlight(b, hot);
       }
     }
+    drawAreaPlaques();
     ctx.textAlign = 'left';
+  }
+
+  function drawAreaPlaques() {
+    const plaques = [
+      { x: 300, y: 145, title: 'Home Page Yard', style: 'rustic' },
+      { x: 770, y: 145, title: 'Elders’ Square', style: 'modern' },
+      { x: 1060, y: 145, title: "CO’s Place", style: 'travel' }
+    ];
+    for (const plaque of plaques) {
+      const { x, y, title, style } = plaque;
+      ctx.save();
+      ctx.lineWidth = 3;
+      if (style === 'rustic') {
+        ctx.strokeStyle = '#704423';
+        ctx.fillStyle = '#b9824e';
+        ctx.fillRect(x - 53, y - 10, 106, 28);
+        ctx.strokeRect(x - 53, y - 10, 106, 28);
+        ctx.fillStyle = '#704423';
+        ctx.fillRect(x - 44, y + 18, 5, 20);
+        ctx.fillRect(x + 39, y + 18, 5, 20);
+      } else if (style === 'modern') {
+        ctx.fillStyle = '#eef5f4';
+        ctx.strokeStyle = '#467878';
+        roundRect(x - 53, y - 10, 106, 28, 5);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#467878';
+        ctx.fillRect(x - 3, y + 18, 6, 20);
+      } else {
+        ctx.fillStyle = '#354b61';
+        ctx.strokeStyle = '#d9b86c';
+        roundRect(x - 53, y - 10, 106, 28, 12);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#354b61';
+        ctx.fillRect(x - 3, y + 18, 6, 20);
+        ctx.strokeStyle = '#d9b86c';
+        ctx.beginPath(); ctx.moveTo(x - 9, y + 38); ctx.lineTo(x + 9, y + 38); ctx.stroke();
+      }
+      ctx.fillStyle = style === 'travel' ? '#fff8e7' : style === 'modern' ? '#203b3b' : '#fff4d5';
+      ctx.font = 'bold 10px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(translate(title), x, y + 4, 98);
+      ctx.restore();
+    }
   }
 
   function wrapLines(text, maxW) {
