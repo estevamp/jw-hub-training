@@ -82,6 +82,7 @@
     secreview:    { label: 'Review Applications (Congregation)', roof: '#3b82c4', building: { c1: 20, r1: 1, c2: 21, r2: 2 } },
     coreview:     { label: 'Review Applications (Circuit overseer)', roof: '#6b3fa0', building: { c1: 25, r1: 1, c2: 26, r2: 2 } },
     helpdesk:     { label: 'Bethel Help Desk', kind: 'bethel', building: { c1: 2, r1: 10, c2: 6, r2: 12 } },
+    helpdeskPhone:{ label: 'Telephone', kind: 'phone', building: { c1: 4, r1: 13, c2: 4, r2: 13 } },
     phone:        { label: 'Telephone', kind: 'phone', building: { c1: 4, r1: 4, c2: 4, r2: 4 } },
     board:        { label: 'Notice Board', kind: 'board', building: { c1: 12, r1: 4, c2: 12, r2: 4 } },
     info:         { label: 'Information', kind: 'info', building: { c1: 8, r1: 5, c2: 8, r2: 5 } }
@@ -1219,7 +1220,14 @@
           h('p', {}, 'The agent hands the case over to you — you\'re now playing as Help Desk.')
         )
       }],
-      then: () => applyHandover(step.role, 'helpdesk')
+      then: () => {
+        applyHandover(step.role, 'helpdesk');
+        const path = findPath((c, r) => c === 4 && r === 14);
+        if (path) {
+          startAutoWalk(path.slice(1), null);
+          autoPath.cutscene = true;
+        }
+      }
     };
   }
 
@@ -1361,6 +1369,7 @@
   }
 
   function handoverPosition(stationId) {
+    if (STATIONS[stationId].kind === 'phone') return entryOf(stationId);
     const queue = [];
     const distances = new Map();
     const key = (c, r) => r * COLS + c;
@@ -1508,6 +1517,7 @@
 
   function interact(stationId) {
     if (busy()) return;
+    if (stationId === 'helpdeskPhone') stationId = 'helpdesk';
     if (!stationId) { toast('Walk along the road to a building, then press E.'); return; }
     if (stationId === 'info') { openInformation(); return; }
     const id = currentStepId();
@@ -1563,13 +1573,15 @@
     openModal(step, id);
   }
 
-  const ROLE_HOME = { publisher: 'signup', secretary: 'accessreq', overseer: 'coreview', helpdesk: 'helpdesk' };
+  const ROLE_HOME = { publisher: 'signup', secretary: 'accessreq', overseer: 'coreview', helpdesk: 'helpdeskPhone' };
   function switchCharacter(role) {
     if (role === state.activeRole || isModalOpen() || busy()) return;
     wrongAlert = null;
     const id = currentStepId();
     const step = id ? STEPS[id] : null;
-    const station = step && step.role === role && !step.viaPhone ? step.hotspot : ROLE_HOME[role];
+    const station = role === 'helpdesk'
+      ? ROLE_HOME.helpdesk
+      : step && step.role === role && !step.viaPhone ? step.hotspot : ROLE_HOME[role];
     applyHandover(role, station);
     refresh();
     toast(`You are now playing as ${ROLE_LABEL[role]}.`);
@@ -1823,12 +1835,10 @@
 
   const screenJoystick = $('#screen-joystick');
   const screenJoystickKnob = $('#screen-joystick-knob');
-  let screenJoystickTap = null;
   screenJoystick.addEventListener('pointerdown', e => {
     if (!joystickOpen || isModalOpen() || busy()) return;
     e.preventDefault();
     screenJoystick.setPointerCapture(e.pointerId);
-    screenJoystickTap = { x: e.clientX, y: e.clientY };
     joystick.active = true;
     joystick.engaged = false;
     joystick.pointerId = e.pointerId;
@@ -1860,17 +1870,8 @@
   });
   const finishScreenJoystick = e => {
     if (!joystick.active || e.pointerId !== joystick.pointerId) return;
-    const wasEngaged = joystick.engaged;
-    const tap = screenJoystickTap;
-    screenJoystickTap = null;
     resetJoystick();
     try { screenJoystick.releasePointerCapture(e.pointerId); } catch (err) {}
-    if (!wasEngaged && tap && !isModalOpen() && !busy()) {
-      const rect = canvas.getBoundingClientRect();
-      const sx = (tap.x - rect.left) * (VW / rect.width);
-      const sy = (tap.y - rect.top) * (CANVAS_H / rect.height);
-      handleTapAt(sx, sy);
-    }
   };
   screenJoystick.addEventListener('pointerup', finishScreenJoystick);
   screenJoystick.addEventListener('pointercancel', finishScreenJoystick);
