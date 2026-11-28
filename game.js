@@ -2613,6 +2613,7 @@
     }[role];
     const pants = role === 'overseer' ? '#2b2f3a' : (role === 'villager3' ? '#5b6b8a' : '#3d4451');
     const longHair = role === 'helpdesk' || role === 'villager3';
+    const wearsSkirt = role === 'helpdesk';
     const hasTie = role === 'secretary' || role === 'overseer';
     const tieColor = role === 'overseer' ? '#8b1e2d' : '#7a1f1f';
 
@@ -2629,21 +2630,55 @@
     ctx.ellipse(x, y0 + 30, 11, 4, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = pants;
-    if (side) {
-      ctx.fillRect(x - 3 + swing * 4, y + 12, 6, 16);
-      ctx.fillRect(x - 3 - swing * 4, y + 12, 6, 16);
-      ctx.fillStyle = '#1d1d1f';
-      ctx.fillRect(x - 3 + swing * 4 + dir, y + 26, 7, 3);
-      ctx.fillRect(x - 3 - swing * 4 + dir, y + 26, 7, 3);
-    } else {
+    if (wearsSkirt) {
       const liftL = Math.max(0, swing) * 3;
       const liftR = Math.max(0, -swing) * 3;
-      ctx.fillRect(x - 8, y + 12, 6, 16 - liftL);
-      ctx.fillRect(x + 2, y + 12, 6, 16 - liftR);
-      ctx.fillStyle = '#1d1d1f';
-      ctx.fillRect(x - 8, y + 25 - liftL, 6, 3);
-      ctx.fillRect(x + 2, y + 25 - liftR, 6, 3);
+      ctx.fillStyle = skin;
+      if (side) {
+        ctx.fillRect(x - 2 + swing * 3, y + 17, 4, 10 - liftL);
+        ctx.fillRect(x - 2 - swing * 3, y + 17, 4, 10 - liftR);
+        ctx.fillStyle = '#1d1d1f';
+        ctx.fillRect(x - 2 + swing * 3 + dir, y + 26 - liftL, 6, 3);
+        ctx.fillRect(x - 2 - swing * 3 + dir, y + 26 - liftR, 6, 3);
+      } else {
+        ctx.fillRect(x - 7, y + 17, 5, 10 - liftL);
+        ctx.fillRect(x + 2, y + 17, 5, 10 - liftR);
+        ctx.fillStyle = '#1d1d1f';
+        ctx.fillRect(x - 8, y + 25 - liftL, 6, 3);
+        ctx.fillRect(x + 2, y + 25 - liftR, 6, 3);
+      }
+      ctx.fillStyle = '#56385e';
+      ctx.beginPath();
+      if (side) {
+        ctx.moveTo(x - 5, y + 5);
+        ctx.lineTo(x + 5, y + 5);
+        ctx.lineTo(x + 7, y + 18);
+        ctx.lineTo(x - 7, y + 18);
+      } else {
+        ctx.moveTo(x - 8, y + 5);
+        ctx.lineTo(x + 8, y + 5);
+        ctx.lineTo(x + 10, y + 18);
+        ctx.lineTo(x - 10, y + 18);
+      }
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = pants;
+      if (side) {
+        ctx.fillRect(x - 3 + swing * 4, y + 12, 6, 16);
+        ctx.fillRect(x - 3 - swing * 4, y + 12, 6, 16);
+        ctx.fillStyle = '#1d1d1f';
+        ctx.fillRect(x - 3 + swing * 4 + dir, y + 26, 7, 3);
+        ctx.fillRect(x - 3 - swing * 4 + dir, y + 26, 7, 3);
+      } else {
+        const liftL = Math.max(0, swing) * 3;
+        const liftR = Math.max(0, -swing) * 3;
+        ctx.fillRect(x - 8, y + 12, 6, 16 - liftL);
+        ctx.fillRect(x + 2, y + 12, 6, 16 - liftR);
+        ctx.fillStyle = '#1d1d1f';
+        ctx.fillRect(x - 8, y + 25 - liftL, 6, 3);
+        ctx.fillRect(x + 2, y + 25 - liftR, 6, 3);
+      }
     }
 
     if (longHair) {
@@ -3105,15 +3140,12 @@
     if (VW >= 720) {
       const bw = 260;
       ctx.fillStyle = 'rgba(120, 70, 30, 0.9)';
-      roundRect(VW / 2 - bw / 2, 6, bw, 48, 10);
+      roundRect(VW / 2 - bw / 2, 6, bw, 38, 10);
       ctx.fill();
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ffe9a8';
       ctx.font = 'bold 14px system-ui, sans-serif';
       ctx.fillText(translate('JW Hub Village'), VW / 2, 25);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '12px system-ui, sans-serif';
-      ctx.fillText(clip(translate(target ? `Next: ${STATIONS[target].label}` : 'Training complete'), 40), VW / 2, 43);
     }
   }
 

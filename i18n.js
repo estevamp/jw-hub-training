@@ -262,7 +262,11 @@
     'Training complete! Open the Notice Board for the summary.': 'Treinamento concluído! Abra o Quadro de avisos para ver o resumo.',
     'Wrong place! Go to ': 'Lugar errado! Vá até ',
     'Perfect!': 'Perfeito!', 'There is no road to that place from here.': 'Não há caminho até esse lugar a partir daqui.',
-    'The application was reset': 'A solicitação foi redefinida'
+    'The application was reset': 'A solicitação foi redefinida',
+    'Request sent! The congregation secretary can now review it under Congregation Persons > Access Requests.': 'Solicitação enviada! Agora o secretário da congregação pode analisá-la em Pessoas da congregação > Solicitações de acesso.',
+    'Role change': 'Troca de personagem',
+    "Caleb's email": 'e-mail do Pedrinho',
+    "Caleb's phone": 'telefone do Pedrinho'
   };
 
   const translate = value => {
@@ -312,6 +316,12 @@
     if (match) return `Capítulo ${match[1]}: ${translate(match[2])}`;
     match = value.match(/^Next: (.*)$/);
     if (match) return `Próxima: ${translate(match[1])}`;
+    match = value.match(/^(.*) will wait right here\.$/);
+    if (match) return `${translate(match[1])} vai esperar aqui.`;
+    match = value.match(/^You are stepping in as (.*) where you left off\. Next, head over to (.*)\.$/);
+    if (match) return `Você vai assumir como ${translate(match[1])} de onde parou. Em seguida, vá até ${translate(match[2])}.`;
+    match = value.match(/^You are stepping in as (.*) outside (.*)\.$/);
+    if (match) return `Você vai assumir como ${translate(match[1])} do lado de fora de ${translate(match[2])}.`;
     match = value.match(/^Lv (\d+) · (\d+) XP$/);
     if (match) return `Nv. ${match[1]} · ${match[2]} XP`;
     match = value.match(/^\[QUEST\] (.*)$/);
