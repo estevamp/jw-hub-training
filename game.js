@@ -1112,6 +1112,7 @@
       screens: [{ render: b => b.append(
         h('h3', {}, 'How to play'),
         h('p', {}, 'Walk with the arrow keys or WASD, or drag the on-screen joystick. Tap an open path to walk there. Tap a place to walk to it, then tap it again or press E when nearby to interact.'),
+        h('p', {}, 'Each little house represents an operation you will need to perform on the JW Hub website.'),
         h('p', {}, 'Switch characters with the buttons below the map, or use keys 1–4. On a phone, drag the map to move.'),
         h('h3', {}, `Current task · ${ROLE_LABEL[state.activeRole]}`),
         h('p', {}, task)
@@ -3174,10 +3175,30 @@
     drawTerrain(hot, target);
     drawDestination();
 
-    const people = state.npcs.map((n, i) => ({
-      role: n.role, x: n.x, y: n.y, npc: n,
-      anim: { facing: n.facing || 'down', t: now, seed: i + 1, celebrating: n.role === 'publisher' && now < celebrateUntil }
-    }));
+    const ambientConversations = state.activeRole === 'publisher' ? [
+      { role: 'secretary', partner: 'villager1', x: 440, y: 300 },
+      { role: 'overseer', partner: 'villager2', x: 920, y: 300 }
+    ] : [];
+    const conversationFor = role => ambientConversations.find(c => c.role === role);
+    const people = state.npcs.map((n, i) => {
+      const conversation = conversationFor(n.role);
+      return {
+        role: n.role, x: n.x, y: n.y, npc: n,
+        anim: { facing: conversation ? 'right' : (n.facing || 'down'), t: now, seed: i + 1, celebrating: n.role === 'publisher' && now < celebrateUntil }
+      };
+    });
+    for (const [i, conversation] of ambientConversations.entries()) {
+      const parked = state.npcs.find(n => n.role === conversation.role);
+      const x = parked ? parked.x : conversation.x;
+      const y = parked ? parked.y : conversation.y;
+      if (!parked) people.push({
+        role: conversation.role, x, y,
+        anim: { facing: 'right', t: now, seed: 20 + i }
+      });
+      people.push({
+        role: conversation.partner, x: x + 36, y, anim: { facing: 'left', t: now, seed: 22 + i }
+      });
+    }
     wanderers.forEach((w, i) => people.push({
       role: w.role, x: w.x, y: w.y, wanderer: w,
       anim: { facing: w.facing, walking: w.walking, phase: w.phase, t: now, seed: i + 5 }

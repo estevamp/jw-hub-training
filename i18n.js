@@ -197,6 +197,7 @@
     'CO-152 needs a confirmed event. A-8 and G-8 also need the circuit overseer.': 'CO-152 exige um evento confirmado. A-8 e G-8 também precisam da aprovação do superintendente de circuito.',
     'Information Point': 'Ponto de informações', 'How to play': 'Como jogar',
     'Walk with the arrow keys or WASD, or drag the on-screen joystick. Tap an open path to walk there. Tap a place to walk to it, then tap it again or press E when nearby to interact.': 'Caminhe com as setas ou WASD, ou arraste o joystick na tela. Toque em um caminho livre para ir até lá. Toque em um lugar para caminhar até ele e toque novamente ou pressione E quando estiver perto para interagir.',
+    'Each little house represents an operation you will need to perform on the JW Hub website.': 'Cada casinha representa uma operação que você precisará realizar no site JW Hub.',
     'Switch characters with the buttons below the map, or use keys 1–4. On a phone, drag the map to move.': 'Troque de personagem pelos botões abaixo do mapa ou use as teclas 1–4. No celular, arraste o mapa para se mover.',
     'Current task · ': 'Tarefa atual · ', 'Training complete. Visit the Notice Board to review your progress.': 'Treinamento concluído. Visite o Quadro de avisos para revisar seu progresso.',
     'Welcome to JW Hub Applications Training': 'Bem-vindo ao Treinamento de Aplicativos do JW Hub',
