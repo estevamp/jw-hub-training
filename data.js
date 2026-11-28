@@ -29,6 +29,7 @@
     5: 'Circuit overseer approval',
     6: 'Summary'
   };
+  const CREATE_ACCOUNT_GOAL = "Does Caleb already have a jw.org account? If he doesn't yet, walk to Create Account to set one up for him first.";
   const STATUS_TEXT = {
     submitted: 'Submitted (pending review)',
     waiting_co: 'Waiting for circuit overseer',
@@ -68,5 +69,5 @@
   const WANDERER_TIP_PAUSE_MS = 10000;
 
 
-  window.TRAINING_DATA = { DEMO_CODE, ORG_DOMAINS, COMMON_PASSWORDS, PERSON_RECORDS, EVENTS, APPLICATIONS, CHAPTER_TITLES, STATUS_TEXT, ROLE_LABEL, ROLE_COLOR, MEDAL_ROLES, MEDAL_LETTER, ITEMS, ITEM_ORDER, TIPS, WANDERER_TIP_VISIBLE_MS, WANDERER_TIP_PAUSE_MS };
+  window.TRAINING_DATA = { DEMO_CODE, ORG_DOMAINS, COMMON_PASSWORDS, PERSON_RECORDS, EVENTS, APPLICATIONS, CHAPTER_TITLES, CREATE_ACCOUNT_GOAL, STATUS_TEXT, ROLE_LABEL, ROLE_COLOR, MEDAL_ROLES, MEDAL_LETTER, ITEMS, ITEM_ORDER, TIPS, WANDERER_TIP_VISIBLE_MS, WANDERER_TIP_PAUSE_MS };
 })();

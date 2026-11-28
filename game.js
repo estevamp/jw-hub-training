@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const { DEMO_CODE, ORG_DOMAINS, COMMON_PASSWORDS, PERSON_RECORDS, EVENTS, APPLICATIONS, CHAPTER_TITLES, STATUS_TEXT, ROLE_LABEL, ROLE_COLOR, MEDAL_ROLES, ITEMS, TIPS, WANDERER_TIP_VISIBLE_MS, WANDERER_TIP_PAUSE_MS } = window.TRAINING_DATA;
+  const { DEMO_CODE, ORG_DOMAINS, COMMON_PASSWORDS, PERSON_RECORDS, EVENTS, APPLICATIONS, CHAPTER_TITLES, CREATE_ACCOUNT_GOAL, STATUS_TEXT, ROLE_LABEL, ROLE_COLOR, MEDAL_ROLES, ITEMS, TIPS, WANDERER_TIP_VISIBLE_MS, WANDERER_TIP_PAUSE_MS } = window.TRAINING_DATA;
 
 
   // ============================================================
@@ -364,7 +364,7 @@
   const STEPS = {
     create: {
       chapter: 1, title: 'Create your account', hotspot: 'signup', role: 'publisher',
-      goal: 'Does Caleb already have a jw.org account? Since he doesn\'t yet, walk to Create Account to set one up for him first.',
+      goal: CREATE_ACCOUNT_GOAL,
       hint: 'Use a personal email address (like caleb@example.com) or a mobile phone number. Organizational emails (@jwpub.org, @bethel.jw.org) are not allowed. Copy the 6-digit code from the simulated message and paste it into the field.',
       why: 'A personal email or verified phone confirms the account. Organizational addresses are not used for personal accounts.',
       finishLabel: 'Create account',
@@ -1140,7 +1140,8 @@
       screens: [{
         render: b => b.append(
           h('p', {}, 'Caleb wants to submit an application to serve at Bethel. Your mission is to guide him through this process.'),
-          h('p', {}, 'Does Caleb already have a jw.org account? If not, he will first need to create a new account before requesting access and submitting his application (such as A-19 or A-8).')
+          h('p', {}, CREATE_ACCOUNT_GOAL),
+          h('p', {}, 'After creating the account, Caleb can request JW Hub access and submit a petition, such as A-19 or A-8.')
         )
       }],
       then: () => { state.introSeen = true; save(); syncInstructionBubble(); }
