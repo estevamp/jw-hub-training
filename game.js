@@ -619,7 +619,7 @@
     submit: {
       chapter: 3, title: 'My Applications', hotspot: 'applications', role: 'publisher',
       goal: 'Walk to My Applications and submit Caleb\'s application to serve at Bethel.',
-      hint: 'Pick A-19 (Volunteer Program) or A-8 (Special Full-Time Service), then add at least 10 characters of details.',
+      hint: 'Pick an eligible application to serve at Bethel. No extra details are needed.',
       why: 'My Applications lists eligible forms. Once submitted, answers can\'t be edited directly — any changes require the Congregation Service Committee.',
       finishLabel: 'Submit application',
       screens: [
@@ -652,14 +652,6 @@
               : 'That event isn\'t confirmed yet, so the application stays locked. Pick a confirmed event.';
           }
         },
-        {
-          render: b => b.append(
-            h('p', {}, 'Add brief details for Caleb\'s application. Remember: once submitted, it cannot be changed directly.'),
-            textareaField('details', 'Details'),
-            whyBox('My Applications lists eligible forms. Once submitted, answers can\'t be edited directly — any changes require the Congregation Service Committee.')
-          ),
-          validate: () => (state.draft.details || '').trim().length >= 10 ? null : 'Please write at least 10 characters in Details.'
-        }
       ],
       complete: () => {
         const app = appByCode(state.draft.appCode);
@@ -701,7 +693,7 @@
           validate: () => {
             if (!state.draft.decision) return 'Choose a decision before continuing.';
             if (state.draft.decision !== 'approve') {
-              return 'The details are complete with no mistakes, so Approve is the right choice here.';
+              return 'The application has no mistakes, so Approve is the right choice here.';
             }
             return null;
           }
@@ -979,15 +971,13 @@
   function syncInstructionBubble() {
     const id = currentStepId();
     const step = id ? STEPS[id] : null;
-    const target = targetStation();
     speechBubble.speaker = 'JW Hub';
     speechBubble.anchor = null;
     if (!step) {
       speechBubble.text = 'Training complete! Tap the Notice Board to see the full summary.';
       return;
     }
-    const nextLabel = target ? STATIONS[target].label : '';
-    speechBubble.text = `${step.goal}${nextLabel ? ` Next: ${nextLabel}.` : ''}`;
+    speechBubble.text = step.goal;
   }
 
   function showHelpInGameBubble() {
@@ -2898,7 +2888,6 @@
     ctx.font = `bold ${Math.round(size * 0.22)}px system-ui, -apple-system, sans-serif`;
     ctx.fillText('.ORG', x + size * 0.54, y + size * 0.72);
 
-    ctx.fillRect(x + size * 0.14, y + size * 0.74, size * 0.08, size * 0.08);
     ctx.restore();
   }
 
