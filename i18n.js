@@ -43,7 +43,7 @@
     'A-8 and G-8 need the secretary\'s approval first, then the circuit overseer\'s approval.': 'As petições A-8 e G-8 precisam primeiro da aprovação do secretário e depois da aprovação do superintendente de circuito.',
     'Once you submit an application, you cannot change it. Contact the Congregation Service Committee.': 'Depois de enviar uma petição, não é possível alterá-la. Entre em contato com a Comissão de Serviço da Congregação.',
     'Create your account': 'Crie sua conta',
-    'Does Caleb already have a jw.org account? If he doesn\'t yet, walk to Create Account to set one up for him first.': 'Pedrinho já tem uma conta jw.org? Se ainda não tem, vá até Criar conta para criar uma para ele.',
+    'Caleb still doesn\'t have a jw.org account. Walk to Create Account to set one up for him first.': 'Pedrinho ainda não tem uma conta jw.org. Vá até Criar conta para criar uma para ele.',
     'Use a personal email address (like caleb@example.com) or a mobile phone number. Organizational emails (@jwpub.org, @bethel.jw.org) are not allowed. Copy the 6-digit code from the simulated message and paste it into the field.': 'Use um e-mail pessoal (como pedrinho@example.com) ou um número de celular. E-mails organizacionais (@jwpub.org, @bethel.jw.org) não são permitidos. Copie o código de 6 dígitos da mensagem simulada e cole no campo.',
     'A personal email or verified phone confirms the account. Organizational addresses are not used for personal accounts.': 'Um e-mail pessoal ou telefone verificado confirma a conta. Endereços organizacionais não são usados em contas pessoais.',
     'Create account': 'Criar conta',
