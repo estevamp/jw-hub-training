@@ -3155,9 +3155,11 @@
       roundRect(VW / 2 - bw / 2, 6, bw, 38, 10);
       ctx.fill();
       ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ffe9a8';
       ctx.font = 'bold 14px system-ui, sans-serif';
       ctx.fillText(translate('JW Hub Village'), VW / 2, 25);
+      ctx.textBaseline = 'alphabetic';
     }
   }
 
