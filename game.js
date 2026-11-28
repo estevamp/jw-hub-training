@@ -1517,7 +1517,7 @@
 
   function interact(stationId) {
     if (busy()) return;
-    if (stationId === 'helpdeskPhone') stationId = 'helpdesk';
+    if (stationId === 'helpdeskPhone') stationId = 'phone';
     if (!stationId) { toast('Walk along the road to a building, then press E.'); return; }
     if (stationId === 'info') { openInformation(); return; }
     const id = currentStepId();
@@ -1559,7 +1559,7 @@
       triggerWrongLocation(stationId, `Wrong place! Go to ${STATIONS[targetStation()].label}.`);
       return;
     }
-    if (step.viaPhone && stationId === 'phone') {
+    if (step.viaPhone && stationId === 'phone' && role !== 'helpdesk') {
       wrongAlert = null;
       SFX.ring();
       openModal(callIntro(step, id));
