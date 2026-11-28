@@ -100,6 +100,16 @@
   // asks the publisher to walk across the village to the Home Page area.
   const START = { x: 22 * T + T / 2, y: 12 * T + T / 2 };
   const PREVIOUS_START = entryOf('signup');
+  const AREA_PLAQUES = [
+    { x: 480, y: 145, title: 'Home Page Yard', style: 'home' },
+    { x: 770, y: 145, title: 'Elders’ Square', style: 'modern' },
+    { x: 990, y: 145, title: "CO’s Place", style: 'travel' }
+  ];
+
+  function plaqueBounds(plaque) {
+    // Include the board, support and posts so the whole sign has solid collision.
+    return { left: plaque.x - 56, right: plaque.x + 56, top: plaque.y - 12, bottom: plaque.y + 40 };
+  }
 
   const WANDERER_DEFS = [
     { name: 'Anna', role: 'villager1', c: 10, r: 7 },
@@ -1253,12 +1263,23 @@
   // ============================================================
   // 10. MOVEMENT, VIRTUAL JOYSTICK, PATHFINDING, AND INTERACTION
   // ============================================================
-  const isWalkTile = (c, r) =>
-    c >= 0 && r >= 0 && c < COLS && r < ROWS && (GRID[r][c] === '.' || GRID[r][c] === '=');
+  const isWalkTile = (c, r) => {
+    if (!(c >= 0 && r >= 0 && c < COLS && r < ROWS && (GRID[r][c] === '.' || GRID[r][c] === '='))) return false;
+    const cx = c * T + T / 2;
+    const cy = r * T + T / 2;
+    return !AREA_PLAQUES.some(plaque => {
+      const b = plaqueBounds(plaque);
+      return cx >= b.left - PLAYER_RADIUS && cx <= b.right + PLAYER_RADIUS && cy >= b.top - PLAYER_RADIUS && cy <= b.bottom + PLAYER_RADIUS;
+    });
+  };
 
   const walkableAt = (px, py) => isWalkTile(Math.floor(px / T), Math.floor(py / T));
 
   function blockedAt(x, y) {
+    if (AREA_PLAQUES.some(plaque => {
+      const b = plaqueBounds(plaque);
+      return x + PLAYER_RADIUS > b.left && x - PLAYER_RADIUS < b.right && y + PLAYER_RADIUS > b.top && y - PLAYER_RADIUS < b.bottom;
+    })) return true;
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
       if (!walkableAt(x + Math.cos(a) * PLAYER_RADIUS, y + Math.sin(a) * PLAYER_RADIUS)) return true;
@@ -2283,16 +2304,19 @@
   }
 
   function drawAreaPlaques() {
-    const plaques = [
-      { x: 300, y: 145, title: 'Home Page Yard', style: 'rustic' },
-      { x: 770, y: 145, title: 'Elders’ Square', style: 'modern' },
-      { x: 1060, y: 145, title: "CO’s Place", style: 'travel' }
-    ];
-    for (const plaque of plaques) {
+    for (const plaque of AREA_PLAQUES) {
       const { x, y, title, style } = plaque;
       ctx.save();
       ctx.lineWidth = 3;
-      if (style === 'rustic') {
+      if (style === 'home') {
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#f28c28';
+        ctx.fillRect(x - 53, y - 10, 106, 28);
+        ctx.fill(); ctx.strokeRect(x - 53, y - 10, 106, 28);
+        ctx.fillStyle = '#f28c28';
+        ctx.fillRect(x - 53, y - 10, 106, 5);
+        ctx.fillRect(x - 3, y + 18, 6, 20);
+      } else if (style === 'rustic') {
         ctx.strokeStyle = '#704423';
         ctx.fillStyle = '#b9824e';
         ctx.fillRect(x - 53, y - 10, 106, 28);
@@ -2310,14 +2334,14 @@
       } else {
         ctx.fillStyle = '#354b61';
         ctx.strokeStyle = '#d9b86c';
-        roundRect(x - 53, y - 10, 106, 28, 12);
-        ctx.fill(); ctx.stroke();
+        ctx.fillRect(x - 53, y - 10, 106, 28);
+        ctx.strokeRect(x - 53, y - 10, 106, 28);
         ctx.fillStyle = '#354b61';
         ctx.fillRect(x - 3, y + 18, 6, 20);
         ctx.strokeStyle = '#d9b86c';
         ctx.beginPath(); ctx.moveTo(x - 9, y + 38); ctx.lineTo(x + 9, y + 38); ctx.stroke();
       }
-      ctx.fillStyle = style === 'travel' ? '#fff8e7' : style === 'modern' ? '#203b3b' : '#fff4d5';
+      ctx.fillStyle = style === 'home' ? '#e66f16' : style === 'travel' ? '#fff8e7' : style === 'modern' ? '#203b3b' : '#fff4d5';
       ctx.font = 'bold 10px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
