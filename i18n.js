@@ -3,7 +3,7 @@
 
   let language = 'en';
   const PT = {
-    'Caleb': 'Pedrinho', 'Caleb Test': 'Pedrinho Test',
+    'Caleb': 'Pedrinho', 'Caleb Test': 'Pedrinho Test', 'Daniel Sample': 'Daniel Exemplo',
     'JW Hub Applications Training': 'Treinamento de petições do JW Hub',
     'Actions': 'Ações', 'Joystick': 'Joystick', 'Vertical mode': 'Modo vertical',
     'Sound: On': 'Som: ligado', 'Sound: Off': 'Som: desligado', 'Reset progress': 'Redefinir progresso',
@@ -17,9 +17,11 @@
     'Create your account': 'Crie sua conta', 'Log in': 'Entrar',
     'Enter': 'Entrar', 'Enter Home Page': 'Entrar na página inicial', 'Create Account': 'Criar conta',
     'Create demo account automatically': 'Criar conta de demonstração automaticamente',
+    'Training passkey QR code': 'QR code de demonstração da passkey',
     'Account Registration Desk': 'Guichê de Cadastro', 'My Account Boulevard': 'Boulevard da Minha Conta',
     'Home Page Space': 'Espaço Home Page',
     'Create Application': 'Criar petição', 'Create account automatically': 'Criar conta automaticamente',
+    'form': 'formulário',
     'Donate': 'Doar', 'Phone approved the passkey sign-in.': 'O celular aprovou o acesso com passkey.',
     'Demo account ready with a passkey. Walk to the gate to continue.': 'Conta de demonstração criada com passkey. Caminhe até o portão para continuar.',
     'This is a training demonstration. No donations are collected or processed here.': 'Esta é uma demonstração de treinamento. Nenhuma doação é recebida ou processada aqui.',
@@ -28,7 +30,13 @@
     'Stay on Home Page': 'Continuar na página inicial',
     'Entrance Gate': 'Portão de Entrada', 'Welcome to the entrance plaza': 'Bem-vindo à praça de entrada',
     'Create an account, then enter through the gate.': 'Crie uma conta e depois entre pelo portão.',
+    'Enter through the gate': 'Entrar pelo portão',
     'Enter through the gate to visit the Home Page.': 'Entre pelo portão para visitar a página inicial.',
+    'Enter through the gate with Caleb\'s passkey, or use the password and MFA confirmation code.': 'Entre pelo portão com a passkey de Pedrinho ou use a senha e o código de confirmação MFA.',
+    'A passkey can confirm a sign-in on another device. Password sign-in uses MFA as a second check.': 'A passkey pode confirmar o acesso em outro dispositivo. O acesso com senha usa MFA como segunda verificação.',
+    'Confirmation code did not arrive': 'O código de confirmação não chegou',
+    'Check that the email address or phone number is correct, look in spam or junk messages, then wait a few minutes and try again.': 'Confira se o endereço de e-mail ou o número de telefone está correto e verifique as pastas de spam e lixo eletrônico. Depois, aguarde alguns minutos e tente novamente.',
+    'The agent is ready to hand the case over. Close this message, select Help Desk yourself, then walk to the computer.': 'O atendente está pronto para passar o caso a você. Feche esta mensagem, selecione Suporte e caminhe até o computador.',
     'Caleb has a passkey. Scan this training QR with the simulated phone to sign in.': 'Caleb tem uma passkey. Escaneie este QR de treinamento com o celular simulado para entrar.',
     'jw.org · Training sign-in': 'jw.org · Acesso de treinamento',
     'Simulate approval on phone': 'Simular aprovação no celular', 'Use password instead': 'Usar senha', 'Use passkey': 'Usar passkey',
@@ -305,6 +313,9 @@
     'The application was reset': 'A petição foi redefinida',
     'Request sent! The congregation secretary can now review it under Congregation Persons > Access Requests.': 'Solicitação enviada! Agora o secretário da congregação pode analisá-la em Pessoas da congregação > Solicitações de acesso.',
     'Role change': 'Troca de personagem',
+    'Not quite. ': 'Não exatamente. ',
+    'Username: ': 'Nome de usuário: ',
+    'Items: ': 'Itens: ', 'Medals: ': 'Medalhas: ',
     "Caleb's email": 'e-mail do Pedrinho',
     "Caleb's phone": 'telefone do Pedrinho'
   };
@@ -318,6 +329,34 @@
     if (numbered) return `${numbered[1]}. ${translate(numbered[2])}`;
     let match = value.match(/^Chapter (\d+): (.*)$/);
     if (match) return `Capítulo ${match[1]}: ${translate(match[2])}`;
+    match = value.match(/^Not quite\. (.*)$/);
+    if (match) return `Não exatamente. ${translate(match[1])}`;
+    match = value.match(/^There is already a record for (.*)\. Select it to avoid creating a duplicate\.$/);
+    if (match) return `Já existe um cadastro para ${translate(match[1])}. Selecione-o para evitar uma duplicata.`;
+    match = value.match(/^Secretary review done! Because (.+) also needs the circuit overseer, it moves to their queue next\.$/);
+    if (match) return `Análise do secretário concluída! Como ${match[1]} também precisa da aprovação do superintendente de circuito, a petição seguirá para a fila dele.`;
+    match = value.match(/^No task is assigned to (.*) right now\. Switch to (.*) to continue: (.*)$/);
+    if (match) return `Não há uma tarefa para ${translate(match[1])} no momento. Troque para ${translate(match[2])} para continuar: ${translate(match[3])}`;
+    match = value.match(/^Current task · (.*)$/);
+    if (match) return `Tarefa atual · ${translate(match[1])}`;
+    match = value.match(/^Username: (.*)$/);
+    if (match) return `Nome de usuário: ${match[1]}`;
+    match = value.match(/^Items: (.*)$/);
+    if (match) return `Itens: ${match[1].split(', ').map(translate).join(', ')}`;
+    match = value.match(/^Medals: (.*)$/);
+    if (match) return `Medalhas: ${match[1].split(', ').map(translate).join(', ')}`;
+    match = value.match(/^created \((.*)\)$/);
+    if (match) return `criada (${match[1]})`;
+    match = value.match(/^((?:A|G|CO)-\d+[a-z]?): (.*)$/);
+    if (match) return `${match[1]}: ${translate(match[2])}`;
+    match = value.match(/^((?:A|G|CO)-\d+[a-z]?) (.+) - (Submitted \(pending review\)|Waiting for circuit overseer|Active \(approved\))$/);
+    if (match) return `${match[1]} ${translate(match[2])} — ${translate(match[3])}`;
+    match = value.match(/^((?:A|G|CO)-\d+[a-z]?) (Application .+)$/);
+    if (match) return `${match[1]} ${translate(match[2])}`;
+    match = value.match(/^((?:A|G|CO)-\d+[a-z]?) (.+)$/);
+    if (match) return `${match[1]} ${translate(match[2])}`;
+    match = value.match(/^(.*) \((Confirmed|Pending)\)$/);
+    if (match) return `${translate(match[1])} (${translate(match[2])})`;
     match = value.match(/^(.+): tap to hear a tip$/);
     if (match) return `${match[1]}: toque para ouvir uma dica`;
     match = value.match(/^Code (.+)$/);
@@ -379,7 +418,7 @@
     match = value.match(/^Status: (.*)$/);
     if (match) return `Status: ${translate(match[1])}`;
     match = value.match(/^Approval route: (.*)$/);
-    if (match) return `Fluxo de aprovação: ${value.slice(16)}`;
+    if (match) return `Fluxo de aprovação: ${match[1].split(' then ').map(translate).join(' e ')}`;
     match = value.match(/^XP: (\d+) \(level (\d+)\)$/);
     if (match) return `XP: ${match[1]} (nível ${match[2]})`;
     match = value.match(/^Chapter (\d+): (★+☆*)$/);
