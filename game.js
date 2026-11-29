@@ -68,7 +68,7 @@
     fill(2, 10, 6, 12, 'B');
     fill(20, 10, 22, 11, 'F');
     g[4][4] = 'P';
-    g[4][12] = 'N';
+    g[10][23] = 'N';
     g[13][4] = 'B';
     g[5][8] = '#';
     return g;
@@ -86,7 +86,7 @@
     helpdesk:     { label: 'Bethel Help Desk', kind: 'bethel', building: { c1: 2, r1: 10, c2: 6, r2: 12 } },
     helpdeskPhone:{ label: 'Computer', kind: 'computer', building: { c1: 4, r1: 13, c2: 4, r2: 13 } },
     phone:        { label: 'Telephone', kind: 'phone', building: { c1: 4, r1: 4, c2: 4, r2: 4 } },
-    board:        { label: 'Notice Board', kind: 'board', building: { c1: 12, r1: 4, c2: 12, r2: 4 } },
+    board:        { label: 'Notice Board', kind: 'board', building: { c1: 23, r1: 10, c2: 23, r2: 10 } },
     info:         { label: 'Information', kind: 'info', building: { c1: 8, r1: 5, c2: 8, r2: 5 } }
   };
   for (const s of Object.values(STATIONS)) {
@@ -2561,7 +2561,7 @@
 
     for (const [id, s] of Object.entries(STATIONS)) {
       const b = s.rect;
-      if (s.kind === 'phone') drawPhoneBooth(b);
+      if (s.kind === 'phone') drawTelephone(b);
       else if (s.kind === 'computer') drawComputer(b);
       else if (s.kind === 'board') drawNoticeBoard(b);
       else if (s.kind === 'info') drawInfoKiosk(b);
@@ -2763,8 +2763,9 @@
     }
   }
 
-  function drawPhoneBooth(b) {
+  function drawTelephone(b) {
     const cx = b.x + b.w / 2;
+    const cy = b.y + b.h / 2 + 1;
 
     ctx.fillStyle = 'rgba(28, 34, 26, 0.8)';
     roundRect(cx - 21, b.y - 16, 42, 13, 3);
@@ -2775,47 +2776,49 @@
     ctx.fillText(translate('Phone'), cx, b.y - 6);
     ctx.textAlign = 'left';
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.26)';
+    // A familiar telephone handset resting on a compact desk-phone base.
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
     ctx.beginPath();
-    ctx.ellipse(cx + 4, b.y + b.h - 1, 13, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 1, b.y + b.h - 2, 15, 4, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const boothGrad = ctx.createLinearGradient(b.x + 6, 0, b.x + b.w - 6, 0);
-    boothGrad.addColorStop(0, '#cf3d30');
-    boothGrad.addColorStop(0.5, '#b93226');
-    boothGrad.addColorStop(1, '#8c2118');
-    ctx.fillStyle = boothGrad;
-    roundRect(b.x + 6, b.y + 5, b.w - 12, b.h - 6, 3);
+    const baseGrad = ctx.createLinearGradient(cx - 14, cy + 1, cx + 14, cy + 13);
+    baseGrad.addColorStop(0, '#f3f5f6');
+    baseGrad.addColorStop(1, '#aeb8c0');
+    ctx.fillStyle = baseGrad;
+    roundRect(cx - 14, cy + 1, 28, 11, 4);
     ctx.fill();
-
-    ctx.fillStyle = '#8d2219';
-    ctx.beginPath();
-    ctx.arc(cx, b.y + 6, (b.w - 12) / 2, Math.PI, 0);
-    ctx.fill();
-
-    const gx = b.x + 10;
-    const gy = b.y + 9;
-    const gw = b.w - 20;
-    const gh = 15;
-    const glassGrad = ctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
-    glassGrad.addColorStop(0, '#f2faff');
-    glassGrad.addColorStop(1, '#cce6f7');
-    ctx.fillStyle = glassGrad;
-    ctx.fillRect(gx, gy, gw, gh);
-
-    ctx.strokeStyle = '#1d1d1f';
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx - 5, gy + 11);
-    ctx.quadraticCurveTo(cx, gy + 3, cx + 5, gy + 11);
+    ctx.strokeStyle = '#66727b';
+    ctx.lineWidth = 1;
     ctx.stroke();
 
-    ctx.fillStyle = '#1d1d1f';
-    ctx.fillRect(cx - 7, gy + 9, 3.5, 3);
-    ctx.fillRect(cx + 3.5, gy + 9, 3.5, 3);
+    ctx.fillStyle = '#64717a';
+    for (let row = 0; row < 2; row++) {
+      for (let col = 0; col < 3; col++) {
+        roundRect(cx - 7 + col * 6, cy + 4 + row * 3, 3, 1.8, 0.8);
+        ctx.fill();
+      }
+    }
 
-    ctx.fillRect(b.x + 14, b.y + 27, b.w - 28, 3);
+    ctx.strokeStyle = '#26343d';
+    ctx.lineWidth = 5.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - 10, cy - 4);
+    ctx.quadraticCurveTo(cx - 13, cy - 12, cx - 5, cy - 13);
+    ctx.quadraticCurveTo(cx, cy - 14, cx + 5, cy - 13);
+    ctx.quadraticCurveTo(cx + 13, cy - 12, cx + 10, cy - 4);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#7f9099';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cx - 10, cy - 4);
+    ctx.quadraticCurveTo(cx - 13, cy - 12, cx - 5, cy - 13);
+    ctx.quadraticCurveTo(cx, cy - 14, cx + 5, cy - 13);
+    ctx.quadraticCurveTo(cx + 13, cy - 12, cx + 10, cy - 4);
+    ctx.stroke();
   }
 
   function drawComputer(b) {
