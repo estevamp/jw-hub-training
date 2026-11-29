@@ -1872,10 +1872,31 @@
     rg.fillStyle = rGrad;
     rg.fillRect(0, 0, 96, 96);
 
+    // Fine staggered joints give the paths a hand-laid stone finish.
+    for (let row = 0; row < 6; row++) {
+      const y = row * 16;
+      const offset = row % 2 ? -12 : 0;
+      for (let col = -1; col < 6; col++) {
+        const x = col * 24 + offset;
+        rg.strokeStyle = 'rgba(116, 91, 58, 0.22)';
+        rg.lineWidth = 1;
+        rg.beginPath();
+        rg.moveTo(x + 1, y + 1);
+        rg.lineTo(x + 22, y + 1);
+        rg.moveTo(x + 1, y + 1);
+        rg.lineTo(x + 1, y + 14);
+        rg.stroke();
+        rg.strokeStyle = 'rgba(255, 250, 236, 0.34)';
+        rg.beginPath();
+        rg.moveTo(x + 2, y + 2);
+        rg.lineTo(x + 21, y + 2);
+        rg.stroke();
+      }
+    }
     for (let i = 0; i < 90; i++) {
       const px = ((i * 29) % 94) + 1;
       const py = ((i * 47) % 94) + 1;
-      rg.fillStyle = i % 3 === 0 ? 'rgba(110, 86, 52, 0.18)' : 'rgba(255, 250, 236, 0.24)';
+      rg.fillStyle = i % 3 === 0 ? 'rgba(110, 86, 52, 0.15)' : 'rgba(255, 250, 236, 0.20)';
       rg.beginPath();
       rg.arc(px, py, i % 4 === 0 ? 1.4 : 0.9, 0, Math.PI * 2);
       rg.fill();
@@ -2731,23 +2752,49 @@
     ctx.fill();
 
     if (b.w >= 70) {
-      const wx = b.x + 10;
-      const wy = b.y + roofH + 10;
-      ctx.fillStyle = '#5a4632';
-      ctx.fillRect(wx - 1.5, wy - 1.5, 15, 15);
-      const winGrad = ctx.createLinearGradient(wx, wy, wx + 12, wy + 12);
-      winGrad.addColorStop(0, '#78aad6');
-      winGrad.addColorStop(0.5, '#46749e');
-      winGrad.addColorStop(1, '#263d54');
-      ctx.fillStyle = winGrad;
-      ctx.fillRect(wx, wy, 12, 12);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(wx + 2, wy + 9);
-      ctx.lineTo(wx + 9, wy + 2);
-      ctx.stroke();
+      const wy = b.y + roofH + 9;
+      for (const wx of [b.x + 10, b.x + b.w - 25]) {
+        ctx.fillStyle = '#5a4632';
+        ctx.fillRect(wx - 2, wy - 2, 16, 17);
+        const winGrad = ctx.createLinearGradient(wx, wy, wx + 12, wy + 12);
+        winGrad.addColorStop(0, '#a9d9ec');
+        winGrad.addColorStop(0.5, '#5d91b5');
+        winGrad.addColorStop(1, '#263d54');
+        ctx.fillStyle = winGrad;
+        ctx.fillRect(wx, wy, 12, 12);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.62)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(wx + 6, wy + 1);
+        ctx.lineTo(wx + 6, wy + 11);
+        ctx.moveTo(wx + 1, wy + 6);
+        ctx.lineTo(wx + 11, wy + 6);
+        ctx.stroke();
+        // Small flower box below each window.
+        ctx.fillStyle = '#69452b';
+        ctx.fillRect(wx - 2, wy + 13, 16, 3);
+        ctx.fillStyle = '#4d7838';
+        ctx.fillRect(wx, wy + 11, 12, 3);
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = ['#f6d77d', '#fff4df', '#d9c5ee'][i];
+          ctx.beginPath();
+          ctx.arc(wx + 2 + i * 4, wy + 10 + (i % 2), 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
     }
+
+    // A highlighted roof ridge and small front step add depth without changing the footprint.
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(b.x + 7, b.y + 4);
+    ctx.lineTo(b.x + b.w - 7, b.y + 4);
+    ctx.stroke();
+    ctx.fillStyle = '#c4b79f';
+    ctx.fillRect(doorX - 12, b.y + b.h - 3, 24, 5);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.fillRect(doorX - 10, b.y + b.h - 3, 20, 1);
 
     const [main, place] = s.label.split(' (');
     drawFittedText(main, b.x + b.w / 2, b.y + 2, b.w - 10, roofH - 4, 11, '#ffffff');
