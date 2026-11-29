@@ -1821,12 +1821,19 @@
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = 'high';
 
-    const grad = g.createLinearGradient(0, 0, 120, 120);
-    grad.addColorStop(0, '#89cf62');
-    grad.addColorStop(0.5, '#7bc054');
-    grad.addColorStop(1, '#6eb047');
-    g.fillStyle = grad;
+    g.fillStyle = '#76b84f';
     g.fillRect(0, 0, 120, 120);
+
+    // Tiny, uneven blocks give the lawn a hand-painted pixel-tile texture.
+    const grassColors = ['#81c45a', '#6da947', '#8acb61', '#659f40', '#79bb50'];
+    for (let i = 0; i < 140; i++) {
+      const gx = (i * 37) % 117;
+      const gy = (i * 53) % 117;
+      g.fillStyle = grassColors[i % grassColors.length];
+      g.globalAlpha = i % 4 === 0 ? 0.28 : 0.14;
+      g.fillRect(gx, gy, 2 + (i % 3), 2 + ((i * 7) % 3));
+    }
+    g.globalAlpha = 1;
 
     const patches = [
       [22, 24, 30, 'rgba(255, 252, 215, 0.10)'],
@@ -1844,7 +1851,7 @@
       g.fill();
     }
 
-    for (let i = 0; i < 64; i++) {
+    for (let i = 0; i < 38; i++) {
       const gx = ((i * 37) % 116) + 2;
       const gy = ((i * 53) % 116) + 2;
       g.strokeStyle = i % 2 === 0 ? 'rgba(64, 112, 36, 0.65)' : 'rgba(174, 226, 126, 0.55)';
@@ -1872,12 +1879,19 @@
     rg.fillStyle = rGrad;
     rg.fillRect(0, 0, 96, 96);
 
-    // Fine staggered joints give the paths a hand-laid stone finish.
+    // Staggered, slightly irregular cobbles keep the paths from reading as flat bands.
     for (let row = 0; row < 6; row++) {
       const y = row * 16;
       const offset = row % 2 ? -12 : 0;
       for (let col = -1; col < 6; col++) {
         const x = col * 24 + offset;
+        const stone = ['#dfcfaa', '#d7c49a', '#e5d6b7', '#d1bd91'][(row * 5 + col * 3 + 16) % 4];
+        rg.fillStyle = stone;
+        rg.fillRect(x + 2, y + 2, 20, 12);
+        rg.fillStyle = 'rgba(255, 249, 229, 0.30)';
+        rg.fillRect(x + 3, y + 3, 18, 2);
+        rg.fillStyle = 'rgba(107, 81, 48, 0.15)';
+        rg.fillRect(x + 3, y + 12, 18, 2);
         rg.strokeStyle = 'rgba(116, 91, 58, 0.22)';
         rg.lineWidth = 1;
         rg.beginPath();
@@ -2282,14 +2296,16 @@
   function drawTreeCluster(x, y, rSeed) {
     const hash = Math.floor(rSeed * 1000003);
     const kind = hash % 6;
-    const scale = 0.88 + ((Math.floor(hash / 7) % 5) * 0.07);
+    // Trees sit within their own ground patches, leaving visible breathing room
+    // between canopies and keeping paths and smaller plants easy to read.
+    const scale = 0.64 + ((Math.floor(hash / 7) % 5) * 0.035);
     const palettes = [
       ['#173b22', '#28572b', '#3d7838', '#65a348', '#a4c96a'],
       ['#203d25', '#345b31', '#527c3e', '#83a94e', '#b9c96c'],
       ['#164b36', '#246b48', '#388b59', '#65b978', '#a0d28b'],
       ['#173d32', '#205d45', '#347b53', '#55a16a', '#8bc27d'],
       ['#3b3820', '#59612d', '#7c873c', '#a4ad53', '#d0c76b'],
-      ['#263b22', '#3e602e', '#5e843b', '#83a84c', '#b5c96d']
+      ['#1e4932', '#34714a', '#4b9360', '#70b47a', '#a4d098']
     ][kind];
     const [outline, dark, mid, light, shine] = palettes;
     const cx = Math.round(x + T / 2);
@@ -2337,7 +2353,9 @@
         ? lobes.map(([lx,ly,w,h],i)=>[lx*0.88,ly*0.9,w*0.92,h*0.9])
         : kind === 4
           ? lobes.map(([lx,ly,w,h],i)=>[lx*1.12,ly*0.86,w*1.08,h*0.92])
-          : lobes;
+          : kind === 5
+            ? lobes.map(([lx,ly,w,h])=>[lx*0.82,ly*1.03,w*0.88,h*1.03])
+            : lobes;
       for (let i=0;i<shape.length;i++) {
         const [lx,ly,rx,ry] = shape[i];
         ctx.fillStyle = outline;
@@ -2360,6 +2378,16 @@
       ctx.fillStyle = shine;
       ctx.beginPath(); ctx.ellipse(-9,-19,3,2,-0.2,0,Math.PI*2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(4,-20,2.5,1.8,0,0,Math.PI*2); ctx.fill();
+
+      // Small square leaf highlights add a pixel-art finish to the canopies.
+      for (let i = 0; i < 14; i++) {
+        const px = ((hash * (i + 3) + i * 17) % 27) - 13;
+        const py = ((hash * (i + 5) + i * 11) % 23) - 20;
+        ctx.fillStyle = i % 5 === 0 ? dark : (i % 3 === 0 ? shine : light);
+        ctx.globalAlpha = i % 4 === 0 ? 0.55 : 0.82;
+        ctx.fillRect(px, py, i % 3 === 0 ? 3 : 2, 2);
+      }
+      ctx.globalAlpha = 1;
 
       // Small clusters distinguish flowering and golden-leaf varieties.
       if (kind === 2) {
@@ -2457,7 +2485,7 @@
         }
 
         // Tiny clover-like grass tufts, scattered more often than flowers.
-        if (rnd < 0.28 || (rnd > 0.76 && rnd < 0.86)) {
+        if (rnd < 0.28 || (rnd > 0.70 && rnd < 0.80)) {
           const tx = x + 9 + ((c * 13 + r * 7) % 22);
           const ty = y + 10 + ((c * 11 + r * 17) % 20);
           ctx.strokeStyle = 'rgba(45, 100, 34, 0.52)';
@@ -2479,27 +2507,45 @@
           ctx.fill();
         }
 
-        // Small flowers in three muted colors, deliberately kept sparse.
+        // Low shrubs add a second vegetation layer between the larger trees.
+        if (rnd >= 0.80 && rnd < 0.88) {
+          const bx = x + 17 + ((c * 11 + r * 7) % 12);
+          const by = y + 20 + ((c * 5 + r * 13) % 9);
+          ctx.fillStyle = 'rgba(25, 65, 27, 0.28)';
+          ctx.beginPath(); ctx.ellipse(bx + 1, by + 3, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+          for (const [ox, oy, rad, color] of [
+            [-6, 1, 5, '#3f7c36'], [0, -2, 6, '#4b8a3d'], [6, 1, 5, '#367333']
+          ]) {
+            ctx.fillStyle = color;
+            ctx.beginPath(); ctx.arc(bx + ox, by + oy, rad, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = '#9bc95d';
+          ctx.fillRect(bx - 3, by - 5, 3, 2);
+          ctx.fillRect(bx + 3, by - 4, 2, 2);
+        }
+
+        // Small flower patches use mixed blooms instead of repeating one flower.
         if (rnd > 0.88) {
           const fx = x + 8 + ((c * 13 + r * 7) % 22);
           const fy = y + 8 + ((c * 11 + r * 17) % 22);
-          const flowerType = (c * 3 + r * 5) % 3;
-          const petal = flowerType === 0 ? '#fffdf0' : flowerType === 1 ? '#f5dc8a' : '#d9c5ee';
           ctx.fillStyle = 'rgba(22, 48, 16, 0.20)';
           ctx.beginPath();
-          ctx.arc(fx + 0.8, fy + 1.4, 3.1, 0, Math.PI * 2);
+          ctx.ellipse(fx + 3, fy + 3, 9, 4, -0.25, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = petal;
-          ctx.beginPath();
-          ctx.arc(fx - 2, fy, 1.8, 0, Math.PI * 2);
-          ctx.arc(fx + 2, fy, 1.8, 0, Math.PI * 2);
-          ctx.arc(fx, fy - 2, 1.8, 0, Math.PI * 2);
-          ctx.arc(fx, fy + 2, 1.8, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = flowerType === 2 ? '#e7c76e' : '#d89b45';
-          ctx.beginPath();
-          ctx.arc(fx, fy, 1.35, 0, Math.PI * 2);
-          ctx.fill();
+          const blooms = [[-5, 1], [1, -2], [7, 2], [3, 5]];
+          blooms.forEach(([ox, oy], i) => {
+            const petal = ['#fff7df', '#f0d45f', '#e7b7dc', '#f5eee0'][(i + c + r) % 4];
+            const px = fx + ox;
+            const py = fy + oy;
+            ctx.fillStyle = '#3c7937';
+            ctx.fillRect(px - 0.5, py + 2, 1, 3);
+            ctx.fillStyle = petal;
+            ctx.fillRect(px - 2, py - 1, 2, 2);
+            ctx.fillRect(px + 1, py - 1, 2, 2);
+            ctx.fillRect(px - 1, py - 3, 2, 2);
+            ctx.fillStyle = '#d99c36';
+            ctx.fillRect(px, py, 2, 2);
+          });
         } else if (rnd < 0.10) {
           const pebbleGrad = ctx.createRadialGradient(x + 23, y + 25, 0.5, x + 24, y + 26, 3.6);
           pebbleGrad.addColorStop(0, 'rgba(130, 120, 102, 0.42)');
