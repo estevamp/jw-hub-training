@@ -2281,109 +2281,77 @@
 
   function drawTreeCluster(x, y, rSeed) {
     const hash = Math.floor(rSeed * 1000003);
-    const kind = hash % 4;
-    const scale = 0.9 + ((Math.floor(hash / 4) % 5) * 0.035);
-    const shiftX = ((Math.floor(hash / 20) % 5) - 2) * 1.2;
-    const shiftY = ((Math.floor(hash / 100) % 5) - 2) * 0.7;
-
+    const kind = hash % 5;
+    const scale = 0.92 + ((Math.floor(hash / 5) % 4) * 0.06);
+    const palettes = [
+      ['#173d22', '#24582b', '#347638', '#579b43', '#83b956'],
+      ['#294a28', '#3e6533', '#648342', '#8da65a', '#b4bd70'],
+      ['#164b37', '#1f6748', '#2e8555', '#55a56a', '#8ac77b'],
+      ['#263d20', '#36572a', '#527936', '#779b45', '#a9bd60'],
+      ['#153e32', '#205c43', '#327a4e', '#4b9860', '#7bb978']
+    ][kind];
+    const [outline, dark, mid, light, shine] = palettes;
     ctx.save();
-    ctx.translate(x + T / 2 + shiftX, y + T / 2 + shiftY);
+    ctx.translate(Math.round(x + T / 2), Math.round(y + T / 2));
     ctx.scale(scale, scale);
 
-    const shadowGrad = ctx.createRadialGradient(4, 14, 2, 4, 14, 17);
-    shadowGrad.addColorStop(0, 'rgba(12, 28, 10, 0.34)');
-    shadowGrad.addColorStop(1, 'rgba(12, 28, 10, 0)');
-    ctx.fillStyle = shadowGrad;
-    ctx.beginPath();
-    ctx.ellipse(4, 14, 17, 7.5, 0.18, 0, Math.PI * 2);
-    ctx.fill();
+    // Crisp, stepped ground shadow and trunk.
+    ctx.fillStyle = 'rgba(12, 24, 10, 0.28)';
+    ctx.fillRect(-17, 10, 30, 7);
+    ctx.fillRect(-13, 7, 25, 11);
+    ctx.fillStyle = '#604326';
+    ctx.fillRect(-4, 0, 8, 17);
+    ctx.fillStyle = '#8a6238';
+    ctx.fillRect(-3, 1, 3, 13);
+    ctx.fillStyle = '#3e2c1d';
+    ctx.fillRect(3, 3, 2, 13);
 
-    // Trunk and branches with subtle bark shading
-    const trunkBase = kind === 1 ? '#806344' : '#76502c';
-    const trunkGrad = ctx.createLinearGradient(-4, 0, 4, 0);
-    trunkGrad.addColorStop(0, shadeHex(trunkBase, 12));
-    trunkGrad.addColorStop(1, shadeHex(trunkBase, -22));
-    ctx.fillStyle = trunkGrad;
-    ctx.beginPath();
-    ctx.moveTo(-3, 17); ctx.lineTo(-2, 5); ctx.lineTo(0, 1);
-    ctx.lineTo(2, 6); ctx.lineTo(3, 17); ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = shadeHex(trunkBase, -12);
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, 9); ctx.lineTo(-6, 2);
-    ctx.moveTo(1, 8); ctx.lineTo(7, 1);
-    ctx.stroke();
-
-    if (kind === 2) {
-      const cyGrad = ctx.createLinearGradient(-10, -20, 12, 13);
-      cyGrad.addColorStop(0, '#2a6144');
-      cyGrad.addColorStop(1, '#143326');
-      ctx.fillStyle = cyGrad;
-      ctx.beginPath();
-      ctx.moveTo(0, -20); ctx.lineTo(-12, 13); ctx.lineTo(12, 13); ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#336d4b';
-      for (const [yy, halfW] of [[-10, 8], [-3, 10], [5, 12]]) {
-        ctx.beginPath();
-        ctx.moveTo(0, yy - 7); ctx.lineTo(-halfW, yy + 4);
-        ctx.lineTo(halfW, yy + 4); ctx.closePath();
-        ctx.fill();
+    if (kind === 3) {
+      // Tall conifer with distinct stepped tiers.
+      ctx.fillStyle = '#102e25';
+      ctx.fillRect(-2, -22, 4, 31);
+      for (const [yy, half] of [[-22, 3], [-15, 7], [-7, 11], [1, 15]]) {
+        ctx.fillStyle = outline;
+        ctx.fillRect(-half, yy, half * 2, 9);
+        ctx.fillStyle = dark;
+        ctx.fillRect(-half + 2, yy + 2, half * 2 - 4, 6);
+        ctx.fillStyle = mid;
+        ctx.fillRect(-half + 3, yy + 1, half * 2 - 7, 3);
+        ctx.fillStyle = shine;
+        ctx.fillRect(-half + 4, yy + 1, Math.max(3, half - 5), 2);
       }
-      ctx.fillStyle = 'rgba(185, 232, 130, 0.36)';
-      ctx.beginPath(); ctx.arc(-3, -9, 2.2, 0, Math.PI * 2); ctx.fill();
     } else {
-      const palettes = kind === 1
-        ? { base: '#455f37', dark: '#536f40', mid: '#71864b', light: '#9aa66a' }
-        : kind === 3
-          ? { base: '#315c28', dark: '#3c702e', mid: '#57913e', light: '#82ad4e' }
-          : { base: '#234c20', dark: '#2d6128', mid: '#3d7833', light: '#5a9848' };
-
-      const canopyGrad = ctx.createRadialGradient(-5, -8, 3, 0, -2, 18);
-      canopyGrad.addColorStop(0, palettes.light);
-      canopyGrad.addColorStop(0.55, palettes.mid);
-      canopyGrad.addColorStop(1, shadeHex(palettes.base, -18));
-
-      ctx.fillStyle = canopyGrad;
-      ctx.beginPath();
-      if (kind === 1) {
-        ctx.ellipse(0, -2, 16, 11, 0, 0, Math.PI * 2);
-      } else {
-        ctx.ellipse(0, -2, 16, 15, 0, 0, Math.PI * 2);
-      }
-      ctx.fill();
-
+      // Rounded broadleaf canopy built from overlapping pixel clusters.
       const lobes = kind === 1
-        ? [[-10, -4, 8, palettes.dark], [0, -9, 9, palettes.mid], [10, -4, 8, palettes.dark], [-5, 3, 9, palettes.base], [7, 3, 9, palettes.mid]]
-        : [[-10, -5, 8, palettes.dark], [0, -10, 9, palettes.mid], [10, -5, 8, palettes.dark], [-6, 3, 9, palettes.mid], [7, 3, 9, palettes.base]];
-      for (const [lx, ly, radius, color] of lobes) {
-        const lGrad = ctx.createRadialGradient(lx - 2, ly - 2, 1, lx, ly, radius);
-        lGrad.addColorStop(0, shadeHex(color, 12));
-        lGrad.addColorStop(1, shadeHex(color, -10));
-        ctx.fillStyle = lGrad;
-        ctx.beginPath(); ctx.arc(lx, ly, radius, 0, Math.PI * 2); ctx.fill();
+        ? [[-11,-7,10,9],[0,-13,11,10],[12,-7,10,9],[-7,3,11,9],[7,3,11,9],[0,-2,13,10]]
+        : [[-12,-5,9,9],[-4,-13,10,9],[8,-12,10,9],[15,-3,8,9],[-9,5,10,8],[4,4,12,9],[0,-3,13,10]];
+      ctx.fillStyle = outline;
+      for (const [lx,ly,w,h] of lobes) ctx.fillRect(lx-w/2-2,ly-h/2-2,w+4,h+4);
+      ctx.fillStyle = dark;
+      for (const [lx,ly,w,h] of lobes) ctx.fillRect(lx-w/2,ly-h/2,w,h);
+      ctx.fillStyle = mid;
+      for (const [lx,ly,w,h] of lobes) ctx.fillRect(lx-w/2+2,ly-h/2+1,w-4,Math.max(3,h-3));
+      ctx.fillStyle = light;
+      ctx.fillRect(-8,-13,7,4);
+      ctx.fillRect(2,-15,6,4);
+      ctx.fillRect(9,-7,5,4);
+      ctx.fillRect(-12,-3,5,4);
+      ctx.fillStyle = shine;
+      ctx.fillRect(-6,-12,3,2);
+      ctx.fillRect(4,-14,3,2);
+      if (kind === 2) {
+        ctx.fillStyle = '#e7c65b';
+        ctx.fillRect(-9,1,3,3); ctx.fillRect(7,-5,3,3); ctx.fillRect(2,6,3,3);
       }
-
-      ctx.fillStyle = palettes.light;
-      ctx.beginPath(); ctx.ellipse(-5, -11, 4.5, 2.8, -0.55, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(7, -8, 3.5, 2, 0.5, 0, Math.PI * 2); ctx.fill();
-
-      if (kind === 3) {
-        const fruitColors = ['#d97835', '#e6b342', '#c9563c'];
-        const fruits = [[-10, 1], [5, -3], [9, 5]];
-        fruits.slice(0, 2 + (hash % 2)).forEach(([fx, fy], i) => {
-          ctx.fillStyle = fruitColors[(hash + i) % fruitColors.length];
-          ctx.beginPath(); ctx.arc(fx, fy, 1.8, 0, Math.PI * 2); ctx.fill();
-        });
-      } else if (kind === 1) {
-        ctx.fillStyle = '#c4bd79';
-        for (const [ox, oy] of [[-8, 2], [6, -1], [1, 5]]) {
-          ctx.beginPath(); ctx.ellipse(ox, oy, 1.1, 1.8, -0.3, 0, Math.PI * 2); ctx.fill();
-        }
+      if (kind === 4) {
+        ctx.fillStyle = '#b9d86a';
+        ctx.fillRect(-13,-8,3,3); ctx.fillRect(10,2,3,3);
       }
     }
-
+    // Pixel highlights and small branch shadows add a painted 16-bit finish.
+    ctx.fillStyle = 'rgba(8, 28, 15, 0.24)';
+    ctx.fillRect(-15, 5, 7, 3);
+    ctx.fillRect(8, 6, 7, 3);
     ctx.restore();
   }
 
@@ -3047,7 +3015,6 @@
   }
 
   function drawCharacter(role, x, yFeet, anim = {}) {
-    const y0 = yFeet - 30;
     const facing = anim.facing || 'down';
     const walking = !!anim.walking;
     const phase = anim.phase || 0;
@@ -3056,321 +3023,148 @@
     const side = facing === 'left' || facing === 'right';
     const back = facing === 'up';
     const dir = facing === 'left' ? -1 : 1;
-    const swing = walking ? Math.sin(phase) : 0;
-    const celebrating = !!anim.celebrating && role === 'publisher';
-    const bob = celebrating
-      ? -Math.abs(Math.sin(t / 100)) * 7
-      : (walking ? -Math.abs(Math.sin(phase)) * 2 : Math.sin(t / 700 + seed) * 0.6);
-    const y = y0 + bob;
-    const hy = y - 22;
+    const step = walking ? Math.sin(phase) : 0;
+    const bob = anim.celebrating && role === 'publisher'
+      ? -Math.abs(Math.sin(t / 100)) * 4
+      : (walking ? -Math.abs(Math.sin(phase)) * 1.5 : Math.sin(t / 700 + seed) * 0.35);
+    const y = Math.round(yFeet - 34 + bob);
     const skin = role === 'villager2' ? '#a8754f' : '#e0b48a';
-    const hairColor = {
-      helpdesk: '#4a2c1d', publisher: '#5a3b22', villager1: '#2b1d14', villager2: '#1d1410', villager3: '#8a5a2b'
-    }[role] || '#9aa0a6';
+    const hair = {
+      helpdesk:'#4a2c1d', publisher:'#5a3b22', villager1:'#2b1d14',
+      villager2:'#1d1410', villager3:'#8a5a2b'
+    }[role] || '#34251c';
     const shirt = {
-      publisher: '#6fa3d8', secretary: '#f4f4f4', overseer: '#2b2f3a', helpdesk: '#8e5bb5',
-      villager1: '#e07a5f', villager2: '#81b29a', villager3: '#f2cc8f'
-    }[role];
+      publisher:'#6fa3d8', secretary:'#f4f4f4', overseer:'#2b2f3a',
+      helpdesk:'#8e5bb5', villager1:'#e07a5f', villager2:'#81b29a', villager3:'#f2cc8f'
+    }[role] || '#668b75';
     const pants = role === 'overseer' ? '#2b2f3a' : (role === 'villager3' ? '#5b6b8a' : '#3d4451');
     const longHair = role === 'helpdesk' || role === 'villager3';
-    const wearsSkirt = role === 'helpdesk';
-    const hasTie = role === 'secretary' || role === 'overseer';
-    const tieColor = role === 'overseer' ? '#8b1e2d' : '#7a1f1f';
+    const skirt = role === 'helpdesk';
+    const tie = role === 'secretary' || role === 'overseer';
+    const px = Math.round(x);
 
-    const arm = (ax, ay) => {
-      const sleeveGrad = ctx.createLinearGradient(ax, ay, ax + 4, ay);
-      sleeveGrad.addColorStop(0, shadeHex(shirt, 10));
-      sleeveGrad.addColorStop(1, shadeHex(shirt, -14));
-      ctx.fillStyle = sleeveGrad;
-      roundRect(ax, ay, 4, 15, 1.5);
-      ctx.fill();
-      ctx.fillStyle = skin;
-      roundRect(ax, ay + 14.5, 4, 3.5, 1.5);
-      ctx.fill();
-      return { x: ax + 2, y: ay + 18 };
-    };
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    // Pixel-shaped contact shadow.
+    ctx.fillStyle = 'rgba(13, 20, 13, 0.30)';
+    ctx.fillRect(px-8,yFeet-5,16,3);
+    ctx.fillRect(px-6,yFeet-7,12,2);
 
-    // Soft ground contact shadow
-    const shadowGrad = ctx.createRadialGradient(x, y0 + 30, 1, x, y0 + 30, 11.5);
-    shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.34)');
-    shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = shadowGrad;
-    ctx.beginPath();
-    ctx.ellipse(x, y0 + 30, 11.5, 4.2, 0, 0, Math.PI * 2);
-    ctx.fill();
+    const legShift = Math.round(step * 2);
+    // Shoes and legs.
+    ctx.fillStyle = '#211d1b';
+    ctx.fillRect(px-7+(side?legShift:legShift),y+26,6,4);
+    ctx.fillRect(px+2-(side?legShift:legShift),y+26,6,4);
+    ctx.fillStyle = '#5b4637';
+    ctx.fillRect(px-6+legShift,y+25,4,2);
+    ctx.fillRect(px+3-legShift,y+25,4,2);
+    ctx.fillStyle = pants;
+    ctx.fillRect(px-7+legShift,y+14,6,12);
+    ctx.fillRect(px+2-legShift,y+14,6,12);
+    ctx.fillStyle = shadeHex(pants, 16);
+    ctx.fillRect(px-6+legShift,y+15,2,8);
+    ctx.fillRect(px+3-legShift,y+15,2,8);
 
-    if (wearsSkirt) {
-      const liftL = Math.max(0, swing) * 3;
-      const liftR = Math.max(0, -swing) * 3;
-      ctx.fillStyle = skin;
-      if (side) {
-        ctx.fillRect(x - 2 + swing * 3, y + 17, 4, 10 - liftL);
-        ctx.fillRect(x - 2 - swing * 3, y + 17, 4, 10 - liftR);
-        ctx.fillStyle = '#1d1d1f';
-        roundRect(x - 2 + swing * 3 + dir, y + 26 - liftL, 6, 3, 1);
-        ctx.fill();
-        roundRect(x - 2 - swing * 3 + dir, y + 26 - liftR, 6, 3, 1);
-        ctx.fill();
-      } else {
-        ctx.fillRect(x - 7, y + 17, 5, 10 - liftL);
-        ctx.fillRect(x + 2, y + 17, 5, 10 - liftR);
-        ctx.fillStyle = '#1d1d1f';
-        roundRect(x - 8, y + 25 - liftL, 6, 3, 1);
-        ctx.fill();
-        roundRect(x + 2, y + 25 - liftR, 6, 3, 1);
-        ctx.fill();
-      }
-      const skirtGrad = ctx.createLinearGradient(x - 8, y + 5, x + 8, y + 18);
-      skirtGrad.addColorStop(0, '#684472');
-      skirtGrad.addColorStop(1, '#442b4b');
-      ctx.fillStyle = skirtGrad;
-      ctx.beginPath();
-      if (side) {
-        ctx.moveTo(x - 5, y + 5);
-        ctx.lineTo(x + 5, y + 5);
-        ctx.lineTo(x + 7, y + 18);
-        ctx.lineTo(x - 7, y + 18);
-      } else {
-        ctx.moveTo(x - 8, y + 5);
-        ctx.lineTo(x + 8, y + 5);
-        ctx.lineTo(x + 10, y + 18);
-        ctx.lineTo(x - 10, y + 18);
-      }
-      ctx.closePath();
-      ctx.fill();
-    } else {
-      const pantsGrad = ctx.createLinearGradient(x - 8, y + 12, x + 8, y + 28);
-      pantsGrad.addColorStop(0, shadeHex(pants, 8));
-      pantsGrad.addColorStop(1, shadeHex(pants, -16));
-      ctx.fillStyle = pantsGrad;
-      if (side) {
-        ctx.fillRect(x - 3 + swing * 4, y + 12, 6, 16);
-        ctx.fillRect(x - 3 - swing * 4, y + 12, 6, 16);
-        ctx.fillStyle = '#1d1d1f';
-        roundRect(x - 3 + swing * 4 + dir, y + 26, 7, 3, 1);
-        ctx.fill();
-        roundRect(x - 3 - swing * 4 + dir, y + 26, 7, 3, 1);
-        ctx.fill();
-      } else {
-        const liftL = Math.max(0, swing) * 3;
-        const liftR = Math.max(0, -swing) * 3;
-        ctx.fillRect(x - 8, y + 12, 6, 16 - liftL);
-        ctx.fillRect(x + 2, y + 12, 6, 16 - liftR);
-        ctx.fillStyle = '#1d1d1f';
-        roundRect(x - 8, y + 25 - liftL, 6, 3, 1);
-        ctx.fill();
-        roundRect(x + 2, y + 25 - liftR, 6, 3, 1);
-        ctx.fill();
-      }
-    }
+    // Arms sit behind the torso.
+    ctx.fillStyle = shadeHex(shirt,-25);
+    ctx.fillRect(px-11,y+1,4,14);
+    ctx.fillRect(px+7,y+1,4,14);
+    ctx.fillStyle = shirt;
+    ctx.fillRect(px-10,y+2,3,10);
+    ctx.fillRect(px+7,y+2,3,10);
+    ctx.fillStyle = skin;
+    ctx.fillRect(px-10,y+12,3,4);
+    ctx.fillRect(px+7,y+12,3,4);
 
-    if (longHair) {
-      ctx.fillStyle = shadeHex(hairColor, -8);
-      ctx.beginPath();
-      ctx.ellipse(x, hy + 2, 12, 13, 0, 0, Math.PI * 2);
-      ctx.fill();
-      if (back) ctx.fillRect(x - 11, hy, 22, 18);
-    }
-
-    if (side) arm(x - 2 + swing * 5, y - 10);
-
-    const tw = side ? 14 : 20;
-    const torsoGrad = ctx.createLinearGradient(x - tw / 2, y - 12, x + tw / 2, y + 12);
-    torsoGrad.addColorStop(0, shadeHex(shirt, 12));
-    torsoGrad.addColorStop(0.55, shirt);
-    torsoGrad.addColorStop(1, shadeHex(shirt, -16));
-    ctx.fillStyle = torsoGrad;
-    roundRect(x - tw / 2, y - 12, tw, 24, 3);
-    ctx.fill();
-    ctx.strokeStyle = shadeHex(shirt, -26);
-    ctx.lineWidth = 0.7;
-    ctx.stroke();
-
-    // Subtle collar detail
-    if (!back && !side) {
-      ctx.fillStyle = shadeHex(skin, -6);
-      ctx.beginPath();
-      ctx.moveTo(x - 3, y - 12);
-      ctx.lineTo(x + 3, y - 12);
-      ctx.lineTo(x, y - 9);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    if (role === 'overseer' && !back) {
-      ctx.fillStyle = '#ffffff';
-      if (side) {
-        ctx.fillRect(x + dir * 4 - 1, y - 12, 3, 14);
-      } else {
-        ctx.fillRect(x - 3, y - 12, 6, 16);
-        ctx.fillStyle = '#3a4150';
-        ctx.fillRect(x - 10, y - 12, 4, 24);
-        ctx.fillRect(x + 6, y - 12, 4, 24);
-      }
-    }
-
-    if (hasTie && !back) {
-      ctx.fillStyle = tieColor;
-      if (side) {
-        ctx.fillRect(x + dir * 5 - 1, y - 11, 2, 15);
-      } else {
-        ctx.beginPath();
-        ctx.moveTo(x - 3, y - 11);
-        ctx.lineTo(x + 3, y - 11);
-        ctx.lineTo(x + 1.5, y + 6);
-        ctx.lineTo(x, y + 10);
-        ctx.lineTo(x - 1.5, y + 6);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-
-    let hand;
-    if (celebrating) {
-      arm(x - 13, y - 25);
-      arm(x + 9, y - 25);
-      hand = { x, y: y - 22 };
-    } else if (side) {
-      hand = arm(x - 2 - swing * 5, y - 10);
-    } else {
-      const left = arm(x - 14, y - 10 + swing * 2);
-      const right = arm(x + 10, y - 10 - swing * 2);
-      hand = back ? left : right;
-    }
-
-    // Shaded 3D-like head
-    const headGrad = ctx.createRadialGradient(x - 2.5, hy - 3, 1.5, x, hy, 9.5);
-    headGrad.addColorStop(0, shadeHex(skin, 14));
-    headGrad.addColorStop(0.75, skin);
-    headGrad.addColorStop(1, shadeHex(skin, -18));
-    ctx.fillStyle = headGrad;
-    ctx.beginPath();
-    ctx.arc(x, hy, 9, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = shadeHex(skin, -28);
-    ctx.lineWidth = 0.7;
-    ctx.stroke();
-
-    // Shaded hair cap
-    const hairGrad = ctx.createLinearGradient(x, hy - 10, x, hy + 4);
-    hairGrad.addColorStop(0, shadeHex(hairColor, 16));
-    hairGrad.addColorStop(1, shadeHex(hairColor, -14));
-    ctx.fillStyle = hairGrad;
-    ctx.beginPath();
-    if (back) {
-      ctx.arc(x, hy, 9.5, 0, Math.PI * 2);
-    } else if (side) {
-      ctx.arc(x, hy, 9.5, Math.PI, 0);
-      ctx.fill();
-      ctx.beginPath();
-      if (dir > 0) ctx.arc(x, hy, 9.5, Math.PI * 0.5, Math.PI * 1.5);
-      else ctx.arc(x, hy, 9.5, -Math.PI * 0.5, Math.PI * 0.5);
-    } else {
-      ctx.arc(x, hy, 9.5, Math.PI, 0);
-    }
-    ctx.fill();
-    if (longHair && !back) {
-      if (side) {
-        ctx.fillRect(x - dir * 8 - 1.5, hy - 2, 3, 14);
-      } else {
-        ctx.fillRect(x - 10, hy - 2, 3, 14);
-        ctx.fillRect(x + 7, hy - 2, 3, 14);
-      }
-    }
-
-    if (!back) {
-      const blink = ((t + seed * 1300) % 4200) < 130;
-      const drawEye = ex => {
-        if (blink) {
-          ctx.strokeStyle = '#2a1d14';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.moveTo(ex - 1.7, hy + 1);
-          ctx.lineTo(ex + 1.7, hy + 1);
-          ctx.stroke();
-          return;
-        }
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.ellipse(ex, hy + 0.8, 2.0, 2.3, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#241710';
-        ctx.beginPath();
-        ctx.arc(ex + (side ? dir * 0.35 : 0), hy + 0.9, 1.35, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(ex - 0.45 + (side ? dir * 0.35 : 0), hy + 0.25, 0.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = shadeHex(hairColor, -10);
-        ctx.lineWidth = 0.9;
-        ctx.beginPath();
-        ctx.moveTo(ex - 2.0, hy - 2.1);
-        ctx.lineTo(ex + 2.0, hy - 2.1);
-        ctx.stroke();
-      };
-      if (side) {
-        drawEye(x + dir * 4);
-      } else {
-        drawEye(x - 3.5);
-        drawEye(x + 3.5);
-        // Subtle warm smile
-        ctx.strokeStyle = shadeHex(skin, -36);
-        ctx.lineWidth = 0.9;
-        ctx.beginPath();
-        ctx.arc(x, hy + 4.2, 2.1, 0.15 * Math.PI, 0.85 * Math.PI);
-        ctx.stroke();
-      }
-    }
-
-    if (role === 'helpdesk') {
-      ctx.strokeStyle = '#222222';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(x, hy, 11, Math.PI, 0);
-      ctx.stroke();
-      ctx.fillStyle = '#222222';
-      if (side) {
-        ctx.fillRect(x - dir - 2, hy - 1, 4, 7);
-        ctx.beginPath();
-        ctx.moveTo(x - dir, hy + 6);
-        ctx.quadraticCurveTo(x + dir * 3, hy + 11, x + dir * 7, hy + 8);
-        ctx.stroke();
-        ctx.fillRect(x + dir * 7 - 1.5, hy + 7, 3, 3);
-      } else {
-        ctx.fillRect(x - 12, hy - 1, 4, 7);
-        ctx.fillRect(x + 8, hy - 1, 4, 7);
-        if (!back) {
-          ctx.beginPath();
-          ctx.moveTo(x - 10, hy + 6);
-          ctx.quadraticCurveTo(x - 8, hy + 13, x - 2, hy + 10);
-          ctx.stroke();
-          ctx.fillRect(x - 4, hy + 9, 4, 3);
-        }
-      }
-    }
-
+    // Torso, with stepped shoulders and highlights.
+    ctx.fillStyle = shadeHex(shirt,-35);
+    ctx.fillRect(px-8,y-1,16,17);
+    ctx.fillStyle = shirt;
+    ctx.fillRect(px-7,y,14,14);
+    ctx.fillStyle = shadeHex(shirt,18);
+    ctx.fillRect(px-6,y+1,4,10);
+    ctx.fillRect(px-4,y-1,8,2);
     if (role === 'overseer') {
-      const bx = hand.x - 6;
-      const by = hand.y - 1;
-      const bagGrad = ctx.createLinearGradient(bx, by, bx, by + 10);
-      bagGrad.addColorStop(0, '#8d5b32');
-      bagGrad.addColorStop(1, '#5d3a1e');
-      ctx.fillStyle = bagGrad;
-      ctx.fillRect(bx, by, 13, 10);
-      ctx.strokeStyle = '#4a2c12';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(bx, by, 13, 10);
-      ctx.beginPath();
-      ctx.moveTo(bx + 4, by);
-      ctx.lineTo(bx + 4, by - 3);
-      ctx.lineTo(bx + 9, by - 3);
-      ctx.lineTo(bx + 9, by);
-      ctx.stroke();
+      ctx.fillStyle = '#f4f1e8';
+      ctx.fillRect(px-3,y,6,12);
     }
+    if (tie && !back) {
+      ctx.fillStyle = role === 'overseer' ? '#8b1e2d' : '#7a1f1f';
+      ctx.fillRect(px-1,y+1,3,8);
+      ctx.fillRect(px-2,y+8,4,3);
+    }
+    if (skirt) {
+      ctx.fillStyle = '#442b4b';
+      ctx.fillRect(px-9,y+11,18,7);
+      ctx.fillStyle = '#795184';
+      ctx.fillRect(px-7,y+11,14,3);
+    }
+
+    // Head and hair silhouette.
+    ctx.fillStyle = shadeHex(skin,-35);
+    ctx.fillRect(px-7,y-15,14,13);
+    ctx.fillRect(px-5,y-18,10,3);
+    ctx.fillStyle = skin;
+    ctx.fillRect(px-6,y-15,12,11);
+    ctx.fillRect(px-4,y-17,8,3);
+    ctx.fillStyle = shadeHex(skin,12);
+    ctx.fillRect(px-4,y-15,5,5);
+
+    ctx.fillStyle = shadeHex(hair,-35);
+    ctx.fillRect(px-8,y-19,16,6);
+    ctx.fillRect(px-7,y-22,14,5);
+    ctx.fillRect(px-5,y-24,10,3);
+    ctx.fillStyle = hair;
+    ctx.fillRect(px-7,y-20,14,5);
+    ctx.fillRect(px-6,y-23,12,4);
+    ctx.fillRect(px-4,y-24,8,2);
+    // Individual fringe locks and side/back hair.
+    ctx.fillStyle = shadeHex(hair,15);
+    ctx.fillRect(px-5,y-22,4,2);
+    ctx.fillRect(px+1,y-23,3,2);
+    if (longHair || back) {
+      ctx.fillStyle = hair;
+      ctx.fillRect(px-8,y-16,3,12);
+      ctx.fillRect(px+5,y-16,3,12);
+    }
+    if (back) {
+      ctx.fillStyle = shadeHex(hair,-15);
+      ctx.fillRect(px-6,y-16,12,8);
+    } else if (side) {
+      ctx.fillStyle = '#fff7e8';
+      ctx.fillRect(px+dir*3,y-14,2,3);
+      ctx.fillStyle = '#241710';
+      ctx.fillRect(px+dir*4,y-13,1,2);
+    } else {
+      // Eyes, brows and a tiny mouth make the face readable at game scale.
+      ctx.fillStyle = '#38251b';
+      ctx.fillRect(px-5,y-15,4,1);
+      ctx.fillRect(px+1,y-15,4,1);
+      ctx.fillStyle = '#fff7e8';
+      ctx.fillRect(px-4,y-13,2,3);
+      ctx.fillRect(px+2,y-13,2,3);
+      ctx.fillStyle = '#241710';
+      ctx.fillRect(px-3,y-12,1,2);
+      ctx.fillRect(px+3,y-12,1,2);
+      ctx.fillStyle = '#8b5144';
+      ctx.fillRect(px-1,y-5,2,1);
+    }
+    if (role === 'helpdesk') {
+      ctx.fillStyle = '#24201d';
+      ctx.fillRect(px-10,y-18,20,2);
+      ctx.fillRect(px-10,y-16,2,7);
+      ctx.fillRect(px+8,y-16,2,7);
+    }
+    if (role === 'overseer') {
+      // A small leather briefcase, visible beside the character.
+      ctx.fillStyle = '#3e2818';
+      ctx.fillRect(px+7,y+8,8,7);
+      ctx.fillStyle = '#9a6838';
+      ctx.fillRect(px+8,y+9,6,4);
+      ctx.fillStyle = '#d8b46b';
+      ctx.fillRect(px+10,y+8,2,1);
+    }
+    ctx.restore();
   }
 
   function drawBalloon(text, x, headTop, isError = false) {
