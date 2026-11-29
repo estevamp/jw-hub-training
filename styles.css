@@ -49,6 +49,28 @@ main.actions-hidden {
   background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
   padding: 6px; display: grid; gap: 6px;
 }
+.entry-actions[hidden], .exit-gate[hidden] { display: none; }
+.entry-actions {
+  position: absolute; inset: 6px; z-index: 5; pointer-events: none;
+}
+.entry-actions .btn, .exit-gate { pointer-events: auto; }
+.entry-actions .btn {
+  position: absolute; min-width: 156px; min-height: 46px;
+  border: 2px solid #f4d27b; background: linear-gradient(#e8b953, #b77a27);
+  color: #261b0d; font-weight: 800; box-shadow: 0 4px 0 rgba(63, 39, 12, .45), 0 8px 20px rgba(0, 0, 0, .28);
+}
+.entry-actions .entry-create { left: 12%; bottom: 19%; }
+.entry-actions .entry-gate { right: 12%; bottom: 19%; }
+.entry-actions .btn:disabled { opacity: .65; }
+.exit-gate {
+  position: absolute; right: 16px; top: 16px; z-index: 5;
+  border-color: #f4d27b; background: rgba(45, 35, 23, .92); color: #ffe8a5;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
+}
+body.entry-mode #actions-btn, body.entry-mode #dpad-btn,
+body.entry-mode .screen-joystick, body.entry-mode .mobile-role-switcher,
+body.entry-mode #quick-interact-btn { display: none !important; }
+body.entry-mode #actions-panel { display: none !important; }
 canvas {
   width: 100%; height: auto; display: block; border-radius: 8px;
   aspect-ratio: 800 / 596; touch-action: none;
@@ -170,6 +192,11 @@ body.portrait-mode canvas {
     right: calc(14px + env(safe-area-inset-right, 0px));
     bottom: calc(70px + env(safe-area-inset-bottom, 0px)); width: 58px; height: 58px; font-size: 1.1rem;
   }
+  .entry-actions { inset: 4px; }
+  .entry-actions .btn { min-width: 126px; min-height: 42px; padding: 5px 8px; font-size: .88rem; }
+  .entry-actions .entry-create { left: 5%; bottom: 15%; }
+  .entry-actions .entry-gate { right: 5%; bottom: 15%; }
+  .exit-gate { right: 10px; top: 10px; min-height: 34px; padding: 4px 8px; font-size: .78rem; }
   .screen-joystick {
     right: calc(3% + env(safe-area-inset-right, 0px));
     bottom: calc(4% + env(safe-area-inset-bottom, 0px));
@@ -235,10 +262,14 @@ body.portrait-mode canvas {
 @keyframes action-ready {
   50% { transform: scale(1.04); }
 }
+@keyframes role-needed {
+  50% { box-shadow: 0 0 0 5px rgba(216,170,75,.16); }
+}
 @media (prefers-reduced-motion: reduce) {
   .dialog, .overlay.is-closing { animation: none; }
   .overlay.is-closing .dialog { animation: none; }
   .mobile-action-btn.is-ready { animation: none; }
+  .role-btn.needed:not([aria-pressed="true"]) { animation: none; }
   .dialog .radio, .dialog-foot .btn { transition: none; }
 }
 .field { display: grid; gap: 4px; }
@@ -262,6 +293,7 @@ textarea { min-height: 90px; }
   border: 1px solid var(--border); background: transparent; color: var(--text);
 }
 .role-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #ffffff; cursor: default; }
+.role-btn.needed:not([aria-pressed="true"]) { border: 2px solid #d8aa4b; box-shadow: 0 0 0 2px rgba(216,170,75,.2); animation: role-needed 1.4s ease-in-out infinite; }
 .role-btn:disabled { opacity: .5; cursor: not-allowed; }
 .role-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #f0c040; flex: none; }
 .role-btn small { display: block; opacity: .8; }
@@ -272,6 +304,11 @@ textarea { min-height: 90px; }
 .checklist .bad { color: var(--bad); }
 .stars { font-size: 2.4rem; letter-spacing: 6px; color: var(--hot); margin: 0; text-align: center; }
 .error { color: var(--bad); font-weight: 600; min-height: 1.3em; }
+.passkey-card {
+  display: grid; justify-items: center; gap: 9px; padding: 14px; border: 1px solid var(--border);
+  border-radius: 10px; background: #fff; color: #17212b; font-size: .88rem; font-weight: 700;
+}
+.passkey-qr { width: 142px; height: 142px; image-rendering: pixelated; }
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 160%); z-index: 20;
   background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 8px;

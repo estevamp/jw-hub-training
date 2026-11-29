@@ -15,6 +15,33 @@
     'Hint': 'Dica', 'Play as': 'Jogar como', '(keys 1 to 4)': '(teclas 1 a 4)', 'Progress': 'Progresso',
     'Close': 'Fechar', 'Back': 'Voltar', 'Next': 'Avançar',
     'Create your account': 'Crie sua conta', 'Log in': 'Entrar',
+    'Enter': 'Entrar', 'Enter Home Page': 'Entrar na página inicial', 'Create Account': 'Criar conta',
+    'Account created': 'Conta criada', 'Leave through the gate': 'Sair pelo portão',
+    'Leave through the gate?': 'Sair pelo portão?', 'Leave Home Page': 'Sair da página inicial',
+    'Stay on Home Page': 'Continuar na página inicial',
+    'Entrance Gate': 'Portão de entrada', 'Welcome to the entrance plaza': 'Bem-vindo à praça de entrada',
+    'Create an account, then enter through the gate.': 'Crie uma conta e depois entre pelo portão.',
+    'Enter through the gate to visit the Home Page.': 'Entre pelo portão para visitar a página inicial.',
+    'Caleb has a passkey. Scan this training QR with the simulated phone to sign in.': 'Caleb tem uma passkey. Escaneie este QR de treinamento com o celular simulado para entrar.',
+    'jw.org · Training sign-in': 'jw.org · Acesso de treinamento',
+    'Simulate approval on phone': 'Simular aprovação no celular', 'Use password instead': 'Usar senha', 'Use passkey': 'Usar passkey',
+    'Approve the sign-in on the simulated phone first.': 'Primeiro, aprove o acesso no celular simulado.',
+    'Enter Caleb\'s username and password.': 'Digite o nome de usuário e a senha de Caleb.',
+    'Enter the 6-digit MFA confirmation code sent to Caleb.': 'Digite o código MFA de 6 dígitos enviado para Caleb.',
+    'Simulated MFA message (training)': 'Mensagem MFA simulada (treinamento)',
+    'Your confirmation code is:': 'Seu código de confirmação é:',
+    'Multi-factor authentication adds a second check after the password.': 'A autenticação multifator adiciona uma segunda verificação depois da senha.',
+    'That code doesn\'t match. Check the message above and try again.': 'Esse código não corresponde. Confira a mensagem acima e tente novamente.',
+    'Would Caleb like to set up a passkey for faster sign-in at the gate?': 'Caleb gostaria de configurar uma passkey para entrar mais rapidamente pelo portão?',
+    'Set up a passkey': 'Configurar uma passkey', 'Not now; use password and MFA': 'Agora não; usar senha e MFA',
+    'This is a local training simulation. No real passkey is created.': 'Esta é uma simulação de treinamento local. Nenhuma passkey real será criada.',
+    'Now that Caleb has an account, enter through the gate using a passkey or password and confirmation code.': 'Agora que Caleb tem uma conta, entre pelo portão usando passkey ou senha e código de confirmação.',
+    'Create Caleb\'s account before entering through the gate.': 'Crie a conta de Caleb antes de entrar pelo portão.',
+    'The account is locked. Reset training progress before trying again.': 'A conta está bloqueada. Redefina o treinamento antes de tentar novamente.',
+    'Do you want to leave the Home Page and return to the entrance plaza? Your training progress and signed-in session will be kept.': 'Deseja sair da página inicial e voltar à praça de entrada? Seu progresso e sua sessão conectada serão mantidos.',
+    'The Help Desk is ready. Select Help Desk using the character buttons, then walk to the computer.': 'O Suporte está pronto. Selecione Suporte pelos botões de personagem e depois vá até o computador.',
+    'Select Help Desk below, then head to: Computer': 'Selecione Suporte abaixo e depois vá até: Computador',
+    'Select Help Desk using the character buttons below, then walk to the Computer.': 'Selecione Suporte pelos botões de personagem abaixo e depois vá até o computador.',
     'Request More Access on JW Hub': 'Solicitar mais acesso no JW Hub',
     'Submit an application': 'Enviar uma petição', 'Access Requests': 'Solicitações de acesso',
     'Applications Pending Review': 'Petições aguardando análise', 'Training summary': 'Resumo do treinamento',
@@ -291,6 +318,8 @@
     if (match) return `${translate(match[1])} Próxima: ${translate(match[2])}.`;
     match = value.match(/^Switch to (.*) first, then head to: (.*)$/);
     if (match) return `Troque para ${translate(match[1])} e vá até: ${translate(match[2])}`;
+    match = value.match(/^Select (.*) using the character buttons below, then continue to (.*)\.$/);
+    if (match) return `Selecione ${translate(match[1])} pelos botões de personagem abaixo e depois vá até ${translate(match[2])}.`;
     match = value.match(/^Wrong place! Go to (.*)\.$/);
     if (match) return `Lugar errado! Vá até ${translate(match[1])}.`;
     match = value.match(/^You are now playing as (.*)\.$/);

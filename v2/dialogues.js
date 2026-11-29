@@ -1,0 +1,6 @@
+export class DialogueUI {
+  constructor(){this.backdrop=document.querySelector('#dialog-backdrop');this.title=document.querySelector('#dialog-title');this.eyebrow=document.querySelector('#dialog-eyebrow');this.content=document.querySelector('#dialog-content');this.actions=document.querySelector('#dialog-actions');this.closeButton=document.querySelector('#dialog-close');this.closeButton.addEventListener('click',()=>this.close());this.backdrop.addEventListener('click',e=>{if(e.target===this.backdrop)this.close()});window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!this.backdrop.hidden)this.close()});this.afterClose=()=>{};}
+  show({title,eyebrow='JORNADA',html,buttons=[]}){this.title.textContent=title;this.eyebrow.textContent=eyebrow;this.content.innerHTML=html;this.actions.replaceChildren();for(const b of buttons){const el=document.createElement('button');el.textContent=b.label;if(b.primary)el.classList.add('primary');el.addEventListener('click',()=>b.action?.());this.actions.append(el)}this.backdrop.hidden=false;const focus=this.content.querySelector('input,button,select')||this.actions.querySelector('button')||this.closeButton;setTimeout(()=>focus?.focus(),0);}
+  close(){if(this.backdrop.hidden)return;this.backdrop.hidden=true;this.afterClose();}
+  hide(){this.backdrop.hidden=true;}
+}

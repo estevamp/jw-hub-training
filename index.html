@@ -31,6 +31,11 @@
 <main id="main-layout" class="actions-hidden">
   <section class="stage">
     <canvas id="stage" width="800" height="596" aria-label="Village map. Walk along the road, tap a building to walk there, or drag the on-screen joystick to move."></canvas>
+    <div class="entry-actions" id="entry-actions" hidden>
+      <button class="btn entry-create" id="entry-create-btn" type="button">Create Account</button>
+      <button class="btn entry-gate" id="entry-gate-btn" type="button">Enter</button>
+    </div>
+    <button class="btn exit-gate" id="exit-gate-btn" type="button" hidden>Leave through the gate</button>
     <button class="mobile-action-btn" id="quick-interact-btn" type="button" aria-label="Interact" title="Interact (E)" hidden>E</button>
     <div class="screen-joystick" id="screen-joystick" role="application" aria-label="Movement joystick">
       <div class="screen-joystick-knob" id="screen-joystick-knob"></div>

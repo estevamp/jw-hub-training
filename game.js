@@ -233,6 +233,10 @@
       }
     },
     success: () => [523, 659, 784].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.07, delay: i * 0.09 })),
+    gate: () => {
+      [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.32, { type: 'triangle', vol: 0.08, delay: i * 0.17 }));
+      tone(196, 0.8, { type: 'sine', vol: 0.1, delay: 0.18, slideTo: 392 });
+    },
     error: () => tone(150, 0.2, { type: 'sawtooth', vol: 0.04, slideTo: 110 }),
     coin: () => { tone(988, 0.07, { type: 'square', vol: 0.035 }); tone(1319, 0.12, { type: 'square', vol: 0.035, delay: 0.07 }); },
     medal: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.07, delay: i * 0.12 })),
@@ -253,6 +257,9 @@
   // ============================================================
   const defaultState = () => ({
     introSeen: false,
+    insideHome: false,
+    sessionAuthenticated: false,
+    helpDeskCalled: false,
     pos: { ...START },
     activeRole: 'publisher',
     npcs: [],
@@ -338,6 +345,80 @@
     }
     save();
   };
+
+  function passkeyQrPreview() {
+    const svg = h('svg', { class: 'passkey-qr', viewBox: '0 0 21 21', role: 'img', 'aria-label': 'Training passkey QR code' });
+    const cells = [];
+    const finder = (x, y) => {
+      for (let dy = 0; dy < 7; dy++) for (let dx = 0; dx < 7; dx++) {
+        const edge = dx === 0 || dx === 6 || dy === 0 || dy === 6;
+        const center = dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4;
+        if (edge || center) cells.push([x + dx, y + dy]);
+      }
+    };
+    finder(0, 0); finder(14, 0); finder(0, 14);
+    for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) {
+      const inFinder = (x < 7 && y < 7) || (x >= 14 && y < 7) || (x < 7 && y >= 14);
+      if (!inFinder && ((x * 13 + y * 7 + x * y) % 5 < 2)) cells.push([x, y]);
+    }
+    for (const [x, y] of cells) svg.append(h('rect', { x, y, width: 1, height: 1, fill: '#17212b' }));
+    return svg;
+  }
+
+  function makeLoginWindow() {
+    const hasPasskey = !!state.account?.hasPasskey;
+    state.draft.passkeyApproved = false;
+    const screens = [];
+    if (hasPasskey) screens.push({
+      render: b => b.append(
+        h('p', {}, 'Caleb has a passkey. Scan this training QR with the simulated phone to sign in.'),
+        h('div', { class: 'passkey-card' }, passkeyQrPreview(), h('span', {}, 'jw.org · Training sign-in')),
+        h('button', { class: 'btn', type: 'button', onclick: () => {
+          state.draft.passkeyApproved = true;
+          modal.step.screens = [modal.step.screens[0]];
+          modal.index = 0;
+          showScreen();
+          toast('Phone approved the passkey sign-in.');
+        } }, 'Simulate approval on phone'),
+        h('button', { class: 'btn secondary', type: 'button', onclick: () => { modal.index = 1; showScreen(); } }, 'Use password instead')
+      ),
+      validate: () => state.draft.passkeyApproved ? null : 'Approve the sign-in on the simulated phone first.'
+    });
+    screens.push({
+      render: b => b.append(
+        h('p', {}, 'Enter Caleb\'s username and password.'),
+        fieldInput('loginUser', 'Username'),
+        fieldInput('loginPass', 'Password', { type: 'password' }),
+        hasPasskey ? h('button', { class: 'btn secondary', type: 'button', onclick: () => { modal.index = 0; showScreen(); } }, 'Use passkey') : null,
+        whyBox('Signing in verifies the account credentials. Too many failed attempts lock the account to protect it.')
+      ),
+      validate: () => {
+        if (state.locked) return 'The account is locked. Reset training progress before trying again.';
+        const u = (state.draft.loginUser || '').trim();
+        const p = state.draft.loginPass || '';
+        if (u === state.account.username && p === state.account.password) { state.attempts = 0; return null; }
+        state.attempts++;
+        if (state.attempts >= 3) state.locked = true;
+        save();
+        return state.locked ? 'Too many failed attempts. The account is now locked.' : `Username or password didn't match (attempt ${state.attempts} of 3).`;
+      }
+    });
+    screens.push({
+      render: b => b.append(
+        h('p', {}, 'Enter the 6-digit MFA confirmation code sent to Caleb.'),
+        h('div', { class: 'card message' },
+          h('span', { class: 'muted' }, 'Simulated MFA message (training)'),
+          h('strong', {}, 'From: jw.org'),
+          h('span', {}, 'Your confirmation code is:'),
+          h('span', { class: 'code-line' }, DEMO_CODE)),
+        fieldInput('loginMfaCode', 'Confirmation code', { placeholder: '6 digits' }),
+        whyBox('Multi-factor authentication adds a second check after the password.')
+      ),
+      validate: () => (state.draft.loginMfaCode || '').trim() === DEMO_CODE
+        ? null : 'That code doesn\'t match. Check the message above and try again.'
+    });
+    return { ...STEPS.login, screens, finishLabel: 'Enter through the gate' };
+  }
 
   // ============================================================
   // 6. FORM HELPERS
@@ -542,6 +623,19 @@
           },
           validate: () => (state.draft.code || '').trim() === DEMO_CODE
             ? null : 'That code doesn\'t match. Check the message above and try again.'
+        },
+        {
+          render: b => {
+            state.draft.passkeySetup ||= 'no';
+            b.append(
+              h('p', {}, 'Would Caleb like to set up a passkey for faster sign-in at the gate?'),
+              radioGroup('passkeySetup', [
+                { value: 'yes', label: 'Set up a passkey' },
+                { value: 'no', label: 'Not now; use password and MFA' }
+              ]),
+              h('p', { class: 'muted' }, 'This is a local training simulation. No real passkey is created.')
+            );
+          }
         }
       ],
       complete: () => {
@@ -551,17 +645,18 @@
           username: (d.username || '').trim(),
           password: d.password || '',
           firstName: (d.firstName || '').trim(),
-          lastName: (d.lastName || '').trim()
+          lastName: (d.lastName || '').trim(),
+          hasPasskey: d.passkeySetup === 'yes'
         };
       }
     },
 
     login: {
       chapter: 1, title: 'Log in', hotspot: 'login', role: 'publisher',
-      goal: 'Now that Caleb has an account, walk to Log In and sign in with his new username and password.',
-      hint: 'Enter the username and password you just created. Watch out: 3 failed attempts lock the account for up to 30 minutes.',
-      why: 'Signing in verifies the account credentials. Too many failed attempts lock the account to protect it.',
-      finishLabel: 'Log in',
+      goal: 'Now that Caleb has an account, enter through the gate using a passkey or password and confirmation code.',
+      hint: 'Enter through the gate with Caleb\'s passkey, or use the password and MFA confirmation code.',
+      why: 'A passkey can confirm a sign-in on another device. Password sign-in uses MFA as a second check.',
+      finishLabel: 'Enter through the gate',
       screens: [
         {
           render: b => b.append(
@@ -597,7 +692,8 @@
             return `Username or password didn't match (attempt ${state.attempts} of 3).`;
           }
         }
-      ]
+      ],
+      complete: () => { state.sessionAuthenticated = true; }
     },
 
     requestAccess: {
@@ -1062,7 +1158,13 @@
       speechBubble.text = 'Training complete! Tap the Notice Board to see the full summary.';
       return;
     }
-    speechBubble.text = step.goal;
+    if (step.viaPhone && state.helpDeskCalled && state.activeRole !== 'helpdesk') {
+      speechBubble.text = 'Select Help Desk using the character buttons below, then walk to the Computer.';
+    } else if (!step.viaPhone && step.role !== state.activeRole) {
+      speechBubble.text = `Select ${ROLE_LABEL[step.role]} using the character buttons below, then continue to ${STATIONS[step.hotspot].label}.`;
+    } else {
+      speechBubble.text = step.goal;
+    }
   }
 
   function showHelpInGameBubble() {
@@ -1151,6 +1253,7 @@
     if (step.detour) {
       state.detour = null;
       state.detoursDone[id] = true;
+      state.helpDeskCalled = false;
     } else {
       state.done[id] = true;
     }
@@ -1171,7 +1274,10 @@
     save();
     refresh();
 
-    const after = () => continueFlow();
+    const after = () => {
+      if (id === 'login') openHomeThroughGate(continueFlow);
+      else continueFlow();
+    };
     showChain(windows, step.clock ? () => startClock(after) : after);
   }
 
@@ -1292,10 +1398,69 @@
 
   function continueFlow() {
     refresh();
-    const next = currentStepId();
-    if (!next) return;
-    const s = STEPS[next];
-    if (s.role !== state.activeRole && !s.viaPhone) openModal(handoverWindow(next));
+  }
+
+  function syncSceneControls() {
+    const inHome = !!state.insideHome;
+    document.body.classList.toggle('entry-mode', !inHome);
+    $('#entry-actions').hidden = inHome;
+    $('#exit-gate-btn').hidden = !inHome;
+    $('#entry-create-btn').disabled = !!state.done.create;
+    $('#entry-create-btn').textContent = translate(state.done.create ? 'Account created' : 'Create Account');
+    $('#entry-gate-btn').textContent = translate(state.sessionAuthenticated ? 'Enter Home Page' : 'Enter');
+    $('#quick-interact-btn').hidden = !inHome;
+    $('#screen-joystick').hidden = !inHome || !joystickOpen;
+    if (!inHome) resetJoystick();
+  }
+
+  let gateOpeningUntil = 0;
+  function openHomeThroughGate(done = null) {
+    if (state.insideHome) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    gateOpeningUntil = performance.now() + (reducedMotion ? 120 : 1800);
+    SFX.gate();
+    $('#entry-actions').hidden = true;
+    setTimeout(() => {
+      state.insideHome = true;
+      gateOpeningUntil = 0;
+      save();
+      syncSceneControls();
+      updateCamera(true);
+      if (done) done();
+    }, reducedMotion ? 120 : 1800);
+  }
+
+  function enterThroughGate() {
+    if (state.insideHome || busy()) return;
+    if (state.sessionAuthenticated) {
+      openHomeThroughGate();
+      return;
+    }
+    if (!state.account || !state.done.create) {
+      toast('Create Caleb\'s account before entering through the gate.');
+      return;
+    }
+    openModal(makeLoginWindow(), 'login');
+  }
+
+  function leaveThroughGateWindow() {
+    openModal({
+      title: 'Leave through the gate?',
+      finishLabel: 'Leave Home Page',
+      cancelable: true,
+      screens: [{
+        render: b => b.append(
+          h('p', {}, 'Do you want to leave the Home Page and return to the entrance plaza? Your training progress and signed-in session will be kept.'),
+          h('button', { class: 'btn secondary', type: 'button', onclick: closeModal }, 'Stay on Home Page')
+        )
+      }],
+      then: () => {
+        state.insideHome = false;
+        save();
+        syncSceneControls();
+        updateCamera(true);
+      }
+    });
   }
 
   function callIntro(step, id) {
@@ -1306,12 +1471,13 @@
       screens: [{
         render: b => b.append(
           h('p', {}, 'You pick up the telephone and call the Help Desk. An agent answers from Bethel Help Desk.'),
-          h('p', {}, 'The agent hands the case over to you — you\'re now playing as Help Desk. Walk to the computer to handle the request.')
+          h('p', {}, 'The agent is ready to hand the case over. Close this message, select Help Desk yourself, then walk to the computer.')
         )
       }],
       then: () => {
-        applyHandover(step.role, 'helpdeskPhone');
-        motion.facing = 'down';
+        state.helpDeskCalled = true;
+        save();
+        refresh();
       }
     };
   }
@@ -1579,6 +1745,7 @@
     let best = null;
     let bestDist = Infinity;
     for (const [id, s] of Object.entries(STATIONS)) {
+      if (id === 'login') continue;
       const d = distanceTo(s.rect);
       if (d < bestDist) { best = id; bestDist = d; }
     }
@@ -1657,6 +1824,7 @@
   function updateQuickInteractButton() {
     const btn = $('#quick-interact-btn');
     if (!btn) return;
+    if (!state.insideHome) { btn.hidden = true; return; }
     const nearbyPerson = nearestWanderer();
     const nearbyStation = nearestStationId();
     const ready = !isModalOpen() && !busy() && (!!nearbyPerson || !!nearbyStation);
@@ -1743,7 +1911,7 @@
 
   const ROLE_HOME = { publisher: 'signup', secretary: 'accessreq', overseer: 'coreview', helpdesk: 'helpdeskPhone' };
   function switchCharacter(role) {
-    if (role === state.activeRole || isModalOpen() || busy()) return;
+    if (!state.insideHome || role === state.activeRole || isModalOpen() || busy()) return;
     wrongAlert = null;
     const id = currentStepId();
     const step = id ? STEPS[id] : null;
@@ -1751,12 +1919,13 @@
       ? ROLE_HOME.helpdesk
       : step && step.role === role && !step.viaPhone ? step.hotspot : ROLE_HOME[role];
     applyHandover(role, station);
+    if (role === 'helpdesk') state.helpDeskCalled = false;
     refresh();
     toast(`You are now playing as ${ROLE_LABEL[role]}.`);
   }
 
   function pressInteract() {
-    if (isModalOpen() || busy()) return;
+    if (!state.insideHome || isModalOpen() || busy()) return;
     const w = nearestWanderer();
     if (w) { talkTo(w); return; }
     interact(nearestStationId());
@@ -1771,7 +1940,7 @@
     ensureAudio();
     const k = e.key.toLowerCase();
     if (KEYMAP[k]) {
-      if (!isModalOpen()) { held[KEYMAP[k]] = true; e.preventDefault(); }
+      if (state.insideHome && !isModalOpen()) { held[KEYMAP[k]] = true; e.preventDefault(); }
       return;
     }
     if (k === 'escape' && isModalOpen()) { dismissModal(); return; }
@@ -1799,6 +1968,7 @@
   let joystickOpen = true;
 
   function setActionsOpen(open, scroll = false) {
+    if (!state.insideHome && open) return;
     actionsOpen = open;
     $('#actions-btn').setAttribute('aria-expanded', String(open));
     $('#actions-panel').hidden = !open;
@@ -2057,6 +2227,7 @@
     }
 
     const id = Object.keys(STATIONS).find(k => {
+      if (k === 'login') return false;
       const s = STATIONS[k].rect;
       return x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h;
     });
@@ -2075,7 +2246,7 @@
   }
 
   canvas.addEventListener('pointerdown', e => {
-    if (isModalOpen() || busy()) return;
+    if (!state.insideHome || isModalOpen() || busy()) return;
     const r = canvas.getBoundingClientRect();
     const sx = (e.clientX - r.left) * (VW / r.width);
     const sy = (e.clientY - r.top) * (CANVAS_H / r.height);
@@ -2196,12 +2367,20 @@
     resetJoystick();
     floaters.length = 0;
     closeModal();
+    setActionsOpen(false, false);
     updateCamera(true);
     speechBubble.visible = true;
     speechBubble.anchor = null;
-    openIntro();
+    syncSceneControls();
+    refresh();
   }
   $('#reset-btn').addEventListener('click', () => startTrainingOver(true));
+  $('#entry-create-btn').addEventListener('click', () => {
+    if (state.done.create) return;
+    openModal(STEPS.create, 'create');
+  });
+  $('#entry-gate-btn').addEventListener('click', enterThroughGate);
+  $('#exit-gate-btn').addEventListener('click', leaveThroughGateWindow);
 
   let dt = 1;
   let stepSoundTimer = 0;
@@ -2217,8 +2396,10 @@
       resetJoystick();
       return;
     }
-    updateWanderers(now);
-    movePlayer();
+    if (state.insideHome) {
+      updateWanderers(now);
+      movePlayer();
+    } else motion.walking = false;
     if (motion.walking) {
       stepSoundTimer += dt;
       if (stepSoundTimer >= 16) { stepSoundTimer = 0; SFX.step(); }
@@ -2670,6 +2851,7 @@
     ctx.fillText(translate('Kingdom Hall Garden'), fx, FOUNTAIN.y - 13);
 
     for (const [id, s] of Object.entries(STATIONS)) {
+      if (id === 'login') continue;
       const b = s.rect;
       if (s.kind === 'phone') drawTelephone(b);
       else if (s.kind === 'computer') drawComputer(b);
@@ -3661,11 +3843,86 @@
     }
   }
 
+  function drawEntryScene(now) {
+    const height = CANVAS_H;
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, '#a9d9ef');
+    sky.addColorStop(0.58, '#e4efcf');
+    sky.addColorStop(0.59, '#77ad56');
+    sky.addColorStop(1, '#527e3e');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, VW, height);
+
+    ctx.fillStyle = 'rgba(255,255,255,.4)';
+    ctx.beginPath(); ctx.ellipse(VW * .2, height * .19, 58, 20, -.12, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(VW * .25, height * .18, 42, 16, .08, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#6b9a4e';
+    ctx.beginPath(); ctx.ellipse(VW * .08, height * .59, VW * .42, height * .18, 0, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(VW * .94, height * .57, VW * .4, height * .2, 0, Math.PI, Math.PI * 2); ctx.fill();
+
+    const path = ctx.createLinearGradient(0, height * .55, 0, height);
+    path.addColorStop(0, '#dec99b'); path.addColorStop(1, '#bba477');
+    ctx.fillStyle = path;
+    ctx.beginPath();
+    ctx.moveTo(VW * .39, height * .48); ctx.lineTo(VW * .61, height * .48);
+    ctx.lineTo(VW * .86, height); ctx.lineTo(VW * .14, height); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,249,225,.48)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(VW * .42, height * .52); ctx.lineTo(VW * .25, height); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(VW * .58, height * .52); ctx.lineTo(VW * .75, height); ctx.stroke();
+
+    // The entrance plaza has only the account pavilion and the gate.
+    const kioskX = VW * .24, kioskY = height * .42;
+    ctx.fillStyle = 'rgba(30,45,26,.22)';
+    ctx.beginPath(); ctx.ellipse(kioskX, kioskY + 48, 62, 11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f3e7ca'; ctx.fillRect(kioskX - 42, kioskY - 8, 84, 50);
+    ctx.fillStyle = '#a94d36'; ctx.beginPath(); ctx.moveTo(kioskX - 50, kioskY - 8); ctx.lineTo(kioskX, kioskY - 39); ctx.lineTo(kioskX + 50, kioskY - 8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#7d3828'; ctx.fillRect(kioskX - 8, kioskY + 15, 16, 27);
+    ctx.fillStyle = '#fff5db'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(translate('Create Account'), kioskX, kioskY + 7, 75);
+
+    const gx = VW * .73, gy = height * .44;
+    const opening = gateOpeningUntil > now ? clamp(1 - (gateOpeningUntil - now) / 1800, 0, 1) : 0;
+    const gateWidth = VW * .22;
+    ctx.fillStyle = 'rgba(20,28,23,.28)';
+    ctx.beginPath(); ctx.ellipse(gx, gy + 61, gateWidth * .75, 13, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#715538'; ctx.fillRect(gx - gateWidth / 2, gy - 24, gateWidth, 86);
+    ctx.fillStyle = '#d6bc7e'; ctx.fillRect(gx - gateWidth / 2 + 7, gy - 15, gateWidth - 14, 69);
+    ctx.fillStyle = '#344b3b'; ctx.fillRect(gx - gateWidth / 2 + 15, gy - 7, gateWidth - 30, 61);
+    ctx.fillStyle = '#80603a';
+    const leafW = (gateWidth - 32) / 2;
+    ctx.save(); ctx.translate(gx - 16, gy + 53); ctx.rotate(-opening * .85); ctx.fillRect(-leafW, -60, leafW, 60); ctx.restore();
+    ctx.save(); ctx.translate(gx + 16, gy + 53); ctx.rotate(opening * .85); ctx.fillRect(0, -60, leafW, 60); ctx.restore();
+    ctx.fillStyle = '#f4d27b'; ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.fillText(translate('Entrance Gate'), gx, gy - 32, 120);
+    if (opening > 0) {
+      const glow = ctx.createRadialGradient(gx, gy + 10, 2, gx, gy + 10, gateWidth * (0.4 + opening));
+      glow.addColorStop(0, `rgba(255,244,194,${0.72 * (1 - opening * .35)})`);
+      glow.addColorStop(1, 'rgba(255,220,130,0)');
+      ctx.fillStyle = glow; ctx.fillRect(gx - gateWidth, gy - 55, gateWidth * 2, 145);
+    }
+
+    ctx.fillStyle = 'rgba(51,39,24,.78)';
+    roundRect(VW * .5 - 145, 14, 290, 54, 13); ctx.fill();
+    ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 19px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(translate('Welcome to the entrance plaza'), VW / 2, 38);
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.fillText(translate(state.done.create ? 'Enter through the gate to visit the Home Page.' : 'Create an account, then enter through the gate.'), VW / 2, 56);
+
+    drawCharacter(state.activeRole, VW / 2, height * .84, { facing: 'up', t: now, seed: 0 });
+    ctx.textAlign = 'left';
+  }
+
   function draw() {
     const now = performance.now();
     const hot = hotColor();
     const target = targetStation();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (!state.insideHome) {
+      ctx.clearRect(0, 0, VW, CANVAS_H);
+      drawEntryScene(now);
+      return;
+    }
 
     ctx.save();
     ctx.beginPath();
@@ -3743,12 +4000,18 @@
     const id = currentStepId();
     const step = id ? STEPS[id] : null;
     const target = targetStation();
+    const awaitingRoleSelection = !!step && (step.viaPhone
+      ? state.helpDeskCalled && state.activeRole !== 'helpdesk'
+      : step.role !== state.activeRole);
+    if (state.insideHome && awaitingRoleSelection) setActionsOpen(true, false);
     syncInstructionBubble();
     $('#chapter').textContent = translate(step
       ? `Chapter ${step.chapter}: ${CHAPTER_TITLES[step.chapter]}`
       : 'Training complete');
     $('#goal').textContent = translate(!step
       ? 'You finished every chapter! Open the Notice Board to review what you learned.'
+      : step.viaPhone && state.helpDeskCalled && state.activeRole !== 'helpdesk'
+        ? 'The Help Desk is ready. Select Help Desk using the character buttons, then walk to the computer.'
       : step.viaPhone && state.activeRole === 'helpdesk'
         ? 'Walk to the Computer to process the request.'
         : step.goal);
@@ -3756,16 +4019,18 @@
     $('#where').textContent = translate(!target ? ''
       : (wrongRole
         ? `Switch to ${ROLE_LABEL[step.role]} first, then head to: ${STATIONS[target].label}`
+        : step?.viaPhone && state.helpDeskCalled && state.activeRole !== 'helpdesk'
+          ? `Select ${ROLE_LABEL.helpdesk} below, then head to: ${STATIONS.helpdeskPhone.label}`
         : `Next stop: ${STATIONS[target].label}`));
 
     const roleButtons = MEDAL_ROLES.map((role, i) => {
       const active = role === state.activeRole;
-      const needed = !!step && !step.viaPhone && step.role === role;
+      const needed = !!step && step.role === role && (!step.viaPhone || state.helpDeskCalled);
       const parked = state.npcs.some(n => n.role === role);
       const label = ROLE_LABEL[role];
       const status = translate(active ? 'Playing now' : (needed ? 'Needed for the next step' : (parked ? 'Waiting on the map' : 'Not on the map yet')));
       const button = (compact) => h('button', {
-        class: 'role-btn', type: 'button', 'aria-pressed': String(active),
+        class: `role-btn${needed && !active ? ' needed' : ''}`, type: 'button', 'aria-pressed': String(active),
         'aria-label': `${i + 1}. ${label}: ${status}`,
         onclick: () => switchCharacter(role)
       },
@@ -3790,6 +4055,7 @@
       items.push(h('li', { class: 'current' }, STEPS[state.detour].title));
     }
     $('#progress').replaceChildren(...items);
+    syncSceneControls();
   }
 
   function lastStepOfChapter(ch) {
@@ -3828,10 +4094,10 @@
     translateStaticText();
     updateSoundButton();
     refresh();
+    syncSceneControls();
     if (remember) {
       try { localStorage.setItem(LANGUAGE_KEY, language); } catch (e) { /* storage unavailable */ }
     }
-    if (!state.introSeen) openIntro();
   }
   document.querySelectorAll('[data-language]').forEach(button => {
     button.addEventListener('click', () => chooseLanguage(button.dataset.language, true));
@@ -3839,5 +4105,6 @@
   let savedLanguage = null;
   try { savedLanguage = localStorage.getItem(LANGUAGE_KEY); } catch (e) { /* storage unavailable */ }
   if (savedLanguage === 'en' || savedLanguage === 'pt-BR') chooseLanguage(savedLanguage, false);
+  syncSceneControls();
   requestAnimationFrame(loop);
 })();
