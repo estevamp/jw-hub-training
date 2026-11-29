@@ -2700,6 +2700,27 @@
       ctx.stroke();
     }
 
+    // Staggered individual roof tiles, like a detailed 16-bit RPG building.
+    const tileW = 12;
+    for (let row = 0, ry = b.y + 5; ry < b.y + roofH - 2; row++, ry += 7) {
+      const offset = row % 2 ? -6 : 0;
+      for (let tx = b.x - 2 + offset; tx < b.x + b.w + 2; tx += tileW) {
+        const left = Math.max(b.x - 1, tx);
+        const right = Math.min(b.x + b.w + 1, tx + tileW - 1);
+        if (right <= left) continue;
+        ctx.fillStyle = row % 2 ? 'rgba(18, 16, 15, 0.12)' : 'rgba(255, 230, 190, 0.10)';
+        ctx.fillRect(left, ry, right - left, 4);
+        ctx.strokeStyle = 'rgba(35, 25, 20, 0.28)';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(left, ry + 4);
+        ctx.lineTo(right, ry + 4);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 245, 220, 0.12)';
+        ctx.fillRect(left + 1, ry + 1, Math.max(1, right - left - 3), 1);
+      }
+    }
+
     // Eave shadow under roof overhang
     ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
     ctx.fillRect(b.x + 3, b.y + roofH + 1, b.w - 6, 4);
