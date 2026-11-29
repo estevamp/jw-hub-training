@@ -53,6 +53,8 @@
     fill(1, 13, 9, 14, '.');
     // Two-tile-wide roads give two characters room to pass side by side.
     fill(4, 7, 26, 8, '=');
+    // Keep the entrance approach on the same paved road texture as the village.
+    fill(4, 3, 4, 7, '=');
     fill(13, 7, 14, 15, '=');
     // Keep this connector one tile wide and centered on the fountain.
     fill(21, 7, 21, 9, '=');
@@ -63,6 +65,7 @@
     fill(5, 1, 6, 2, 'B');
     fill(8, 1, 9, 2, 'B');
     fill(11, 1, 12, 2, 'B');
+    fill(14, 1, 15, 2, 'B');
     fill(17, 1, 18, 2, 'B');
     fill(20, 1, 21, 2, 'B');
     fill(25, 1, 26, 2, 'B');
@@ -99,10 +102,11 @@
   const FOUNTAIN = { x: 20 * T, y: 10 * T, w: 3 * T, h: 2 * T };
 
   const STATIONS = {
-    signup:       { label: 'Create Account', roof: '#b5543c', building: { c1: 2, r1: 1, c2: 3, r2: 2 } },
-    login:        { label: 'Log In', roof: '#c9772e', building: { c1: 5, r1: 1, c2: 6, r2: 2 } },
+    signup:       { label: 'Create Account', kind: 'desk', roof: '#b5543c', building: { c1: 2, r1: 1, c2: 3, r2: 2 } },
+    login:        { label: 'Entrance Gate', kind: 'gate', roof: '#c9772e', building: { c1: 5, r1: 1, c2: 6, r2: 2 } },
     access:       { label: 'Request More Access', roof: '#a8473f', building: { c1: 8, r1: 1, c2: 9, r2: 2 } },
-    applications: { label: 'My Applications', roof: '#8c5a2b', building: { c1: 11, r1: 1, c2: 12, r2: 2 } },
+    applications: { label: 'Create Application', roof: '#8c5a2b', building: { c1: 11, r1: 1, c2: 12, r2: 2 } },
+    donate:       { label: 'Donate', roof: '#54866a', kind: 'donate', building: { c1: 14, r1: 1, c2: 15, r2: 2 } },
     accessreq:    { label: 'Access Requests (Congregation)', roof: '#2f6fb0', building: { c1: 17, r1: 1, c2: 18, r2: 2 } },
     secreview:    { label: 'Review Applications (Congregation)', roof: '#3b82c4', building: { c1: 20, r1: 1, c2: 21, r2: 2 } },
     coreview:     { label: 'Review Applications (Circuit overseer)', roof: '#6b3fa0', building: { c1: 25, r1: 1, c2: 26, r2: 2 } },
@@ -117,14 +121,26 @@
     s.rect = { x: b.c1 * T, y: b.r1 * T, w: (b.c2 - b.c1 + 1) * T, h: (b.r2 - b.r1 + 1) * T };
   }
 
+  function stationVisible(id) {
+    if (!state.insideHome) return id === 'signup' || id === 'login';
+    if (id === 'signup' || id === 'login') return false;
+    if (id === 'access' || id === 'donate') return true;
+    if (!state.done.requestAccess) return false;
+    const currentId = currentStepId();
+    const step = currentId ? STEPS[currentId] : null;
+    if (step && (id === step.hotspot || id === step.alt || (step.viaPhone && ['phone', 'helpdesk', 'helpdeskPhone'].includes(id)))) return true;
+    if (id === 'accessreq' || id === 'applications') return true;
+    return !!state.done.accessReview;
+  }
+
   function entryOf(stationId) {
     const s = STATIONS[stationId];
     return { x: s.rect.x + s.rect.w / 2, y: s.rect.y + s.rect.h + 14 };
   }
 
-  // Begin on the path just south of the garden fountain. The first task still
-  // asks the publisher to walk across the village to the Home Page area.
-  const START = { x: 22 * T + T / 2, y: 12 * T + T / 2 };
+  // Start at the entrance road; entering the Home Page moves the player to its plaza.
+  const START = { x: 4 * T + T / 2, y: 6 * T + T / 2 };
+  const HOME_START = { x: 7 * T + T / 2, y: 4 * T + T / 2 };
   const PREVIOUS_START = entryOf('signup');
   const AREA_PLAQUES = [
     { x: 420, y: 235, title: 'Home Page Yard', style: 'home' },
@@ -314,7 +330,7 @@
 
         const p = s.pos || {};
         const inside = Object.values(STATIONS).some(st => p.x > st.rect.x && p.x < st.rect.x + st.rect.w && p.y > st.rect.y && p.y < st.rect.y + st.rect.h);
-        if (typeof p.x !== 'number' || typeof p.y !== 'number' || inside || (p.x === PREVIOUS_START.x && p.y === PREVIOUS_START.y)) s.pos = { ...START };
+        if (!s.insideHome || typeof p.x !== 'number' || typeof p.y !== 'number' || inside || (p.x === PREVIOUS_START.x && p.y === PREVIOUS_START.y)) s.pos = { ...(s.insideHome ? HOME_START : START) };
         return s;
       }
     } catch (e) {}
@@ -612,10 +628,10 @@
               h('button', {
                 class: 'btn secondary', type: 'button',
                 onclick: () => {
-                  state.detour = 'hdCode';
-                  save();
-                  closeModal();
-                  toast('Head to the Telephone to call the Help Desk about the missing code.');
+                  openModal({
+                    title: 'Confirmation code did not arrive', finishLabel: 'Close', cancelable: true,
+                    screens: [{ render: modalBody => modalBody.append(h('p', {}, 'Check that the email address or phone number is correct, look in spam or junk messages, then wait a few minutes and try again.')) }]
+                  });
                 }
               }, 'I did not get a code'),
               whyBox('A personal email or verified phone confirms the account. Organizational addresses are not used for personal accounts.')
@@ -1403,14 +1419,10 @@
   function syncSceneControls() {
     const inHome = !!state.insideHome;
     document.body.classList.toggle('entry-mode', !inHome);
-    $('#entry-actions').hidden = inHome;
+    $('#auto-create-btn').hidden = inHome || !!state.done.create;
     $('#exit-gate-btn').hidden = !inHome;
-    $('#entry-create-btn').disabled = !!state.done.create;
-    $('#entry-create-btn').textContent = translate(state.done.create ? 'Account created' : 'Create Account');
-    $('#entry-gate-btn').textContent = translate(state.sessionAuthenticated ? 'Enter Home Page' : 'Enter');
-    $('#quick-interact-btn').hidden = !inHome;
-    $('#screen-joystick').hidden = !inHome || !joystickOpen;
-    if (!inHome) resetJoystick();
+    $('#quick-interact-btn').hidden = false;
+    $('#screen-joystick').hidden = !joystickOpen;
   }
 
   let gateOpeningUntil = 0;
@@ -1419,9 +1431,10 @@
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     gateOpeningUntil = performance.now() + (reducedMotion ? 120 : 1800);
     SFX.gate();
-    $('#entry-actions').hidden = true;
+    $('#auto-create-btn').hidden = true;
     setTimeout(() => {
       state.insideHome = true;
+      state.pos = { ...HOME_START };
       gateOpeningUntil = 0;
       save();
       syncSceneControls();
@@ -1456,6 +1469,7 @@
       }],
       then: () => {
         state.insideHome = false;
+        state.pos = { ...START };
         save();
         syncSceneControls();
         updateCamera(true);
@@ -1514,6 +1528,7 @@
   // 10. MOVEMENT, VIRTUAL JOYSTICK, PATHFINDING, AND INTERACTION
   // ============================================================
   const isWalkTile = (c, r) => {
+    if (!state.insideHome && (c < 1 || c > 7 || r < 1 || r > 9)) return false;
     if (!(c >= 0 && r >= 0 && c < COLS && r < ROWS && (GRID[r][c] === '.' || GRID[r][c] === '='))) return false;
     const cx = c * T + T / 2;
     const cy = r * T + T / 2;
@@ -1741,11 +1756,11 @@
   function nearestStationId() {
     const id = currentStepId();
     const wanted = [targetStation(), id && STEPS[id].hotspot, id && STEPS[id].alt].filter(Boolean);
-    for (const w of wanted) if (distanceTo(STATIONS[w].rect) <= INTERACT_RANGE) return w;
+    for (const w of wanted) if (stationVisible(w) && distanceTo(STATIONS[w].rect) <= INTERACT_RANGE) return w;
     let best = null;
     let bestDist = Infinity;
     for (const [id, s] of Object.entries(STATIONS)) {
-      if (id === 'login') continue;
+      if (!stationVisible(id)) continue;
       const d = distanceTo(s.rect);
       if (d < bestDist) { best = id; bestDist = d; }
     }
@@ -1819,12 +1834,11 @@
     openTip(w);
   }
 
-  const busy = () => (autoPath && autoPath.cutscene) || !!clockAnim;
+  const busy = () => (autoPath && autoPath.cutscene) || !!clockAnim || gateOpeningUntil > performance.now();
 
   function updateQuickInteractButton() {
     const btn = $('#quick-interact-btn');
     if (!btn) return;
-    if (!state.insideHome) { btn.hidden = true; return; }
     const nearbyPerson = nearestWanderer();
     const nearbyStation = nearestStationId();
     const ready = !isModalOpen() && !busy() && (!!nearbyPerson || !!nearbyStation);
@@ -1839,15 +1853,20 @@
   function interact(stationId) {
     if (busy()) return;
     if (!stationId) { toast('Walk along the road to a building, then press E.'); return; }
+    if (stationId === 'login' && !state.insideHome) { enterThroughGate(); return; }
+    if (!stationVisible(stationId)) return;
+    if (stationId === 'donate') {
+      openModal({
+        title: 'Donate', finishLabel: 'Close',
+        screens: [{ render: b => b.append(h('p', {}, 'This is a training demonstration. No donations are collected or processed here.')) }]
+      });
+      return;
+    }
     if (stationId === 'info') { openInformation(); return; }
     const id = currentStepId();
     const step = id ? STEPS[id] : null;
     const role = state.activeRole;
 
-    if (role === 'publisher' && stationId === 'login' && !state.done.create) {
-      triggerWrongLocation(stationId, 'This place is still locked. Create the account first.');
-      return;
-    }
     if (role === 'publisher' && stationId === 'access') {
       if (!state.done.create) {
         triggerWrongLocation(stationId, 'This place is still locked. Create the account first.');
@@ -1925,7 +1944,7 @@
   }
 
   function pressInteract() {
-    if (!state.insideHome || isModalOpen() || busy()) return;
+    if (isModalOpen() || busy()) return;
     const w = nearestWanderer();
     if (w) { talkTo(w); return; }
     interact(nearestStationId());
@@ -1940,7 +1959,7 @@
     ensureAudio();
     const k = e.key.toLowerCase();
     if (KEYMAP[k]) {
-      if (state.insideHome && !isModalOpen()) { held[KEYMAP[k]] = true; e.preventDefault(); }
+      if (!isModalOpen()) { held[KEYMAP[k]] = true; e.preventDefault(); }
       return;
     }
     if (k === 'escape' && isModalOpen()) { dismissModal(); return; }
@@ -2227,7 +2246,7 @@
     }
 
     const id = Object.keys(STATIONS).find(k => {
-      if (k === 'login') return false;
+      if (!stationVisible(k)) return false;
       const s = STATIONS[k].rect;
       return x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h;
     });
@@ -2246,7 +2265,7 @@
   }
 
   canvas.addEventListener('pointerdown', e => {
-    if (!state.insideHome || isModalOpen() || busy()) return;
+    if (isModalOpen() || busy()) return;
     const r = canvas.getBoundingClientRect();
     const sx = (e.clientX - r.left) * (VW / r.width);
     const sy = (e.clientY - r.top) * (CANVAS_H / r.height);
@@ -2374,12 +2393,34 @@
     syncSceneControls();
     refresh();
   }
+
+  function createDemoAccountAutomatically() {
+    if (state.insideHome || state.done.create) return;
+    const password = 'DemoPassphrase2026!';
+    state.draft.identifier = 'email';
+    state.draft.email = 'caleb.test@example.com';
+    state.draft.username = 'caleb.test';
+    state.draft.password = password;
+    state.draft.firstName = 'Caleb';
+    state.draft.lastName = 'Test';
+    state.draft.code = DEMO_CODE;
+    state.draft.passkeySetup = 'yes';
+    state.account = {
+      identifier: 'email', username: 'caleb.test', password,
+      firstName: 'Caleb', lastName: 'Test', hasPasskey: true
+    };
+    state.done.create = true;
+    state.attempts = 0;
+    state.locked = false;
+    if (!state.items.includes('code')) state.items.push('code');
+    try { sessionStorage.setItem(SESSION_PASSWORD_KEY, password); } catch (e) {}
+    save();
+    refresh();
+    toast('Demo account ready with a passkey. Walk to the gate to continue.');
+  }
+
   $('#reset-btn').addEventListener('click', () => startTrainingOver(true));
-  $('#entry-create-btn').addEventListener('click', () => {
-    if (state.done.create) return;
-    openModal(STEPS.create, 'create');
-  });
-  $('#entry-gate-btn').addEventListener('click', enterThroughGate);
+  $('#auto-create-btn').addEventListener('click', createDemoAccountAutomatically);
   $('#exit-gate-btn').addEventListener('click', leaveThroughGateWindow);
 
   let dt = 1;
@@ -2391,15 +2432,13 @@
       speechBubble.anchor = null;
     }
     if (wrongAlert && now > wrongAlert.until) wrongAlert = null;
-    if (isModalOpen() || clockAnim) {
+    if (isModalOpen() || clockAnim || gateOpeningUntil > now) {
       motion.walking = false;
       resetJoystick();
       return;
     }
-    if (state.insideHome) {
-      updateWanderers(now);
-      movePlayer();
-    } else motion.walking = false;
+    if (state.insideHome) updateWanderers(now);
+    movePlayer();
     if (motion.walking) {
       stepSoundTimer += dt;
       if (stepSoundTimer >= 16) { stepSoundTimer = 0; SFX.step(); }
@@ -2439,6 +2478,33 @@
   // 11. DRAWING (REALISTIC TERRAIN, BUILDINGS & OBJECTS)
   // ============================================================
   const tileRand = (r, c) => (((r * 73856093) ^ (c * 19349663)) >>> 0) % 1000 / 1000;
+
+  function drawEntranceGate(b, now) {
+    const opening = gateOpeningUntil > now ? clamp(1 - (gateOpeningUntil - now) / 1800, 0, 1) : 0;
+    ctx.fillStyle = 'rgba(25, 32, 29, .34)';
+    ctx.beginPath(); ctx.ellipse(b.x + b.w / 2, b.y + b.h + 7, b.w * .65, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#6f5134';
+    roundRect(b.x - 5, b.y - 5, b.w + 10, b.h + 10, 8); ctx.fill();
+    ctx.fillStyle = '#d5bd83';
+    roundRect(b.x + 4, b.y + 1, b.w - 8, b.h - 2, 6); ctx.fill();
+    ctx.fillStyle = '#344b3b';
+    ctx.fillRect(b.x + 13, b.y + 11, b.w - 26, b.h - 11);
+    const leafWidth = (b.w - 28) / 2;
+    ctx.fillStyle = '#805f3d';
+    ctx.save(); ctx.translate(b.x + b.w / 2 - 2, b.y + b.h - 1); ctx.rotate(-opening * .8);
+    ctx.fillRect(-leafWidth, -b.h + 12, leafWidth, b.h - 12); ctx.restore();
+    ctx.save(); ctx.translate(b.x + b.w / 2 + 2, b.y + b.h - 1); ctx.rotate(opening * .8);
+    ctx.fillRect(0, -b.h + 12, leafWidth, b.h - 12); ctx.restore();
+    ctx.fillStyle = '#f4d27b'; ctx.font = 'bold 9px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(translate('Entrance Gate'), b.x + b.w / 2, b.y - 9, b.w + 34);
+    if (opening > 0) {
+      const glow = ctx.createRadialGradient(b.x + b.w / 2, b.y + b.h / 2, 2, b.x + b.w / 2, b.y + b.h / 2, b.w * (0.55 + opening));
+      glow.addColorStop(0, `rgba(255,244,194,${0.7 * (1 - opening * .35)})`);
+      glow.addColorStop(1, 'rgba(255,220,130,0)');
+      ctx.fillStyle = glow; ctx.fillRect(b.x - b.w, b.y - b.h, b.w * 3, b.h * 3);
+    }
+    ctx.textAlign = 'left';
+  }
 
   function shadeHex(hex, percent) {
     const num = parseInt(hex.replace('#', ''), 16);
@@ -2648,6 +2714,7 @@
   }
 
   function drawTerrain(hot, target) {
+    const now = performance.now();
     const c0 = Math.max(0, Math.floor(cam.x / T));
     const c1 = Math.min(COLS - 1, Math.floor((cam.x + VW) / T));
     const r0 = Math.max(0, Math.floor(cam.y / T));
@@ -2792,10 +2859,9 @@
       }
     }
 
+    if (state.insideHome) {
     const fx = FOUNTAIN.x + FOUNTAIN.w / 2;
     const fy = FOUNTAIN.y + FOUNTAIN.h / 2;
-    const now = performance.now();
-
     ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
     ctx.beginPath(); ctx.ellipse(fx + 5, fy + 6, 60, 38, 0, 0, Math.PI * 2); ctx.fill();
 
@@ -2849,14 +2915,16 @@
     ctx.font = 'bold 11px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(translate('Kingdom Hall Garden'), fx, FOUNTAIN.y - 13);
+    }
 
     for (const [id, s] of Object.entries(STATIONS)) {
-      if (id === 'login') continue;
+      if (!stationVisible(id)) continue;
       const b = s.rect;
-      if (s.kind === 'phone') drawTelephone(b);
+      if (s.kind === 'gate') drawEntranceGate(b, now);
+      else if (s.kind === 'phone') drawTelephone(b);
       else if (s.kind === 'computer') drawComputer(b);
       else if (s.kind === 'board') drawNoticeBoard(b);
-      else if (s.kind === 'info') drawInfoKiosk(b);
+      else if (s.kind === 'info' || s.kind === 'desk') drawInfoKiosk(b, s.label);
       else if (s.kind === 'bethel') drawBethel(b, s.label);
       else drawHouse(b, s);
 
@@ -2872,7 +2940,7 @@
         highlight(b, hot);
       }
     }
-    drawAreaPlaques();
+    if (state.insideHome) drawAreaPlaques();
     ctx.textAlign = 'left';
   }
 
@@ -3220,7 +3288,7 @@
     ctx.fill();
   }
 
-  function drawInfoKiosk(b) {
+  function drawInfoKiosk(b, label = 'Information') {
     const cx = b.x + b.w / 2;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
     ctx.beginPath();
@@ -3248,7 +3316,7 @@
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 8px system-ui, sans-serif';
-    ctx.fillText(translate('Information'), cx, b.y - 6);
+    ctx.fillText(translate(label), cx, b.y - 6, 76);
     ctx.textAlign = 'left';
   }
 
@@ -3918,12 +3986,6 @@
     const target = targetStation();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    if (!state.insideHome) {
-      ctx.clearRect(0, 0, VW, CANVAS_H);
-      drawEntryScene(now);
-      return;
-    }
-
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, HUD_H, VW, VH);
@@ -3932,12 +3994,12 @@
     drawTerrain(hot, target);
     drawDestination();
 
-    const ambientConversations = state.activeRole === 'publisher' ? [
+    const ambientConversations = state.insideHome && state.activeRole === 'publisher' ? [
       { role: 'secretary', partner: 'villager1', x: 440, y: 300 },
       { role: 'overseer', partner: 'villager2', x: 920, y: 300 }
     ] : [];
     const conversationFor = role => ambientConversations.find(c => c.role === role);
-    const people = state.npcs.map((n, i) => {
+    const people = (state.insideHome ? state.npcs : []).map((n, i) => {
       const conversation = conversationFor(n.role);
       return {
         role: n.role, x: n.x, y: n.y, npc: n,
@@ -3956,10 +4018,10 @@
         role: conversation.partner, x: x + 36, y, anim: { facing: 'left', t: now, seed: 22 + i }
       });
     }
-    wanderers.forEach((w, i) => people.push({
-      role: w.role, x: w.x, y: w.y, wanderer: w,
-      anim: { facing: w.facing, walking: w.walking, phase: w.phase, t: now, seed: i + 5 }
-    }));
+    if (state.insideHome) wanderers.forEach((w, i) => people.push({
+        role: w.role, x: w.x, y: w.y, wanderer: w,
+        anim: { facing: w.facing, walking: w.walking, phase: w.phase, t: now, seed: i + 5 }
+      }));
     people.push({
       role: state.activeRole, x: state.pos.x, y: state.pos.y, isPlayer: true,
       anim: { facing: motion.facing, walking: motion.walking, phase: motion.phase, t: now, seed: 0, celebrating: state.activeRole === 'publisher' && now < celebrateUntil }
@@ -3967,7 +4029,7 @@
     people.sort((a, b) => a.y - b.y);
     for (const p of people) drawCharacter(p.role, p.x, p.y, p.anim);
 
-    const near = isModalOpen() ? null : nearestWanderer();
+    const near = !state.insideHome || isModalOpen() ? null : nearestWanderer();
     for (const p of people) {
       if (p.isPlayer && wrongAlert && now <= wrongAlert.until && !isModalOpen()) {
         drawBalloon(wrongAlert.message, p.x, p.y - 62, true);
