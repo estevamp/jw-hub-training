@@ -2281,77 +2281,106 @@
 
   function drawTreeCluster(x, y, rSeed) {
     const hash = Math.floor(rSeed * 1000003);
-    const kind = hash % 5;
-    const scale = 0.92 + ((Math.floor(hash / 5) % 4) * 0.06);
+    const kind = hash % 6;
+    const scale = 0.88 + ((Math.floor(hash / 7) % 5) * 0.07);
     const palettes = [
-      ['#173d22', '#24582b', '#347638', '#579b43', '#83b956'],
-      ['#294a28', '#3e6533', '#648342', '#8da65a', '#b4bd70'],
-      ['#164b37', '#1f6748', '#2e8555', '#55a56a', '#8ac77b'],
-      ['#263d20', '#36572a', '#527936', '#779b45', '#a9bd60'],
-      ['#153e32', '#205c43', '#327a4e', '#4b9860', '#7bb978']
+      ['#173b22', '#28572b', '#3d7838', '#65a348', '#a4c96a'],
+      ['#203d25', '#345b31', '#527c3e', '#83a94e', '#b9c96c'],
+      ['#164b36', '#246b48', '#388b59', '#65b978', '#a0d28b'],
+      ['#173d32', '#205d45', '#347b53', '#55a16a', '#8bc27d'],
+      ['#3b3820', '#59612d', '#7c873c', '#a4ad53', '#d0c76b'],
+      ['#263b22', '#3e602e', '#5e843b', '#83a84c', '#b5c96d']
     ][kind];
     const [outline, dark, mid, light, shine] = palettes;
+    const cx = Math.round(x + T / 2);
+    const cy = Math.round(y + T / 2);
     ctx.save();
-    ctx.translate(Math.round(x + T / 2), Math.round(y + T / 2));
+    ctx.translate(cx, cy);
     ctx.scale(scale, scale);
 
-    // Crisp, stepped ground shadow and trunk.
-    ctx.fillStyle = 'rgba(12, 24, 10, 0.28)';
-    ctx.fillRect(-17, 10, 30, 7);
-    ctx.fillRect(-13, 7, 25, 11);
-    ctx.fillStyle = '#604326';
-    ctx.fillRect(-4, 0, 8, 17);
-    ctx.fillStyle = '#8a6238';
-    ctx.fillRect(-3, 1, 3, 13);
-    ctx.fillStyle = '#3e2c1d';
-    ctx.fillRect(3, 3, 2, 13);
+    // Soft, irregular shadow keeps the tree grounded without a square base.
+    ctx.fillStyle = 'rgba(13, 25, 12, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(1, 13, 19, 6, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Trunk and branching limbs peek through the foliage.
+    ctx.fillStyle = '#49331f';
+    ctx.beginPath();
+    ctx.moveTo(-4, 13); ctx.lineTo(-3, -5); ctx.lineTo(-8, -12);
+    ctx.lineTo(-5, -14); ctx.lineTo(0, -7); ctx.lineTo(5, -15);
+    ctx.lineTo(8, -13); ctx.lineTo(3, -4); ctx.lineTo(5, 13);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#8a6036'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-2, 8); ctx.lineTo(-2, -5); ctx.lineTo(-6, -10);
+    ctx.moveTo(2, 5); ctx.lineTo(2, -5); ctx.lineTo(6, -11); ctx.stroke();
 
     if (kind === 3) {
-      // Tall conifer with distinct stepped tiers.
-      ctx.fillStyle = '#102e25';
-      ctx.fillRect(-2, -22, 4, 31);
-      for (const [yy, half] of [[-22, 3], [-15, 7], [-7, 11], [1, 15]]) {
+      // A layered evergreen: pointed silhouette, but with soft branch edges.
+      for (const [yy, rx, ry] of [[-20,5,10],[-12,10,12],[-3,15,12],[6,19,10]]) {
         ctx.fillStyle = outline;
-        ctx.fillRect(-half, yy, half * 2, 9);
+        ctx.beginPath(); ctx.ellipse(0, yy+2, rx+2, ry+1, 0, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = dark;
-        ctx.fillRect(-half + 2, yy + 2, half * 2 - 4, 6);
+        ctx.beginPath(); ctx.ellipse(-1, yy, rx, ry, 0, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = mid;
-        ctx.fillRect(-half + 3, yy + 1, half * 2 - 7, 3);
-        ctx.fillStyle = shine;
-        ctx.fillRect(-half + 4, yy + 1, Math.max(3, half - 5), 2);
+        ctx.beginPath(); ctx.ellipse(-3, yy-2, Math.max(2,rx-4), Math.max(3,ry-5), -0.12, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = light;
+        ctx.beginPath(); ctx.ellipse(-4, yy-4, Math.max(2,rx-7), 3, -0.2, 0, Math.PI*2); ctx.fill();
       }
     } else {
-      // Rounded broadleaf canopy built from overlapping pixel clusters.
-      const lobes = kind === 1
-        ? [[-11,-7,10,9],[0,-13,11,10],[12,-7,10,9],[-7,3,11,9],[7,3,11,9],[0,-2,13,10]]
-        : [[-12,-5,9,9],[-4,-13,10,9],[8,-12,10,9],[15,-3,8,9],[-9,5,10,8],[4,4,12,9],[0,-3,13,10]];
-      ctx.fillStyle = outline;
-      for (const [lx,ly,w,h] of lobes) ctx.fillRect(lx-w/2-2,ly-h/2-2,w+4,h+4);
-      ctx.fillStyle = dark;
-      for (const [lx,ly,w,h] of lobes) ctx.fillRect(lx-w/2,ly-h/2,w,h);
-      ctx.fillStyle = mid;
-      for (const [lx,ly,w,h] of lobes) ctx.fillRect(lx-w/2+2,ly-h/2+1,w-4,Math.max(3,h-3));
+      // Broadleaf trees use overlapping round crowns with deliberately uneven edges.
+      const lobes = [
+        [-13,-7,12,12],[-6,-16,13,12],[7,-15,13,12],[16,-6,12,12],
+        [12,6,13,11],[-2,8,15,12],[-15,5,12,11],[0,-3,17,15]
+      ];
+      const shape = kind === 1
+        ? lobes.map(([lx,ly,w,h],i)=>[lx*0.88,ly*0.9,w*0.92,h*0.9])
+        : kind === 4
+          ? lobes.map(([lx,ly,w,h],i)=>[lx*1.12,ly*0.86,w*1.08,h*0.92])
+          : lobes;
+      for (let i=0;i<shape.length;i++) {
+        const [lx,ly,rx,ry] = shape[i];
+        ctx.fillStyle = outline;
+        ctx.beginPath(); ctx.ellipse(lx,ly+1,rx+2,ry+2,((i%3)-1)*0.12,0,Math.PI*2); ctx.fill();
+      }
+      for (let i=0;i<shape.length;i++) {
+        const [lx,ly,rx,ry] = shape[i];
+        ctx.fillStyle = dark;
+        ctx.beginPath(); ctx.ellipse(lx,ly,rx,ry,((i%3)-1)*0.12,0,Math.PI*2); ctx.fill();
+      }
+      // Lit upper-left leaf masses create the rich, painted RPG canopy.
+      for (const [lx,ly,rx,ry] of [[-10,-15,10,6],[4,-17,9,6],[15,-7,6,7],[-17,-4,6,7],[-6,1,9,6],[8,4,9,5]]) {
+        ctx.fillStyle = mid;
+        ctx.beginPath(); ctx.ellipse(lx,ly,rx,ry,-0.25,0,Math.PI*2); ctx.fill();
+      }
       ctx.fillStyle = light;
-      ctx.fillRect(-8,-13,7,4);
-      ctx.fillRect(2,-15,6,4);
-      ctx.fillRect(9,-7,5,4);
-      ctx.fillRect(-12,-3,5,4);
+      ctx.beginPath(); ctx.ellipse(-8,-18,7,4,-0.3,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(5,-19,5,3,-0.2,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-17,-7,4,5,-0.3,0,Math.PI*2); ctx.fill();
       ctx.fillStyle = shine;
-      ctx.fillRect(-6,-12,3,2);
-      ctx.fillRect(4,-14,3,2);
+      ctx.beginPath(); ctx.ellipse(-9,-19,3,2,-0.2,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(4,-20,2.5,1.8,0,0,Math.PI*2); ctx.fill();
+
+      // Small clusters distinguish flowering and golden-leaf varieties.
       if (kind === 2) {
-        ctx.fillStyle = '#e7c65b';
-        ctx.fillRect(-9,1,3,3); ctx.fillRect(7,-5,3,3); ctx.fillRect(2,6,3,3);
+        for (const [fx,fy] of [[-15,-10],[9,-14],[16,2],[-4,6]]) {
+          ctx.fillStyle = '#f4e7d0'; ctx.beginPath(); ctx.arc(fx,fy,2.1,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#e8c75b'; ctx.fillRect(fx-1,fy-1,2,2);
+        }
       }
       if (kind === 4) {
-        ctx.fillStyle = '#b9d86a';
-        ctx.fillRect(-13,-8,3,3); ctx.fillRect(10,2,3,3);
+        ctx.fillStyle = '#d9c96d';
+        ctx.beginPath(); ctx.ellipse(-7,-17,8,4,-0.3,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#b6b94e';
+        ctx.beginPath(); ctx.ellipse(11,-5,7,5,0.2,0,Math.PI*2); ctx.fill();
       }
     }
-    // Pixel highlights and small branch shadows add a painted 16-bit finish.
-    ctx.fillStyle = 'rgba(8, 28, 15, 0.24)';
-    ctx.fillRect(-15, 5, 7, 3);
-    ctx.fillRect(8, 6, 7, 3);
+
+    // A few dark leaf notches and bright leaf tips keep silhouettes organic.
+    ctx.fillStyle = 'rgba(8, 28, 15, 0.28)';
+    ctx.beginPath(); ctx.ellipse(13,3,5,3,0.4,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(210, 235, 145, 0.38)';
+    ctx.beginPath(); ctx.ellipse(-14,-12,3,1.5,-0.4,0,Math.PI*2); ctx.fill();
     ctx.restore();
   }
 
