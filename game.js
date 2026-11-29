@@ -54,8 +54,9 @@
     // Two-tile-wide roads give two characters room to pass side by side.
     fill(4, 7, 26, 8, '=');
     fill(13, 7, 14, 15, '=');
-    fill(20, 7, 21, 9, '=');
-    fill(20, 12, 21, 15, '=');
+    // Keep this connector one tile wide and centered on the fountain.
+    fill(21, 7, 21, 9, '=');
+    fill(21, 12, 21, 15, '=');
     fill(25, 7, 26, 15, '=');
     fill(10, 14, 26, 15, '=');
     fill(2, 1, 3, 2, 'B');
