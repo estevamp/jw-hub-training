@@ -214,7 +214,7 @@
     'Waiting on the map': 'Aguardando no mapa', 'Not on the map yet': 'Ainda não está no mapa',
     'none yet': 'nenhuma', 'Medals': 'Medalhas', 'Why this matters': 'Por que isso é importante',
     'Kingdom Hall Garden': 'Jardim do Salão do Reino', 'Phone': 'Telefone',
-    'My Account': 'Minha Conta', 'Home Page': 'Home Page', 'Traveler’s Nook': 'Área do Viajante',
+    'My Account': 'Minha Conta', 'Home Page': 'Home Page', 'Traveler’s Nook': 'Cantinho do Viajante',
     'Home Page Yard': 'Quintal da Home Page', 'Elders’ Square': 'Praça dos Anciãos', 'CO’s Place': 'Cantinho do Viajante',
     'Information': 'Informações', '30 minutes later…': '30 minutos depois…',
     'On the phone…': 'No telefone…', 'Waiting for access…': 'Aguardando acesso…',

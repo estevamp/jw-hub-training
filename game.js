@@ -58,14 +58,20 @@
     fill(1, 13, 9, 14, '.');
     fill(1, 15, 9, 17, '.');
     // Two-tile-wide roads give two characters room to pass side by side.
-    fill(4, 7, 26, 8, '=');
+    fill(4, 7, 28, 8, '=');
+    // Four main streets radiate out from the fountain square.
+    fill(15, 3, 15, 7, '=');
+    fill(15, 10, 15, 15, '=');
+    // Paved shoulders let the north and south streets pass around the fountain basin.
+    fill(13, 8, 13, 10, '=');
+    fill(17, 8, 17, 10, '=');
     // Connect the lower entrance plaza to the village roads with the same paving.
     fill(4, 10, 4, 15, '=');
     fill(4, 14, 10, 15, '=');
     fill(18, 7, 18, 15, '=');
     // Keep this connector one tile wide and centered on the fountain.
     fill(28, 7, 28, 15, '=');
-    fill(10, 14, 26, 15, '=');
+    fill(10, 14, 28, 15, '=');
     fill(2, 1, 3, 2, 'B');
     fill(5, 1, 6, 2, 'B');
     fill(8, 1, 9, 2, 'B');
