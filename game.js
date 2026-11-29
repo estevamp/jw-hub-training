@@ -76,10 +76,10 @@
       for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) {
         if (g[r][c] !== '.') continue;
         const seed = (((r * 73856093) ^ (c * 19349663)) >>> 0);
-        if (seed % 11 !== 0) continue;
+        if (seed % 7 !== 0) continue;
         let crowded = false;
-        for (let dr = -2; dr <= 2 && !crowded; dr++) {
-          for (let dc = -2; dc <= 2; dc++) {
+        for (let dr = -1; dr <= 1 && !crowded; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
             if (dr === 0 && dc === 0) continue;
             const nr = r + dr, nc = c + dc;
             if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && g[nr][nc] === 'T') {
@@ -2434,6 +2434,38 @@
     ctx.restore();
   }
 
+  function drawShrubCluster(x, y, rSeed) {
+    const type = Math.floor(rSeed * 1000) % 3;
+    const cx = x + T / 2;
+    const cy = y + T / 2 + 2;
+    const palettes = [
+      ['#285b30', '#3f8037', '#65a64a', '#a5ca63'],
+      ['#24563c', '#34784d', '#55a26a', '#a0cf81'],
+      ['#405526', '#627832', '#879b40', '#c5c765']
+    ][type];
+    const shape = type === 1
+      ? [[-8, 1, 6], [0, -2, 7], [8, 1, 6]]
+      : [[-7, 1, 7], [0, -3, 7], [7, 1, 7], [0, 4, 6]];
+
+    ctx.fillStyle = 'rgba(19, 48, 21, 0.30)';
+    ctx.beginPath(); ctx.ellipse(cx + 2, cy + 6, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+    shape.forEach(([ox, oy, rad], i) => {
+      ctx.fillStyle = palettes[i % 3];
+      ctx.beginPath(); ctx.arc(cx + ox, cy + oy, rad, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = palettes[3];
+      ctx.fillRect(cx + ox - 2, cy + oy - rad + 2, 3, 2);
+    });
+
+    if (type === 1) {
+      for (const [ox, oy, petal] of [[-7, -2, '#f3d868'], [4, -6, '#fff4dc'], [9, 3, '#e5b7df']]) {
+        ctx.fillStyle = petal;
+        ctx.fillRect(cx + ox, cy + oy, 2, 2);
+        ctx.fillStyle = '#d99c36';
+        ctx.fillRect(cx + ox, cy + oy + 2, 1, 1);
+      }
+    }
+  }
+
   function drawTerrain(hot, target) {
     const c0 = Math.max(0, Math.floor(cam.x / T));
     const c1 = Math.min(COLS - 1, Math.floor((cam.x + VW) / T));
@@ -2510,7 +2542,7 @@
         }
 
         // Tiny clover-like grass tufts, scattered more often than flowers.
-        if (rnd < 0.28 || (rnd > 0.70 && rnd < 0.80)) {
+        if (rnd < 0.24 || (rnd >= 0.54 && rnd < 0.63)) {
           const tx = x + 9 + ((c * 13 + r * 7) % 22);
           const ty = y + 10 + ((c * 11 + r * 17) % 20);
           ctx.strokeStyle = 'rgba(45, 100, 34, 0.52)';
@@ -2533,31 +2565,17 @@
         }
 
         // Low shrubs add a second vegetation layer between the larger trees.
-        if (rnd >= 0.80 && rnd < 0.88) {
-          const bx = x + 17 + ((c * 11 + r * 7) % 12);
-          const by = y + 20 + ((c * 5 + r * 13) % 9);
-          ctx.fillStyle = 'rgba(25, 65, 27, 0.28)';
-          ctx.beginPath(); ctx.ellipse(bx + 1, by + 3, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
-          for (const [ox, oy, rad, color] of [
-            [-6, 1, 5, '#3f7c36'], [0, -2, 6, '#4b8a3d'], [6, 1, 5, '#367333']
-          ]) {
-            ctx.fillStyle = color;
-            ctx.beginPath(); ctx.arc(bx + ox, by + oy, rad, 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.fillStyle = '#9bc95d';
-          ctx.fillRect(bx - 3, by - 5, 3, 2);
-          ctx.fillRect(bx + 3, by - 4, 2, 2);
-        }
+        if (rnd >= 0.63 && rnd < 0.78) drawShrubCluster(x, y, rnd);
 
         // Small flower patches use mixed blooms instead of repeating one flower.
-        if (rnd > 0.88) {
+        if (rnd >= 0.78) {
           const fx = x + 8 + ((c * 13 + r * 7) % 22);
           const fy = y + 8 + ((c * 11 + r * 17) % 22);
           ctx.fillStyle = 'rgba(22, 48, 16, 0.20)';
           ctx.beginPath();
-          ctx.ellipse(fx + 3, fy + 3, 9, 4, -0.25, 0, Math.PI * 2);
+          ctx.ellipse(fx + 3, fy + 3, 12, 5, -0.25, 0, Math.PI * 2);
           ctx.fill();
-          const blooms = [[-5, 1], [1, -2], [7, 2], [3, 5]];
+          const blooms = [[-7, 1], [-2, -3], [4, -1], [9, 3], [1, 5], [7, -5]];
           blooms.forEach(([ox, oy], i) => {
             const petal = ['#fff7df', '#f0d45f', '#e7b7dc', '#f5eee0'][(i + c + r) % 4];
             const px = fx + ox;
@@ -2587,6 +2605,8 @@
       for (let c = c0; c <= c1; c++) {
         if (GRID[r][c] === 'T') {
           drawTreeCluster(c * T, r * T, tileRand(r, c));
+        } else if (GRID[r][c] === '#' && tileRand(r, c) < 0.42) {
+          drawShrubCluster(c * T, r * T, tileRand(r + 11, c + 7));
         }
       }
     }
@@ -3180,7 +3200,7 @@
     roundRect(x + 1 - stride, y + 25, 7, 4, 2); ctx.fill();
 
     // Hair falls behind the head and shoulders for the longer-haired characters.
-    if (longHair || back) {
+    if (longHair) {
       ctx.fillStyle = shadeHex(hair, -12);
       ctx.beginPath();
       ctx.ellipse(x, y - 13, 10.5, 12.5, 0, 0, Math.PI * 2);
@@ -3236,41 +3256,44 @@
       ctx.fillRect(x - 6, y + 12, 12, 2);
     }
 
-    // Rounded head, hair cap, and small facial details.
-    ctx.fillStyle = shadeHex(skin, -28);
-    ctx.beginPath(); ctx.ellipse(x, y - 12, 9.5, 10.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = skin;
-    ctx.beginPath(); ctx.ellipse(x, y - 12.5, 8.2, 9.2, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = shadeHex(skin, 13);
-    ctx.beginPath(); ctx.ellipse(x - 3, y - 16, 3.1, 3.6, -0.35, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = shadeHex(hair, -20);
-    ctx.beginPath(); ctx.ellipse(x, y - 19, 10, 6.3, 0, Math.PI, Math.PI * 2); ctx.fill();
-    ctx.fill();
-    ctx.fillStyle = hair;
-    ctx.beginPath(); ctx.ellipse(x, y - 19, 8.8, 5.3, 0, Math.PI, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(x - 5, y - 20, 3.8, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(x + 3, y - 21, 3.7, 0, Math.PI * 2); ctx.fill();
-
     if (back) {
       ctx.fillStyle = hair;
-      ctx.beginPath(); ctx.ellipse(x, y - 14, 7, 7, 0, 0, Math.PI); ctx.fill();
-    } else if (side) {
-      ctx.fillStyle = '#fff7e8';
-      ctx.beginPath(); ctx.ellipse(x + dir * 4, y - 13, 1.8, 2.6, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#241710';
-      ctx.beginPath(); ctx.arc(x + dir * 4.5, y - 13, 0.9, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x, y - 13, 9.2, 10, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = shadeHex(hair, 12);
+      ctx.beginPath(); ctx.ellipse(x - 2, y - 17, 5.5, 4, -0.2, Math.PI, Math.PI * 2); ctx.fill();
     } else {
-      ctx.fillStyle = '#38251b';
-      ctx.beginPath(); ctx.arc(x - 3.2, y - 14, 0.9, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(x + 3.2, y - 14, 0.9, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fff7e8';
-      ctx.beginPath(); ctx.ellipse(x - 3.2, y - 11.8, 1.5, 2, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(x + 3.2, y - 11.8, 1.5, 2, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#241710';
-      ctx.beginPath(); ctx.arc(x - 2.8, y - 11.5, 0.75, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(x + 3.6, y - 11.5, 0.75, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#8b5144';
-      ctx.beginPath(); ctx.arc(x, y - 7.2, 1.1, 0, Math.PI); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.8; ctx.stroke();
+      // Rounded head, hair cap, and small facial details.
+      ctx.fillStyle = shadeHex(skin, -28);
+      ctx.beginPath(); ctx.ellipse(x, y - 12, 9.5, 10.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = skin;
+      ctx.beginPath(); ctx.ellipse(x, y - 12.5, 8.2, 9.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = shadeHex(skin, 13);
+      ctx.beginPath(); ctx.ellipse(x - 3, y - 16, 3.1, 3.6, -0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = shadeHex(hair, -20);
+      ctx.beginPath(); ctx.ellipse(x, y - 19, 10, 6.3, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = hair;
+      ctx.beginPath(); ctx.ellipse(x, y - 19, 8.8, 5.3, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x - 5, y - 20, 3.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 3, y - 21, 3.7, 0, Math.PI * 2); ctx.fill();
+
+      if (side) {
+        ctx.fillStyle = '#fff7e8';
+        ctx.beginPath(); ctx.ellipse(x + dir * 4, y - 13, 1.8, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#241710';
+        ctx.beginPath(); ctx.arc(x + dir * 4.5, y - 13, 0.9, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = '#38251b';
+        ctx.beginPath(); ctx.arc(x - 3.2, y - 14, 0.9, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 3.2, y - 14, 0.9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff7e8';
+        ctx.beginPath(); ctx.ellipse(x - 3.2, y - 11.8, 1.5, 2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(x + 3.2, y - 11.8, 1.5, 2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#241710';
+        ctx.beginPath(); ctx.arc(x - 2.8, y - 11.5, 0.75, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 3.6, y - 11.5, 0.75, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#8b5144';
+        ctx.beginPath(); ctx.arc(x, y - 7.2, 1.1, 0, Math.PI); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.8; ctx.stroke();
+      }
     }
     if (role === 'helpdesk') {
       ctx.fillStyle = '#24201d';
