@@ -31,8 +31,6 @@
 <main id="main-layout" class="actions-hidden">
   <section class="stage">
     <canvas id="stage" width="800" height="596" aria-label="Village map. Walk along the road, tap a building to walk there, or drag the on-screen joystick to move."></canvas>
-    <button class="btn auto-create" id="auto-create-btn" type="button" hidden>Create account automatically</button>
-    <button class="btn exit-gate" id="exit-gate-btn" type="button" hidden>Leave through the gate</button>
     <button class="mobile-action-btn" id="quick-interact-btn" type="button" aria-label="Interact" title="Interact (E)" hidden>E</button>
     <div class="screen-joystick" id="screen-joystick" role="application" aria-label="Movement joystick">
       <div class="screen-joystick-knob" id="screen-joystick-knob"></div>
@@ -69,6 +67,7 @@
   <div class="dialog">
     <div class="dialog-head">
       <h2 id="m-title"></h2>
+      <button class="btn secondary icon-btn modal-demo-create" id="modal-demo-create-btn" type="button" aria-label="Create demo account automatically" title="Create demo account automatically" hidden>✨</button>
       <button class="btn secondary" id="m-close" type="button" aria-label="Close">&#10005;</button>
     </div>
     <div class="dialog-body" id="m-body"></div>

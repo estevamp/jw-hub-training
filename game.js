@@ -50,16 +50,21 @@
     fill(16, 3, 22, 6, '.');
     fill(24, 3, 28, 6, '.');
     fill(18, 9, 24, 12, '.');
+    fill(19, 9, 21, 13, '.');
+    // Extend the Home Page plaza across the former empty lot with the road's paving.
+    fill(1, 3, 15, 6, '=');
+    // Wider lawn around the central fountain square and the southern entrance apron.
+    fill(10, 9, 17, 12, '.');
     fill(1, 13, 9, 14, '.');
+    fill(1, 15, 9, 17, '.');
     // Two-tile-wide roads give two characters room to pass side by side.
     fill(4, 7, 26, 8, '=');
-    // Keep the entrance approach on the same paved road texture as the village.
-    fill(4, 3, 4, 7, '=');
-    fill(13, 7, 14, 15, '=');
+    // Connect the lower entrance plaza to the village roads with the same paving.
+    fill(4, 10, 4, 15, '=');
+    fill(4, 14, 10, 15, '=');
+    fill(18, 7, 18, 15, '=');
     // Keep this connector one tile wide and centered on the fountain.
-    fill(21, 7, 21, 9, '=');
-    fill(21, 12, 21, 15, '=');
-    fill(25, 7, 26, 15, '=');
+    fill(28, 7, 28, 15, '=');
     fill(10, 14, 26, 15, '=');
     fill(2, 1, 3, 2, 'B');
     fill(5, 1, 6, 2, 'B');
@@ -69,11 +74,15 @@
     fill(17, 1, 18, 2, 'B');
     fill(20, 1, 21, 2, 'B');
     fill(25, 1, 26, 2, 'B');
-    fill(2, 10, 6, 12, 'B');
-    fill(20, 10, 22, 11, 'F');
+    fill(1, 10, 9, 12, '.');
+    fill(4, 10, 4, 15, '=');
+    fill(2, 13, 3, 14, 'B');
+    fill(5, 13, 6, 14, 'B');
+    fill(7, 10, 9, 11, 'B');
+    fill(22, 11, 26, 13, 'B');
+    fill(14, 8, 16, 9, 'F');
     // Trees are placed as separate obstacles across the grass clearings.
     // A fixed coordinate hash makes their scatter stable between redraws.
-    g[5][8] = 'T';
     const treeLawns = [[1, 3, 13, 6], [16, 3, 22, 6], [24, 3, 28, 6], [18, 9, 24, 12], [1, 13, 9, 14]];
     for (const [c1, r1, c2, r2] of treeLawns) {
       for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) {
@@ -96,25 +105,34 @@
     }
     g[4][4] = 'P';
     g[10][23] = 'N';
-    g[13][4] = 'B';
     return g;
   })();
-  const FOUNTAIN = { x: 20 * T, y: 10 * T, w: 3 * T, h: 2 * T };
+  const FOUNTAIN = { x: 14 * T, y: 8 * T, w: 3 * T, h: 2 * T };
+  const HOME_PLAZA_BLOCKERS = [
+    { x: 1.55 * T, y: 4.35 * T, w: 1.15 * T, h: 0.44 * T },
+    { x: 7.05 * T, y: 4.35 * T, w: 1.15 * T, h: 0.44 * T },
+    { x: 10.45 * T, y: 4.35 * T, w: 1.15 * T, h: 0.44 * T },
+    { x: 14.35 * T, y: 4.35 * T, w: 1.15 * T, h: 0.44 * T },
+    { x: 1.35 * T, y: 3.15 * T, w: 0.34 * T, h: 0.34 * T },
+    { x: 8.15 * T, y: 3.15 * T, w: 0.34 * T, h: 0.34 * T },
+    { x: 10.45 * T, y: 3.15 * T, w: 0.34 * T, h: 0.34 * T },
+    { x: 14.85 * T, y: 3.15 * T, w: 0.34 * T, h: 0.34 * T }
+  ];
 
   const STATIONS = {
-    signup:       { label: 'Create Account', kind: 'desk', roof: '#b5543c', building: { c1: 2, r1: 1, c2: 3, r2: 2 } },
-    login:        { label: 'Entrance Gate', kind: 'gate', roof: '#c9772e', building: { c1: 5, r1: 1, c2: 6, r2: 2 } },
-    access:       { label: 'Request More Access', roof: '#a8473f', building: { c1: 8, r1: 1, c2: 9, r2: 2 } },
+    signup:       { label: 'Account Registration Desk', kind: 'desk', roof: '#b5543c', building: { c1: 2, r1: 13, c2: 3, r2: 14 } },
+    login:        { label: 'Entrance Gate', kind: 'gate', roof: '#c9772e', building: { c1: 5, r1: 13, c2: 6, r2: 14 } },
+    access:       { label: 'Request More Access', roof: '#a8473f', building: { c1: 7, r1: 10, c2: 9, r2: 11 } },
     applications: { label: 'Create Application', roof: '#8c5a2b', building: { c1: 11, r1: 1, c2: 12, r2: 2 } },
     donate:       { label: 'Donate', roof: '#54866a', kind: 'donate', building: { c1: 14, r1: 1, c2: 15, r2: 2 } },
     accessreq:    { label: 'Access Requests (Congregation)', roof: '#2f6fb0', building: { c1: 17, r1: 1, c2: 18, r2: 2 } },
     secreview:    { label: 'Review Applications (Congregation)', roof: '#3b82c4', building: { c1: 20, r1: 1, c2: 21, r2: 2 } },
     coreview:     { label: 'Review Applications (Circuit overseer)', roof: '#6b3fa0', building: { c1: 25, r1: 1, c2: 26, r2: 2 } },
-    helpdesk:     { label: 'Bethel Help Desk', kind: 'bethel', building: { c1: 2, r1: 10, c2: 6, r2: 12 } },
-    helpdeskPhone:{ label: 'Computer', kind: 'computer', building: { c1: 4, r1: 13, c2: 4, r2: 13 } },
-    phone:        { label: 'Telephone', kind: 'phone', building: { c1: 4, r1: 4, c2: 4, r2: 4 } },
-    board:        { label: 'Notice Board', kind: 'board', building: { c1: 23, r1: 10, c2: 23, r2: 10 } },
-    info:         { label: 'Information', kind: 'info', building: { c1: 8, r1: 5, c2: 8, r2: 5 } }
+    helpdesk:     { label: 'Bethel Help Desk', kind: 'bethel', building: { c1: 22, r1: 11, c2: 26, r2: 13 } },
+    helpdeskPhone:{ label: 'Computer', kind: 'computer', building: { c1: 21, r1: 12, c2: 21, r2: 12 } },
+    phone:        { label: 'Telephone', kind: 'phone', building: { c1: 11, r1: 9, c2: 11, r2: 9 } },
+    board:        { label: 'Notice Board', kind: 'board', building: { c1: 17, r1: 10, c2: 17, r2: 10 } },
+    info:         { label: 'Information', kind: 'info', building: { c1: 11, r1: 11, c2: 11, r2: 11 } }
   };
   for (const s of Object.values(STATIONS)) {
     const b = s.building;
@@ -122,14 +140,18 @@
   }
 
   function stationVisible(id) {
-    if (!state.insideHome) return id === 'signup' || id === 'login';
-    if (id === 'signup' || id === 'login') return false;
-    if (id === 'access' || id === 'donate') return true;
+    if (id === 'login') return true;
+    if (!state.insideHome) return id === 'signup';
+    if (id === 'signup') return false;
+    if (['helpdesk', 'helpdeskPhone', 'phone', 'info', 'board'].includes(id)) return true;
+    if (id === 'access') return true;
+    if (id === 'donate') return !!state.accessLinked;
     if (!state.done.requestAccess) return false;
     const currentId = currentStepId();
     const step = currentId ? STEPS[currentId] : null;
     if (step && (id === step.hotspot || id === step.alt || (step.viaPhone && ['phone', 'helpdesk', 'helpdeskPhone'].includes(id)))) return true;
-    if (id === 'accessreq' || id === 'applications') return true;
+    if (id === 'accessreq') return true;
+    if (id === 'applications') return !!state.accessLinked;
     return !!state.done.accessReview;
   }
 
@@ -138,14 +160,15 @@
     return { x: s.rect.x + s.rect.w / 2, y: s.rect.y + s.rect.h + 14 };
   }
 
-  // Start at the entrance road; entering the Home Page moves the player to its plaza.
-  const START = { x: 4 * T + T / 2, y: 6 * T + T / 2 };
-  const HOME_START = { x: 7 * T + T / 2, y: 4 * T + T / 2 };
+  // Start at the entrance road; entering the gate moves the player to My Account.
+  const START = { x: 4 * T + T / 2, y: 16 * T + T / 2 };
+  const ACCOUNT_START = { x: 6 * T + T / 2, y: 12 * T + T / 2 };
   const PREVIOUS_START = entryOf('signup');
   const AREA_PLAQUES = [
-    { x: 420, y: 235, title: 'Home Page Yard', style: 'home' },
+    { x: 440, y: 500, title: 'My Account Boulevard', style: 'modern', solid: false },
+    { x: 420, y: 235, title: 'Home Page Space', style: 'home', requiresAccess: true, solid: false },
     { x: 770, y: 145, title: 'Elders’ Square', style: 'modern' },
-    { x: 990, y: 145, title: "CO’s Place", style: 'travel' }
+    { x: 990, y: 145, title: 'Traveler’s Nook', style: 'travel' }
   ];
 
   function plaqueBounds(plaque) {
@@ -155,7 +178,7 @@
 
   const WANDERER_DEFS = [
     { name: 'Anna', role: 'villager1', c: 10, r: 7 },
-    { name: 'Paul', role: 'villager2', c: 21, r: 13 },
+    { name: 'Paul', role: 'villager2', c: 20, r: 11 },
     { name: 'Rita', role: 'villager3', c: 14, r: 12 }
   ];
 
@@ -330,7 +353,8 @@
 
         const p = s.pos || {};
         const inside = Object.values(STATIONS).some(st => p.x > st.rect.x && p.x < st.rect.x + st.rect.w && p.y > st.rect.y && p.y < st.rect.y + st.rect.h);
-        if (!s.insideHome || typeof p.x !== 'number' || typeof p.y !== 'number' || inside || (p.x === PREVIOUS_START.x && p.y === PREVIOUS_START.y)) s.pos = { ...(s.insideHome ? HOME_START : START) };
+        const inLockedHomePage = s.insideHome && !s.accessLinked && p.x >= 400 && p.x < 640 && p.y >= 120 && p.y < 280;
+        if (!s.insideHome || typeof p.x !== 'number' || typeof p.y !== 'number' || inside || inLockedHomePage || (p.x === PREVIOUS_START.x && p.y === PREVIOUS_START.y)) s.pos = { ...(s.insideHome ? ACCOUNT_START : START) };
         return s;
       }
     } catch (e) {}
@@ -1210,6 +1234,7 @@
     $title.textContent = translate(modal.step.title) + (screens.length > 1
       ? ` (${modal.index + 1}/${screens.length})`
       : '');
+    $('#modal-demo-create-btn').hidden = modal.stepId !== 'create' || !!state.done.create;
     $body.replaceChildren();
     s.render($body);
     $err.textContent = '';
@@ -1419,8 +1444,6 @@
   function syncSceneControls() {
     const inHome = !!state.insideHome;
     document.body.classList.toggle('entry-mode', !inHome);
-    $('#auto-create-btn').hidden = inHome || !!state.done.create;
-    $('#exit-gate-btn').hidden = !inHome;
     $('#quick-interact-btn').hidden = false;
     $('#screen-joystick').hidden = !joystickOpen;
   }
@@ -1431,10 +1454,9 @@
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     gateOpeningUntil = performance.now() + (reducedMotion ? 120 : 1800);
     SFX.gate();
-    $('#auto-create-btn').hidden = true;
     setTimeout(() => {
       state.insideHome = true;
-      state.pos = { ...HOME_START };
+      state.pos = { ...ACCOUNT_START };
       gateOpeningUntil = 0;
       save();
       syncSceneControls();
@@ -1456,23 +1478,34 @@
     openModal(makeLoginWindow(), 'login');
   }
 
+  function finishLeavingThroughGate() {
+    if (!state.insideHome || busy()) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    gateOpeningUntil = performance.now() + (reducedMotion ? 120 : 1800);
+    SFX.gate();
+    setTimeout(() => {
+      state.insideHome = false;
+      state.pos = { ...START };
+      gateOpeningUntil = 0;
+      save();
+      syncSceneControls();
+      updateCamera(true);
+    }, reducedMotion ? 120 : 1800);
+  }
+
   function leaveThroughGateWindow() {
     openModal({
       title: 'Leave through the gate?',
-      finishLabel: 'Leave Home Page',
+      finishLabel: 'Leave through the gate',
       cancelable: true,
       screens: [{
         render: b => b.append(
-          h('p', {}, 'Do you want to leave the Home Page and return to the entrance plaza? Your training progress and signed-in session will be kept.'),
-          h('button', { class: 'btn secondary', type: 'button', onclick: closeModal }, 'Stay on Home Page')
+          h('p', {}, 'Do you want to leave the plaza and return to the entrance? Your training progress and signed-in session will be kept.'),
+          h('button', { class: 'btn secondary', type: 'button', onclick: closeModal }, 'Stay in the plaza')
         )
       }],
       then: () => {
-        state.insideHome = false;
-        state.pos = { ...START };
-        save();
-        syncSceneControls();
-        updateCamera(true);
+        finishLeavingThroughGate();
       }
     });
   }
@@ -1528,11 +1561,17 @@
   // 10. MOVEMENT, VIRTUAL JOYSTICK, PATHFINDING, AND INTERACTION
   // ============================================================
   const isWalkTile = (c, r) => {
-    if (!state.insideHome && (c < 1 || c > 7 || r < 1 || r > 9)) return false;
+    if (!state.insideHome && (c < 1 || c > 7 || r < 10 || r > 17)) return false;
+    // Keep the Home Page plaza closed until congregation access is granted.
+    if (state.insideHome && !state.accessLinked && c >= 10 && c <= 15 && r >= 3 && r <= 6) return false;
     if (!(c >= 0 && r >= 0 && c < COLS && r < ROWS && (GRID[r][c] === '.' || GRID[r][c] === '='))) return false;
     const cx = c * T + T / 2;
     const cy = r * T + T / 2;
+    if (state.insideHome && HOME_PLAZA_BLOCKERS.some(b =>
+      cx >= b.x - PLAYER_RADIUS && cx <= b.x + b.w + PLAYER_RADIUS &&
+      cy >= b.y - PLAYER_RADIUS && cy <= b.y + b.h + PLAYER_RADIUS)) return false;
     return !AREA_PLAQUES.some(plaque => {
+      if (plaque.solid === false || (plaque.requiresAccess && !state.accessLinked)) return false;
       const b = plaqueBounds(plaque);
       return cx >= b.left - PLAYER_RADIUS && cx <= b.right + PLAYER_RADIUS && cy >= b.top - PLAYER_RADIUS && cy <= b.bottom + PLAYER_RADIUS;
     });
@@ -1582,6 +1621,7 @@
   function blockedAt(x, y) {
     if (personCollisionAt(x, y)) return true;
     if (AREA_PLAQUES.some(plaque => {
+      if (plaque.solid === false || (plaque.requiresAccess && !state.accessLinked)) return false;
       const b = plaqueBounds(plaque);
       return x + PLAYER_RADIUS > b.left && x - PLAYER_RADIUS < b.right && y + PLAYER_RADIUS > b.top && y - PLAYER_RADIUS < b.bottom;
     })) return true;
@@ -1853,7 +1893,11 @@
   function interact(stationId) {
     if (busy()) return;
     if (!stationId) { toast('Walk along the road to a building, then press E.'); return; }
-    if (stationId === 'login' && !state.insideHome) { enterThroughGate(); return; }
+    if (stationId === 'login') {
+      if (state.insideHome) leaveThroughGateWindow();
+      else enterThroughGate();
+      return;
+    }
     if (!stationVisible(stationId)) return;
     if (stationId === 'donate') {
       openModal({
@@ -2396,6 +2440,8 @@
 
   function createDemoAccountAutomatically() {
     if (state.insideHome || state.done.create) return;
+    $('#modal-demo-create-btn').hidden = true;
+    closeModal();
     const password = 'DemoPassphrase2026!';
     state.draft.identifier = 'email';
     state.draft.email = 'caleb.test@example.com';
@@ -2420,8 +2466,7 @@
   }
 
   $('#reset-btn').addEventListener('click', () => startTrainingOver(true));
-  $('#auto-create-btn').addEventListener('click', createDemoAccountAutomatically);
-  $('#exit-gate-btn').addEventListener('click', leaveThroughGateWindow);
+  $('#modal-demo-create-btn').addEventListener('click', createDemoAccountAutomatically);
 
   let dt = 1;
   let stepSoundTimer = 0;
@@ -2504,6 +2549,33 @@
       ctx.fillStyle = glow; ctx.fillRect(b.x - b.w, b.y - b.h, b.w * 3, b.h * 3);
     }
     ctx.textAlign = 'left';
+  }
+
+  function drawHomePlazaDetails() {
+    // Matching stone benches and warm lanterns make the broad paved square feel intentional.
+    for (const b of HOME_PLAZA_BLOCKERS.slice(0, 4)) {
+      ctx.fillStyle = 'rgba(25, 30, 27, .2)';
+      ctx.beginPath(); ctx.ellipse(b.x + b.w / 2, b.y + b.h + 5, b.w * .7, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#493b2d';
+      ctx.fillRect(b.x + 5, b.y + b.h - 1, 4, 9);
+      ctx.fillRect(b.x + b.w - 9, b.y + b.h - 1, 4, 9);
+      ctx.fillStyle = '#815c3c';
+      roundRect(b.x, b.y + 3, b.w, 8, 3); ctx.fill();
+      ctx.fillStyle = '#c59a64';
+      for (let i = 0; i < 4; i++) ctx.fillRect(b.x + 4 + i * (b.w - 10) / 4, b.y + 4, 2, 6);
+    }
+    for (const b of HOME_PLAZA_BLOCKERS.slice(4)) {
+      const x = b.x + b.w / 2, y = b.y + b.h / 2;
+      ctx.fillStyle = 'rgba(255, 220, 125, .16)';
+      ctx.beginPath(); ctx.arc(x, y - 8, 21, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4e5149'; ctx.fillRect(x - 2, y - 8, 4, 31);
+      ctx.fillStyle = '#d7d2bd';
+      ctx.beginPath(); ctx.arc(x, y - 10, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd978';
+      ctx.beginPath(); ctx.arc(x, y - 10, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#62645a';
+      ctx.beginPath(); ctx.ellipse(x, y + 23, 8, 3, 0, 0, Math.PI * 2); ctx.fill();
+    }
   }
 
   function shadeHex(hex, percent) {
@@ -2860,6 +2932,7 @@
     }
 
     if (state.insideHome) {
+    drawHomePlazaDetails();
     const fx = FOUNTAIN.x + FOUNTAIN.w / 2;
     const fy = FOUNTAIN.y + FOUNTAIN.h / 2;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
@@ -2908,13 +2981,6 @@
       ctx.beginPath(); ctx.arc(jx, jy, 2.1, 0, Math.PI * 2); ctx.fill();
     }
 
-    ctx.fillStyle = 'rgba(24, 30, 22, 0.78)';
-    roundRect(fx - 64, FOUNTAIN.y - 26, 128, 18, 4);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(translate('Kingdom Hall Garden'), fx, FOUNTAIN.y - 13);
     }
 
     for (const [id, s] of Object.entries(STATIONS)) {
@@ -2946,6 +3012,7 @@
 
   function drawAreaPlaques() {
     for (const plaque of AREA_PLAQUES) {
+      if (plaque.requiresAccess && !state.accessLinked) continue;
       const { x, y, title, style } = plaque;
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
@@ -3946,7 +4013,7 @@
     ctx.fillStyle = '#a94d36'; ctx.beginPath(); ctx.moveTo(kioskX - 50, kioskY - 8); ctx.lineTo(kioskX, kioskY - 39); ctx.lineTo(kioskX + 50, kioskY - 8); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#7d3828'; ctx.fillRect(kioskX - 8, kioskY + 15, 16, 27);
     ctx.fillStyle = '#fff5db'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(translate('Create Account'), kioskX, kioskY + 7, 75);
+    ctx.fillText(translate('Account Registration Desk'), kioskX, kioskY + 7, 110);
 
     const gx = VW * .73, gy = height * .44;
     const opening = gateOpeningUntil > now ? clamp(1 - (gateOpeningUntil - now) / 1800, 0, 1) : 0;

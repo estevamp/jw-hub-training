@@ -49,16 +49,10 @@ main.actions-hidden {
   background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
   padding: 6px; display: grid; gap: 6px;
 }
-.auto-create[hidden], .exit-gate[hidden] { display: none; }
-.auto-create {
-  position: absolute; left: 14px; top: 14px; z-index: 5;
-  min-height: 34px; padding: 4px 9px; font-size: .8rem;
-  border-color: #d6d0c4; background: rgba(255,255,255,.92); color: #34495e;
-}
-.exit-gate {
-  position: absolute; right: 16px; top: 16px; z-index: 5;
-  border-color: #f4d27b; background: rgba(45, 35, 23, .92); color: #ffe8a5;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
+.modal-demo-create[hidden] { display: none; }
+.modal-demo-create {
+  flex: 0 0 auto; width: 34px; min-width: 34px; height: 34px;
+  padding: 0; font-size: 1rem;
 }
 body.entry-mode #actions-btn, body.entry-mode .mobile-role-switcher { display: none !important; }
 body.entry-mode #actions-panel { display: none !important; }
@@ -183,8 +177,6 @@ body.portrait-mode canvas {
     right: calc(14px + env(safe-area-inset-right, 0px));
     bottom: calc(70px + env(safe-area-inset-bottom, 0px)); width: 58px; height: 58px; font-size: 1.1rem;
   }
-  .auto-create { left: 8px; top: 8px; min-height: 32px; font-size: .73rem; }
-  .exit-gate { right: 10px; top: 10px; min-height: 34px; padding: 4px 8px; font-size: .78rem; }
   .screen-joystick {
     right: calc(3% + env(safe-area-inset-right, 0px));
     bottom: calc(4% + env(safe-area-inset-bottom, 0px));
