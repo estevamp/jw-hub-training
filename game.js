@@ -1494,7 +1494,7 @@
     const duration = reducedMotion ? 1 : 2100;
     const delay = reducedMotion ? 0 : 520;
 
-    gateOpeningStartedAt = now;
+    gateOpeningStartedAt = now - (reducedMotion ? 720 : 0);
     gateOpeningUntil = now + delay + duration + 260;
     gateTransition = {
       entering, route, moveAt: now + delay,
