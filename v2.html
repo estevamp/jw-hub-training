@@ -14,10 +14,10 @@
   </header>
   <main class="game-layout">
     <section class="viewport-card" aria-label="Mundo do jogo">
-      <canvas id="world" width="512" height="320" aria-label="Mundo isométrico. Use WASD ou as setas para caminhar e E para interagir."></canvas>
+      <canvas id="world" width="512" height="320" aria-label="Mundo isométrico. Use WASD ou as setas para caminhar e clique no convite amarelo para interagir."></canvas>
       <div class="world-vignette" aria-hidden="true"></div>
       <div class="location-tag"><span class="location-dot"></span><span id="location-label">Entrada do complexo</span></div>
-      <button class="interact-prompt" id="interact-prompt" type="button" hidden><kbd>E</kbd><span id="prompt-label">Conversar</span></button>
+      <button class="interact-prompt" id="interact-prompt" type="button" hidden><span class="interact-dot" aria-hidden="true"></span><span id="prompt-label">Conversar</span></button>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
       <div class="touch-controls" aria-label="Controles de movimento"><button data-dir="up" aria-label="Mover para cima">▲</button><div><button data-dir="left" aria-label="Mover para a esquerda">◀</button><button data-dir="down" aria-label="Mover para baixo">▼</button><button data-dir="right" aria-label="Mover para a direita">▶</button></div></div>
     </section>
@@ -27,7 +27,7 @@
       <p id="quest-copy">O caminho para o JW Hub começa no guichê de cadastro.</p>
       <div class="quest-step"><div class="step-line"><span class="step-dot active" id="step-account">1</span><span class="step-connector"></span><span class="step-dot" id="step-gate">2</span><span class="step-connector"></span><span class="step-dot" id="step-plaza">3</span></div><div class="step-captions"><span>Cadastro</span><span>Portaria</span><span>Praça</span></div></div>
       <div class="objective-card"><span class="objective-icon">⌖</span><div><small>OBJETIVO ATUAL</small><strong id="objective">Encontre o guichê de cadastro</strong></div></div>
-      <div class="controls-note"><span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span><span class="or">ou</span><span class="keycap">↑</span><span class="keycap">←</span><span class="keycap">↓</span><span class="keycap">→</span><small>mover</small><span class="keycap interact-key">E</span><small>interagir</small></div>
+      <div class="controls-note"><span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span><span class="or">ou</span><span class="keycap">↑</span><span class="keycap">←</span><span class="keycap">↓</span><span class="keycap">→</span><small>mover</small><span class="interact-dot" aria-hidden="true"></span><small>interagir</small></div>
       <div class="inventory" id="inventory"><div class="inventory-title">MOCHILA <span>itens da jornada</span></div><div class="inventory-items" id="inventory-items"><span class="empty-item">Ainda vazia</span></div></div>
       <button class="restart-button" id="restart-button" type="button">↺ Reiniciar jornada</button>
       <a class="old-version-link" href="index.html">Voltar à versão original</a>

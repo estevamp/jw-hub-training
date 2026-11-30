@@ -209,6 +209,9 @@ body.portrait-mode .stage { max-width: 520px; }
 .dialog-head h2::before { content: '✦'; color: #d8aa4b; margin-right: 9px; }
 .dialog-head .btn { border-radius: 50%; width: 36px; min-width: 36px; height: 36px; padding: 0; }
 .dialog-body { margin: 15px 0; display: grid; gap: 13px; }
+.information-content { display: grid; gap: 5px; }
+.information-content h3 { margin: 4px 0 0; }
+.information-content p { margin: 0; }
 .dialog-foot { display: flex; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid rgba(216, 170, 75, .3); }
 .dialog-foot .btn { min-width: 96px; min-height: 42px; border-radius: 10px; font-weight: 700; box-shadow: 0 3px 0 rgba(0, 0, 0, .2); }
 .dialog-foot .btn:not(.secondary) { border-color: #d8aa4b; background: linear-gradient(#e7bd63, #c79232); color: #282015; }

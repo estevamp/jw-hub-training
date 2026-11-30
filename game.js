@@ -1285,7 +1285,7 @@
 
   function showHelpInGameBubble() {
     speechBubble.visible = true;
-    instructionText = 'Use the joystick to move, tap a building to walk there, or press E to interact.';
+    instructionText = 'Use the joystick to move, tap a building to walk there, then click the yellow interaction prompt when it appears.';
     $('#stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
@@ -1427,12 +1427,14 @@
       title: 'Information Point',
       finishLabel: 'Close',
       screens: [{ render: b => b.append(
-        h('h3', {}, 'How to play'),
-        h('p', {}, 'Walk with the arrow keys or WASD, or drag the on-screen joystick. Tap an open path to walk there. Tap a place to walk to it, then tap it again or press E when nearby to interact.'),
-        h('p', {}, 'Each little house represents an operation you will need to perform on the JW Hub website.'),
-        h('p', {}, 'Switch characters with the buttons below the map, or use keys 1–4. On a phone, drag the map to move.'),
-        h('h3', {}, `Current task · ${ROLE_LABEL[state.activeRole]}`),
-        h('p', {}, task)
+        h('div', { class: 'information-content' },
+          h('h3', {}, 'How to play'),
+          h('p', {}, 'Walk with the arrow keys or WASD, or drag the on-screen joystick. Tap an open path to walk there. Tap a place to walk to it, then click the yellow interaction prompt when it appears.'),
+          h('p', {}, 'Each little house represents an operation you will need to perform on the JW Hub website.'),
+          h('p', {}, 'Switch characters with the buttons below the map, or use keys 1–4. On a phone, drag the map to move.'),
+          h('h3', {}, `Current task · ${ROLE_LABEL[state.activeRole]}`),
+          h('p', {}, task)
+        )
       ) }]
     });
   }
@@ -1702,7 +1704,9 @@
   // 10. MOVEMENT, VIRTUAL JOYSTICK, PATHFINDING, AND INTERACTION
   // ============================================================
   const isWalkTile = (c, r) => {
-    if (!state.insideHome && (c < 11 || c > 17 || r < 10 || r > 17)) return false;
+    // Before entering, keep the player on the sidewalk and lawn in front of
+    // the gate. This includes the approach beside the registration desk.
+    if (!state.insideHome && (c < 11 || c > 17 || r < 15 || r > 17)) return false;
     // Players and NPCs cannot enter the outside apron from inside the Home Page.
     // The gate cutscene bypasses tile movement and opens this area only after exit.
     if (state.insideHome && c >= GATE_FRONT_APRON.c1 && c <= GATE_FRONT_APRON.c2 &&
@@ -1729,6 +1733,12 @@
   };
 
   const walkableAt = (px, py) => isWalkTile(Math.floor(px / T), Math.floor(py / T));
+
+  const touchesPreGateBoundary = (x, y) =>
+    x - PLAYER_RADIUS < GATE_FRONT_APRON.c1 * T ||
+    x + PLAYER_RADIUS >= (GATE_FRONT_APRON.c2 + 1) * T ||
+    y - PLAYER_RADIUS < GATE_FRONT_APRON.r1 * T ||
+    y + PLAYER_RADIUS >= (GATE_FRONT_APRON.r2 + 1) * T;
 
   const PERSON_COLLISION_DISTANCE = PLAYER_RADIUS + 12;
 
@@ -1792,7 +1802,13 @@
   function tryMove(ax, ay) {
     const nx = state.pos.x + ax;
     const ny = state.pos.y + ay;
-    if (blockedAt(nx, ny)) return false;
+    if (blockedAt(nx, ny)) {
+      if (!state.insideHome && !touchesPreGateBoundary(state.pos.x, state.pos.y) &&
+          touchesPreGateBoundary(nx, ny)) {
+        toast('Restricted area - access through the main gate.');
+      }
+      return false;
+    }
     state.pos.x = nx;
     state.pos.y = ny;
     return true;
@@ -1835,7 +1851,8 @@
   }
 
   function triggerWrongLocation(stationId, message) {
-    wrongAlert = { stationId, message, until: performance.now() + 3400 };
+    wrongAlert = { stationId, until: performance.now() + 3400 };
+    toast(message);
     SFX.error();
   }
 
@@ -2077,7 +2094,7 @@
 
   function interact(stationId) {
     if (busy()) return;
-    if (!stationId) { toast('Walk along the road to a building, then press E.'); return; }
+    if (!stationId) { toast('Walk along the road to a building, then click the yellow interaction prompt.'); return; }
     if (stationId === 'login') {
       if (state.insideHome) leaveThroughGateWindow();
       else enterThroughGate();
@@ -3194,8 +3211,7 @@
       }
     }
 
-    if (state.insideHome) {
-    drawHomePlazaDetails();
+    if (state.insideHome) drawHomePlazaDetails();
     const fx = FOUNTAIN.x + FOUNTAIN.w / 2;
     const fy = FOUNTAIN.y + FOUNTAIN.h / 2;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
@@ -3242,8 +3258,6 @@
       const jx = fx + Math.cos(ang) * 5.5;
       const jy = fy - 8 - ((now / 110 + i * 4) % 16) + Math.sin(ang) * 2;
       ctx.beginPath(); ctx.arc(jx, jy, 2.1, 0, Math.PI * 2); ctx.fill();
-    }
-
     }
 
     for (const [id, s] of Object.entries(STATIONS)) {
@@ -4701,9 +4715,7 @@
 
     const near = !state.insideHome || isModalOpen() ? null : nearestWanderer();
     for (const p of people) {
-      if (p.isPlayer && wrongAlert && now <= wrongAlert.until && !isModalOpen()) {
-        drawBalloon(wrongAlert.message, p.x, p.y - 62, true);
-      } else if (p.role === 'publisher' && now < celebrateUntil) {
+      if (p.role === 'publisher' && now < celebrateUntil && !wrongAlert) {
         drawBalloon('Application approved!', p.x, p.y - 62);
       } else if (p.npc) {
         const text = npcBalloon(p.npc);
