@@ -42,7 +42,7 @@
     helpdesk: 'Help Desk'
   };
   const ROLE_COLOR = {
-    publisher: '#6fa3d8', secretary: '#c9ced6', overseer: '#3a4150', helpdesk: '#8e5bb5'
+    publisher: '#d94f8c', secretary: '#c9ced6', overseer: '#3a4150', helpdesk: '#8e5bb5'
   };
   const MEDAL_ROLES = ['publisher', 'secretary', 'overseer', 'helpdesk'];
   const MEDAL_LETTER = { publisher: 'C', secretary: 'S', overseer: 'O', helpdesk: 'H' };

@@ -24,7 +24,7 @@
   const H = ROWS * T;
   const TOP_BAR_H = 60;
   // Compact RPG-style status and objective header above the playfield.
-  const HUD_H = 126;
+  const HUD_H = 138;
 
   let portraitMode = window.matchMedia('(max-width: 768px)').matches;
   try {
@@ -1476,6 +1476,8 @@
 
   function applyHandover(roleTo, stationId) {
     const from = state.activeRole;
+    // Any character resumes exactly where they were left when control moved away from them.
+    const parkedSpot = state.npcs.find(n => n.role === roleTo) || null;
     if (from !== roleTo) {
       state.npcs = state.npcs.filter(n => n.role !== roleTo && n.role !== from);
       state.npcs.push({ role: from, x: state.pos.x, y: state.pos.y, facing: motion.facing });
@@ -1486,8 +1488,13 @@
       publisherCelebrationPending = false;
     }
     const s = STATIONS[stationId];
-    state.pos = handoverPosition(stationId);
-    motion.facing = facingFor(s.rect.x + s.rect.w / 2 - state.pos.x, s.rect.y + s.rect.h / 2 - state.pos.y, motion.facing);
+    if (parkedSpot) {
+      state.pos = { x: parkedSpot.x, y: parkedSpot.y };
+      motion.facing = parkedSpot.facing || motion.facing;
+    } else {
+      state.pos = handoverPosition(stationId);
+      motion.facing = facingFor(s.rect.x + s.rect.w / 2 - state.pos.x, s.rect.y + s.rect.h / 2 - state.pos.y, motion.facing);
+    }
     autoPath = null;
     focus = { x: s.rect.x + s.rect.w / 2, y: s.rect.y + s.rect.h / 2, until: performance.now() + 1800 };
     save();
@@ -2526,6 +2533,12 @@
     const sx = (e.clientX - r.left) * (VW / r.width);
     const sy = (e.clientY - r.top) * (CANVAS_H / r.height);
     if (sy < HUD_H) {
+      const hb = hintButtonRect;
+      if (hb && sx >= hb.x - 4 && sx <= hb.x + hb.size + 4 && sy >= hb.y - 4 && sy <= hb.y + hb.size + 4) {
+        const stepId = currentStepId();
+        if (stepId) openInfo('Hint', STEPS[stepId].hint);
+        return;
+      }
       if (sy >= TOP_BAR_H) handleTapAt(sx, sy);
       return;
     }
@@ -4053,7 +4066,7 @@
       villager2:'#1d1410', villager3:'#8a5a2b'
     }[role] || '#34251c';
     const shirt = {
-      publisher:'#6fa3d8', secretary:'#f4f4f4', overseer:'#2b2f3a',
+      publisher:'#d94f8c', secretary:'#f4f4f4', overseer:'#2b2f3a',
       helpdesk:'#8e5bb5', villager1:'#e07a5f', villager2:'#81b29a', villager3:'#f2cc8f'
     }[role] || '#668b75';
     const pants = role === 'overseer' ? '#2b2f3a' : (role === 'villager3' ? '#5b6b8a' : '#3d4451');
@@ -4484,104 +4497,216 @@
     }
   }
 
+  // Shrinks text with an ellipsis until it fits in maxW (uses the current ctx.font).
+  function fitText(text, maxW) {
+    if (ctx.measureText(text).width <= maxW) return text;
+    let t = text;
+    while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+    return t.trimEnd() + '…';
+  }
+
+  let hintButtonRect = null;
+
   function drawHUD(role, target) {
     const id = currentStepId();
     const step = id ? STEPS[id] : null;
     const flow = flowSequence();
     const doneCount = flow.filter(sid => state.done[sid]).length;
+    const compact = VW < 480;
 
     ctx.fillStyle = '#1c1f26';
     ctx.fillRect(0, 0, VW, HUD_H);
 
-    const leftW = Math.min(236, Math.floor(VW * 0.48));
-    ctx.fillStyle = 'rgba(255,255,255,0.06)';
-    roundRect(6, 6, leftW - 4, 48, 10);
+    // Two status cards share the full width: character on the left, quest progress on the right.
+    const cardY = 6, cardH = 50, gap = 8;
+    const leftW = Math.floor((VW - 12 - gap) * (compact ? 0.42 : 0.34));
+    const qx = 6 + leftW + gap;
+    const qw = VW - 6 - qx;
+
+    ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    roundRect(6, cardY, leftW, cardH, 10);
     ctx.fill();
     ctx.fillStyle = ROLE_COLOR[role];
     ctx.beginPath();
-    ctx.arc(24, 30, 14, 0, Math.PI * 2);
+    ctx.arc(26, cardY + cardH / 2, 15, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#f0c040';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.fillStyle = role === 'secretary' ? '#1c1f26' : '#ffffff';
+    ctx.font = 'bold 13px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`${level()}`, 24, 34);
+    ctx.fillText(`${level()}`, 26, cardY + cardH / 2 + 5);
     ctx.textAlign = 'left';
-    ctx.font = 'bold 12px system-ui, sans-serif';
-    ctx.fillText(clip(translate(ROLE_LABEL[role]), VW < 420 ? 13 : 18), 44, 25);
-    ctx.font = '11px system-ui, sans-serif';
-    ctx.fillStyle = '#cfd8e3';
-    ctx.fillText(translate(`Lv ${level()} · ${state.xp} XP`), 44, 43);
-
-    const qx = VW - leftW + 2;
-    const qw = leftW - 8;
-    ctx.fillStyle = 'rgba(255,255,255,0.06)';
-    roundRect(qx, 6, qw, 48, 10);
-    ctx.fill();
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#f0c040';
-    ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.fillText(clip(translate(`[QUEST] ${step ? step.title : 'Complete'}`), VW < 420 ? 21 : 34), qx + 8, 23);
-    const barW = Math.max(36, qw - 54);
-    ctx.fillStyle = 'rgba(255,255,255,0.2)';
-    ctx.fillRect(qx + 8, 36, barW, 6);
-    ctx.fillStyle = '#7bd389';
-    ctx.fillRect(qx + 8, 36, barW * (doneCount / flow.length), 6);
+    const nameX = 48;
+    const nameW = leftW - (nameX - 6) - 8;
+    let roleText = translate(ROLE_LABEL[role]);
+    if (compact) roleText = roleText.replace(/\s*\(.*\)\s*$/, '');
     ctx.fillStyle = '#ffffff';
-    ctx.font = '11px system-ui, sans-serif';
-    ctx.fillText(`${doneCount}/${flow.length}`, qx + 12 + barW, 43);
+    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.fillText(fitText(roleText, nameW), nameX, cardY + 21);
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.fillStyle = '#cfd8e3';
+    ctx.fillText(fitText(translate(`Lv ${level()} · ${state.xp} XP`), nameW), nameX, cardY + 40);
 
-    if (VW >= 720) {
-      const bw = 260;
-      ctx.fillStyle = 'rgba(120, 70, 30, 0.9)';
-      roundRect(VW / 2 - bw / 2, 6, bw, 38, 10);
+    ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    roundRect(qx, cardY, qw, cardH, 10);
+    ctx.fill();
+    ctx.fillStyle = '#f0c040';
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.fillText(fitText(translate(`[QUEST] ${step ? step.title : 'Complete'}`), qw - 20), qx + 10, cardY + 21);
+    const countText = `${doneCount}/${flow.length}`;
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    const countW = ctx.measureText(countText).width;
+    const barW = Math.max(36, qw - 20 - countW - 10);
+    const barY = cardY + 31;
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    roundRect(qx + 10, barY, barW, 9, 4.5);
+    ctx.fill();
+    if (doneCount > 0) {
+      ctx.fillStyle = '#7bd389';
+      roundRect(qx + 10, barY, Math.max(9, barW * (doneCount / flow.length)), 9, 4.5);
       ctx.fill();
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ffe9a8';
-      ctx.font = 'bold 14px system-ui, sans-serif';
-      ctx.fillText(translate('JW Hub Village'), VW / 2, 25);
-      ctx.textBaseline = 'alphabetic';
     }
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(countText, qx + 10 + barW + 10, barY + 9);
 
-    drawObjectivePanel();
+    drawObjectivePanel(!!step, target);
   }
 
-  function drawObjectivePanel() {
+  let lastObjectiveText = null;
+  let objectiveChangedAt = 0;
+
+  function drawObjectivePanel(canHint, target) {
     const compact = VW < 480;
-    const panelW = Math.min(VW - 20, compact ? 560 : 760);
-    const panelH = compact ? 52 : 54;
-    const x = (VW - panelW) / 2;
-    const y = TOP_BAR_H + 5;
+    const panelW = VW - 12;
+    const panelH = 72;
+    const x = 6;
+    const y = 62;
     ctx.save();
     ctx.fillStyle = 'rgba(35, 48, 66, 0.96)';
     roundRect(x, y, panelW, panelH, 11);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(240, 192, 64, 0.72)';
-    ctx.lineWidth = 1;
+    // The border pulses briefly whenever the objective text changes.
+    const message = translate(instructionText || 'Explore the village and follow your quest.');
+    const nowMs = performance.now();
+    if (message !== lastObjectiveText) {
+      if (lastObjectiveText !== null) objectiveChangedAt = nowMs;
+      lastObjectiveText = message;
+    }
+    const pulse = Math.max(0, 1 - (nowMs - objectiveChangedAt) / 1600);
+    const wave = pulse * (0.5 + 0.5 * Math.sin((nowMs - objectiveChangedAt) / 110));
+    ctx.strokeStyle = `rgba(255, 214, 90, ${0.72 + 0.28 * wave})`;
+    ctx.lineWidth = 1 + 2.5 * wave;
     ctx.stroke();
     ctx.fillStyle = '#f0c040';
     roundRect(x + 8, y + 8, 3, panelH - 16, 2);
     ctx.fill();
 
-    const badgeSize = compact ? 34 : 38;
-    drawJwHubBadge(x + 16, y + (panelH - badgeSize) / 2, badgeSize);
-    const textX = x + badgeSize + 28;
-    const textW = panelW - badgeSize - 42;
-    ctx.textAlign = 'center';
+    const badgeSize = compact ? 34 : 40;
+    drawJwHubBadge(x + 18, y + (panelH - badgeSize) / 2, badgeSize);
+
+    const hintSize = 34;
+    hintButtonRect = canHint ? { x: x + panelW - hintSize - 10, y: y + (panelH - hintSize) / 2, size: hintSize } : null;
+    const textX = x + badgeSize + 32;
+    const textW = panelW - badgeSize - 44 - (canHint ? hintSize + 10 : 0);
+
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#f0c040';
-    ctx.font = 'bold 9px system-ui, sans-serif';
-    ctx.fillText(translate('CURRENT OBJECTIVE'), textX + textW / 2, y + 14);
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.fillText(translate('CURRENT OBJECTIVE'), textX, y + 14);
+
+    // Longest font that fits the message in the available lines (3 on phones, 2 on wide screens).
+    const maxLines = compact ? 3 : 2;
+    let size = compact ? 13 : 15;
+    let lines;
+    for (;;) {
+      ctx.font = `${size}px system-ui, sans-serif`;
+      lines = wrapLines(message, textW);
+      if (lines.length <= maxLines || size <= 10) break;
+      size -= 1;
+    }
+    if (lines.length > maxLines) {
+      lines = lines.slice(0, maxLines);
+      lines[maxLines - 1] = fitText(lines[maxLines - 1] + ' …', textW);
+    }
+    const lineH = Math.round(size * 1.2);
+    const top = y + 24 + ((panelH - 30) - lines.length * lineH) / 2;
     ctx.fillStyle = '#f4f6fa';
-    ctx.font = `${compact ? 11 : 13}px system-ui, sans-serif`;
-    const lines = wrapLines(translate(instructionText || 'Explore the village and follow your quest.'), textW);
-    const shown = lines.slice(0, compact ? 2 : 2);
-    const lineH = compact ? 13 : 15;
-    const startY = y + 34 - ((shown.length - 1) * lineH) / 2;
-    shown.forEach((line, i) => ctx.fillText(line, textX + textW / 2, startY + i * lineH));
+    // Highlight the target place name in yellow.
+    let hs = -1, he = -1;
+    const station = target && STATIONS[target];
+    const curId = currentStepId();
+    const candidates = [station && station.label, curId && STEPS[curId].title]
+      .filter(Boolean).map(t => translate(t)).sort((p, q) => q.length - p.length);
+    for (const label of candidates) {
+      const at = message.toLowerCase().indexOf(label.toLowerCase());
+      if (at >= 0) { hs = at; he = at + label.length; break; }
+    }
+    let offset = 0;
+    lines.forEach((line, i) => {
+      const ly = top + lineH * (i + 0.5);
+      const a = Math.max(hs, offset), b = Math.min(he, offset + line.length);
+      if (hs >= 0 && a < b && !line.endsWith('…')) {
+        const pre = line.slice(0, a - offset), mid = line.slice(a - offset, b - offset), post = line.slice(b - offset);
+        const preW = ctx.measureText(pre).width;
+        ctx.fillStyle = '#f4f6fa';
+        ctx.fillText(pre, textX, ly);
+        ctx.font = `bold ${size}px system-ui, sans-serif`;
+        ctx.fillStyle = '#ffd23f';
+        ctx.fillText(mid, textX + preW, ly);
+        const midW = ctx.measureText(mid).width;
+        ctx.font = `${size}px system-ui, sans-serif`;
+        ctx.fillStyle = '#f4f6fa';
+        ctx.fillText(post, textX + preW + midW, ly);
+      } else {
+        ctx.fillStyle = '#f4f6fa';
+        ctx.fillText(line, textX, ly);
+      }
+      offset += line.length + 1;
+    });
+
+    // Direction arrow and distance to the next place (inside the village only).
+    if (state.insideHome && station && stationVisible(target)) {
+      const tx = station.rect.x + station.rect.w / 2, ty = station.rect.y + station.rect.h / 2;
+      const ddx = tx - state.pos.x, ddy = ty - state.pos.y;
+      const dist = Math.hypot(ddx, ddy) / T;
+      if (dist >= 1.5) {
+        const right = (hintButtonRect ? hintButtonRect.x : x + panelW - 10) - 10;
+        ctx.font = 'bold 11px system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffd23f';
+        const txt = `${Math.round(dist)} m`;
+        ctx.fillText(txt, right, y + 14);
+        const tw = ctx.measureText(txt).width;
+        ctx.save();
+        ctx.translate(right - tw - 11, y + 14);
+        ctx.rotate(Math.atan2(ddy, ddx));
+        ctx.beginPath();
+        ctx.moveTo(6, 0); ctx.lineTo(-4, -5); ctx.lineTo(-1.5, 0); ctx.lineTo(-4, 5); ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        ctx.textAlign = 'left';
+      }
+    }
+
+    if (hintButtonRect) {
+      const r = hintButtonRect;
+      ctx.fillStyle = 'rgba(240, 192, 64, 0.18)';
+      ctx.beginPath(); ctx.arc(r.x + r.size / 2, r.y + r.size / 2, r.size / 2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(240, 192, 64, 0.8)';
+      ctx.stroke();
+      // Light bulb icon drawn as vectors so it looks the same on every platform.
+      const cx = r.x + r.size / 2, cy = r.y + r.size / 2;
+      ctx.fillStyle = '#ffd23f';
+      ctx.beginPath(); ctx.arc(cx, cy - 2, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c9a227';
+      roundRect(cx - 3.5, cy + 4, 7, 3, 1.5); ctx.fill();
+      roundRect(cx - 2.5, cy + 8, 5, 2.5, 1.2); ctx.fill();
+      ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(cx - 1, cy - 3, 4, Math.PI * 1.1, Math.PI * 1.55); ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -4780,7 +4905,7 @@
         : { publisher: 'Caleb', secretary: 'Sec', overseer: 'CO', helpdesk: 'Helpdesk' };
       const status = translate(active ? 'Playing now' : (needed ? 'Needed for the next step' : (parked ? 'Waiting on the map' : 'Not on the map yet')));
       const avatarColors = {
-        publisher: ['#5a3b22', '#6fa3d8', '#e0b48a'],
+        publisher: ['#5a3b22', '#d94f8c', '#e0b48a'],
         secretary: ['#8d8f93', '#f4f4f4', '#e0b48a'],
         overseer: ['#5b5f66', '#262b38', '#e0b48a'],
         helpdesk: ['#4a2c1d', '#8e5bb5', '#e0b48a'],

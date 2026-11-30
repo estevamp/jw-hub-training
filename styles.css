@@ -51,7 +51,7 @@ main.actions-hidden {
   background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
   padding: 6px; display: grid; gap: 6px;
 }
-.modal-demo-create[hidden] { display: none; }
+.btn.modal-demo-create[hidden] { display: none; }
 .modal-demo-create {
   flex: 0 0 auto; width: 34px; min-width: 34px; height: 34px;
   padding: 0; font-size: 1rem;
@@ -137,7 +137,8 @@ body.portrait-mode .stage { max-width: 520px; }
 
 @media (max-width: 768px) {
   header { padding: 6px 8px; gap: 4px; }
-  header h1 { font-size: 0.88rem; }
+  header { justify-content: flex-end; }
+  header h1 { display: none; }
   .btn.icon-btn { min-width: 32px; width: 32px; height: 32px; min-height: 32px; font-size: 0.88rem; }
   main, main.actions-hidden {
     grid-template-columns: 1fr;
@@ -208,7 +209,8 @@ body.portrait-mode .stage { max-width: 520px; }
 .dialog-head h2 { margin: 0; font-size: 1.18rem; line-height: 1.25; letter-spacing: .01em; }
 .dialog-head h2::before { content: '✦'; color: #d8aa4b; margin-right: 9px; }
 .dialog-head .btn { border-radius: 50%; width: 36px; min-width: 36px; height: 36px; padding: 0; }
-.dialog-body { margin: 15px 0; display: grid; gap: 13px; }
+.dialog-body { margin: 12px 0; display: grid; gap: 8px; }
+.dialog-body p, .dialog-body h3 { margin: 0; }
 .information-content { display: grid; gap: 5px; }
 .information-content h3 { margin: 4px 0 0; }
 .information-content p { margin: 0; }
