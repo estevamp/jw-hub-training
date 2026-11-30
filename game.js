@@ -138,6 +138,8 @@
   // The southern apron is the exterior sidewalk in front of the main gate.
   // It is accessible only after the scripted gate transition changes insideHome.
   const GATE_FRONT_APRON = { c1: 11, c2: 17, r1: 15, r2: 17 };
+  // Before the gate the player may also walk east along the sidewalk to the Donate house.
+  const PRE_GATE_WALK = { c1: 11, c2: 21, r1: 15, r2: 17 };
   const isGateFrontApron = (x, y) =>
     Number.isFinite(x) && Number.isFinite(y) &&
     x >= GATE_FRONT_APRON.c1 * T && x < (GATE_FRONT_APRON.c2 + 1) * T &&
@@ -151,7 +153,7 @@
     login:        { label: 'Entrance Gate', kind: 'gate', roof: '#c9772e', building: { c1: 14, r1: 13, c2: 15, r2: 14 } },
     access:       { label: 'Request More Access', roof: '#a8473f', building: { c1: 2, r1: 10, c2: 3, r2: 11 } },
     applications: { label: 'Create Application', roof: '#8c5a2b', building: { c1: 3, r1: 3, c2: 4, r2: 4 } },
-    donate:       { label: 'Donate', kind: 'donate', roof: '#54866a', building: { c1: 6, r1: 14, c2: 7, r2: 15 } },
+    donate:       { label: 'Donate', kind: 'donate', roof: '#54866a', building: { c1: 19, r1: 14, c2: 20, r2: 15 } },
 
     // Elders' Square is north of the fountain; CO review is at CO's corner in the northeast.
     accessreq:    { label: 'Access Requests (Congregation)', roof: '#2f6fb0', building: { c1: 12, r1: 2, c2: 13, r2: 3 } },
@@ -174,11 +176,11 @@
 
   function stationVisible(id) {
     if (id === 'login') return true;
+    if (id === 'donate') return true;
     if (!state.insideHome) return id === 'signup';
     if (id === 'signup') return false;
     if (['helpdesk', 'helpdeskPhone', 'phone', 'info', 'board'].includes(id)) return true;
     if (id === 'access') return true;
-    if (id === 'donate') return !!state.accessLinked;
     if (!state.done.requestAccess) return false;
     const currentId = currentStepId();
     const step = currentId ? STEPS[currentId] : null;
@@ -1746,7 +1748,7 @@
   const isWalkTile = (c, r) => {
     // Before entering, keep the player on the sidewalk and lawn in front of
     // the gate. This includes the approach beside the registration desk.
-    if (!state.insideHome && (c < 11 || c > 17 || r < 15 || r > 17)) return false;
+    if (!state.insideHome && (c < PRE_GATE_WALK.c1 || c > PRE_GATE_WALK.c2 || r < PRE_GATE_WALK.r1 || r > PRE_GATE_WALK.r2)) return false;
     // Players and NPCs cannot enter the outside apron from inside the Home Page.
     // The gate cutscene bypasses tile movement and opens this area only after exit.
     if (state.insideHome && c >= GATE_FRONT_APRON.c1 && c <= GATE_FRONT_APRON.c2 &&
@@ -1775,10 +1777,10 @@
   const walkableAt = (px, py) => isWalkTile(Math.floor(px / T), Math.floor(py / T));
 
   const touchesPreGateBoundary = (x, y) =>
-    x - PLAYER_RADIUS < GATE_FRONT_APRON.c1 * T ||
-    x + PLAYER_RADIUS >= (GATE_FRONT_APRON.c2 + 1) * T ||
-    y - PLAYER_RADIUS < GATE_FRONT_APRON.r1 * T ||
-    y + PLAYER_RADIUS >= (GATE_FRONT_APRON.r2 + 1) * T;
+    x - PLAYER_RADIUS < PRE_GATE_WALK.c1 * T ||
+    x + PLAYER_RADIUS >= (PRE_GATE_WALK.c2 + 1) * T ||
+    y - PLAYER_RADIUS < PRE_GATE_WALK.r1 * T ||
+    y + PLAYER_RADIUS >= (PRE_GATE_WALK.r2 + 1) * T;
 
   const PERSON_COLLISION_DISTANCE = PLAYER_RADIUS + 12;
 
@@ -2132,6 +2134,45 @@
     }
   }
 
+  // Donations are open to everyone; recurring donations need a jw.org account.
+  function openDonate() {
+    const hasAccount = !!state.done.create;
+    state.draft.donateType = 'once';
+    state.draft.donateAmount = '';
+    openModal({
+      title: 'Donate', finishLabel: 'Close',
+      screens: [{
+        render: b => {
+          const typeGroup = radioGroup('donateType', [
+            { value: 'once', label: 'One-time donation' },
+            { value: 'recurring', label: 'Recurring donation', note: hasAccount ? null : 'requires a jw.org account' }
+          ]);
+          if (!hasAccount) {
+            const rec = typeGroup.querySelector('input[value="recurring"]');
+            rec.disabled = true;
+            rec.closest('label').classList.add('disabled');
+          }
+          b.append(
+            h('p', {}, 'Choose how you would like to donate.'),
+            typeGroup,
+            hasAccount ? null : h('p', { class: 'muted' }, 'Create an account to set up recurring donations. One-time donations are always available.'),
+            fieldInput('donateAmount', 'Donation amount ($)', { type: 'number', placeholder: '2' })
+          );
+          const amount = b.querySelector('input[type="number"]');
+          amount.min = '1.01'; amount.step = '0.01'; amount.inputMode = 'decimal';
+        },
+        validate: () => {
+          const v = Number(String(state.draft.donateAmount || '').replace(',', '.'));
+          return v > 1 ? null : 'Enter an amount greater than 1.';
+        }
+      }, {
+        render: b => b.append(h('p', {}, state.draft.donateType === 'recurring'
+          ? 'Thank you! Your recurring donation is set up. This is a training demonstration: nothing is charged.'
+          : 'Thank you for your donation! This is a training demonstration: nothing is charged.'))
+      }]
+    });
+  }
+
   function interact(stationId) {
     if (busy()) return;
     if (!stationId) { toast('Walk along the road to a building, then click the yellow interaction prompt.'); return; }
@@ -2141,13 +2182,7 @@
       return;
     }
     if (!stationVisible(stationId)) return;
-    if (stationId === 'donate') {
-      openModal({
-        title: 'Donate', finishLabel: 'Close',
-        screens: [{ render: b => b.append(h('p', {}, 'This is a training demonstration. No donations are collected or processed here.')) }]
-      });
-      return;
-    }
+    if (stationId === 'donate') { openDonate(); return; }
     if (stationId === 'info') { openInformation(); return; }
     const id = currentStepId();
     const step = id ? STEPS[id] : null;

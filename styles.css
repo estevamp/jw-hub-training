@@ -360,3 +360,6 @@ textarea { min-height: 90px; }
 .language-card p { color: var(--muted); margin: 0 0 20px; }
 .language-options { display: grid; gap: 10px; }
 .language-options .btn { min-height: 48px; }
+
+.radio.disabled { opacity: .55; cursor: not-allowed; }
+.radio.disabled input { cursor: not-allowed; }
