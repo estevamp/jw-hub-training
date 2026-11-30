@@ -22,9 +22,9 @@
   const ROWS = 18;
   const W = COLS * T;
   const H = ROWS * T;
-  const TOP_BAR_H = 60;
-  // Reserve a dedicated upper strip for the JW.ORG badge and instruction bubble.
-  const HUD_H = 196;
+  const TOP_BAR_H = 48;
+  // Keep a compact upper strip for the JW.ORG badge and instruction bubble.
+  const HUD_H = 174;
 
   let portraitMode = window.matchMedia('(max-width: 768px)').matches;
   try {
