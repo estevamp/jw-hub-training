@@ -192,6 +192,7 @@
   ];
 
   const PLAYER_RADIUS = 10;
+  const PUBLICATION_CART_BOUNDS = { left: 500, right: 540, top: 194, bottom: 280 };
   const SPEED = 3.0;
   const CUTSCENE_SPEED = 1.4;
   const WANDER_SPEED = 1.1;
@@ -1650,6 +1651,10 @@
     if (!(c >= 0 && r >= 0 && c < COLS && r < ROWS && (GRID[r][c] === '.' || GRID[r][c] === '='))) return false;
     const cx = c * T + T / 2;
     const cy = r * T + T / 2;
+    if (state.insideHome && cx >= PUBLICATION_CART_BOUNDS.left - PLAYER_RADIUS &&
+        cx <= PUBLICATION_CART_BOUNDS.right + PLAYER_RADIUS &&
+        cy >= PUBLICATION_CART_BOUNDS.top - PLAYER_RADIUS &&
+        cy <= PUBLICATION_CART_BOUNDS.bottom + PLAYER_RADIUS) return false;
     if (state.insideHome && HOME_PLAZA_BLOCKERS.some(b =>
       cx >= b.x - PLAYER_RADIUS && cx <= b.x + b.w + PLAYER_RADIUS &&
       cy >= b.y - PLAYER_RADIUS && cy <= b.y + b.h + PLAYER_RADIUS)) return false;
@@ -1703,11 +1708,10 @@
 
   function blockedAt(x, y) {
     if (personCollisionAt(x, y)) return true;
-    if (state.insideHome) {
-      const cart = { left: 500, right: 540, top: 194, bottom: 280 };
-      if (x + PLAYER_RADIUS > cart.left && x - PLAYER_RADIUS < cart.right &&
-          y + PLAYER_RADIUS > cart.top && y - PLAYER_RADIUS < cart.bottom) return true;
-    }
+    if (state.insideHome && x + PLAYER_RADIUS > PUBLICATION_CART_BOUNDS.left &&
+        x - PLAYER_RADIUS < PUBLICATION_CART_BOUNDS.right &&
+        y + PLAYER_RADIUS > PUBLICATION_CART_BOUNDS.top &&
+        y - PLAYER_RADIUS < PUBLICATION_CART_BOUNDS.bottom) return true;
     if (AREA_PLAQUES.some(plaque => {
       if (plaque.solid === false || (plaque.requiresAccess && !state.accessLinked)) return false;
       const b = plaqueBounds(plaque);
