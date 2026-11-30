@@ -69,6 +69,18 @@
       fill(11 - i, 10 + i, 12 - i, 11 + i, '=');
     }
 
+    // Short connecting streets carry the radial roads all the way to nearby stations.
+    // Home Page branches north from the west road to the publisher services.
+    fill(5, 4, 5, 8, '=');
+    fill(5, 5, 8, 5, '=');
+    fill(7, 5, 8, 8, '=');
+
+    // The southwest spoke branches toward the notice board and telephone.
+    fill(3, 13, 8, 13, '=');
+
+    // The southeast spoke continues to the computer and Bethel Help Desk.
+    fill(22, 13, 23, 15, '=');
+
     // The entrance apron continues south from the gate to the edge of the map.
     fill(11, 15, 17, 17, '.');
     fill(13, 15, 16, 17, '=');
@@ -79,9 +91,9 @@
     // Station footprints are solid so the player cannot walk through buildings.
     const stationPads = [
       [3, 3, 4, 4], [7, 3, 8, 4], [3, 6, 5, 7],
-      [12, 2, 13, 3], [16, 2, 17, 3], [25, 5, 26, 6],
-      [24, 12, 28, 14], [22, 12, 22, 12], [7, 12, 7, 12],
-      [3, 12, 3, 12], [26, 6, 26, 6],
+      [12, 2, 13, 3], [16, 2, 17, 3], [25, 2, 26, 3],
+      [24, 13, 28, 14], [22, 12, 22, 12], [7, 12, 7, 12],
+      [3, 12, 3, 12], [26, 7, 26, 7],
       [12, 13, 13, 14], [14, 13, 15, 14]
     ];
     for (const [c1, r1, c2, r2] of stationPads) fill(c1, r1, c2, r2, 'B');
@@ -127,14 +139,14 @@
     // Elders' Square is north of the fountain; CO review is at CO's corner in the northeast.
     accessreq:    { label: 'Access Requests (Congregation)', roof: '#2f6fb0', building: { c1: 12, r1: 2, c2: 13, r2: 3 } },
     secreview:    { label: 'Review Applications (Congregation)', roof: '#3b82c4', building: { c1: 16, r1: 2, c2: 17, r2: 3 } },
-    coreview:     { label: 'Review Applications (Circuit overseer)', roof: '#6b3fa0', building: { c1: 25, r1: 5, c2: 26, r2: 6 } },
+    coreview:     { label: 'Review Applications (Circuit overseer)', roof: '#6b3fa0', building: { c1: 25, r1: 2, c2: 26, r2: 3 } },
 
     // Bethel Support and its computer occupy the southeast sector.
-    helpdesk:     { label: 'Bethel Help Desk', kind: 'bethel', building: { c1: 24, r1: 12, c2: 28, r2: 14 } },
+    helpdesk:     { label: 'Bethel Help Desk', kind: 'bethel', building: { c1: 24, r1: 13, c2: 28, r2: 14 } },
     helpdeskPhone:{ label: 'Computer', kind: 'computer', building: { c1: 22, r1: 12, c2: 22, r2: 12 } },
 
     // Information is east; the notice board and telephone are southwest.
-    info:         { label: 'Information', kind: 'info', building: { c1: 26, r1: 6, c2: 26, r2: 6 } },
+    info:         { label: 'Information', kind: 'info', building: { c1: 26, r1: 7, c2: 26, r2: 7 } },
     board:        { label: 'Notice Board', kind: 'board', building: { c1: 3, r1: 12, c2: 3, r2: 12 } },
     phone:        { label: 'Telephone', kind: 'phone', building: { c1: 7, r1: 12, c2: 7, r2: 12 } }
   };
@@ -172,7 +184,7 @@
     { x: 390, y: 630, title: 'My Account Boulevard', style: 'modern', solid: true },
     { x: 320, y: 280, title: 'Park\nHome Page', style: 'home', requiresAccess: true, solid: false },
     { x: 410, y: 120, title: 'Elders’ Square', style: 'modern', solid: false },
-    { x: 1040, y: 150, title: 'CO’s corner', style: 'travel' }
+    { x: 1040, y: 205, title: 'CO’s corner', style: 'travel' }
   ];
 
   function plaqueBounds(plaque) {
