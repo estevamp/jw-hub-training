@@ -22,7 +22,9 @@
   const ROWS = 18;
   const W = COLS * T;
   const H = ROWS * T;
-  const HUD_H = 60;
+  const TOP_BAR_H = 60;
+  // Reserve a dedicated upper strip for the JW.ORG badge and instruction bubble.
+  const HUD_H = 196;
 
   let portraitMode = window.matchMedia('(max-width: 768px)').matches;
   try {
@@ -1281,19 +1283,6 @@
     }
   }
 
-  const jwHubHelpButton = $('#jw-hub-help-btn');
-  jwHubHelpButton.addEventListener('click', () => {
-    const showingInstructions = speechBubble.visible && !!speechBubble.text &&
-      !speechBubble.anchor && speechBubble.speaker === 'JW Hub';
-    if (showingInstructions) {
-      speechBubble.visible = false;
-      speechBubble.anchor = null;
-    } else {
-      syncInstructionBubble();
-      speechBubble.visible = true;
-    }
-  });
-
   function showHelpInGameBubble() {
     speechBubble.visible = true;
     speechBubble.speaker = 'JW Hub';
@@ -2426,25 +2415,34 @@
     cam.y += (ty - cam.y) * k;
   }
 
+  function getBubbleIconRect() {
+    const isNarrow = VW < 480;
+    const size = isNarrow ? 42 : 54;
+    const x = isNarrow ? 8 : 14;
+    const y = TOP_BAR_H + 10;
+    return { x, y, size };
+  }
+
   function getBubbleRect() {
     if (!speechBubble.visible || !speechBubble.text) return null;
     const isNarrow = VW < 480;
     const anchored = !!speechBubble.anchor;
-    const padX = anchored ? 12 : (isNarrow ? 12 : 16);
+    const icon = anchored ? null : getBubbleIconRect();
+    const padX = anchored ? 12 : (isNarrow ? 10 : 14);
+    const boxX = anchored ? 0 : icon.x + icon.size + (isNarrow ? 8 : 12);
     const boxW = anchored
       ? Math.min(VW - 20, isNarrow ? 340 : 420)
-      : Math.min(VW - 20, 520);
-    const boxX = anchored ? 0 : 10;
+      : Math.min(VW - boxX - (isNarrow ? 10 : 20), 520);
     const titleH = isNarrow ? 18 : 22;
     const lineH = anchored ? (isNarrow ? 16 : 19) : (isNarrow ? 17 : 21);
     const fontSize = anchored ? (isNarrow ? 12 : 14) : (isNarrow ? 13 : 16);
     ctx.save();
     ctx.font = `${fontSize}px system-ui, sans-serif`;
-    const lines = wrapLines(translate(speechBubble.text), anchored ? boxW - padX * 2 : boxW - padX * 2 - 16);
+    const lines = wrapLines(translate(speechBubble.text), anchored ? boxW - padX * 2 : boxW - padX * 2);
     ctx.restore();
     const boxH = anchored
       ? titleH + lines.length * lineH + 16
-      : titleH + lines.length * lineH + (isNarrow ? 16 : 20);
+      : Math.max(icon.size, titleH + lines.length * lineH + (isNarrow ? 16 : 20));
     if (anchored) {
       const anchorX = speechBubble.anchor.x - cam.x;
       const anchorY = HUD_H + speechBubble.anchor.y - cam.y - 28;
@@ -2459,17 +2457,24 @@
         tailOnBottom: y < anchorY
       };
     }
-    // Instructions appear at the edge of the canvas; the JW Hub button itself
-    // is fixed in the page footer and never covers the playing field.
-    const boxY = HUD_H + 10;
+    const boxY = TOP_BAR_H + 10;
     return {
       x: boxX, y: boxY, w: boxW, h: boxH,
+      iconX: icon.x, iconY: icon.y, iconSize: icon.size,
       lines, lineH, fontSize, isNarrow, padX, anchored: false
     };
   }
 
   function handleTapAt(sx, sy) {
     const bRect = getBubbleRect();
+    if (!speechBubble.visible) {
+      const icon = getBubbleIconRect();
+      if (sx >= icon.x && sx <= icon.x + icon.size && sy >= icon.y && sy <= icon.y + icon.size) {
+        syncInstructionBubble();
+        speechBubble.visible = true;
+        return;
+      }
+    }
     if (bRect && sx >= bRect.x && sx <= bRect.x + bRect.w && sy >= bRect.y && sy <= bRect.y + bRect.h) {
       speechBubble.visible = false;
       speechBubble.anchor = null;
@@ -2513,7 +2518,11 @@
     const r = canvas.getBoundingClientRect();
     const sx = (e.clientX - r.left) * (VW / r.width);
     const sy = (e.clientY - r.top) * (CANVAS_H / r.height);
-    if (sy < HUD_H || sy > HUD_H + VH) return;
+    if (sy < HUD_H) {
+      if (sy >= TOP_BAR_H) handleTapAt(sx, sy);
+      return;
+    }
+    if (sy > HUD_H + VH) return;
 
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     joystick.active = true;
@@ -3266,16 +3275,18 @@
       }
     }
     if (state.insideHome) {
-      drawAreaPlaques();
+      drawAreaPlaques({ skipHome: true });
       // Draw the publication cart as part of the scene, not during interaction checks.
       drawPublicationCart(520, 250);
     }
     ctx.textAlign = 'left';
   }
 
-  function drawAreaPlaques() {
+  function drawAreaPlaques({ skipHome = false, onlyHome = false } = {}) {
     for (const plaque of AREA_PLAQUES) {
       if (plaque.requiresAccess && !state.accessLinked) continue;
+      if (skipHome && plaque.style === 'home') continue;
+      if (onlyHome && plaque.style !== 'home') continue;
       const { x, y, title, style } = plaque;
       const accountBoulevard = title === 'My Account Boulevard';
       const signWidth = accountBoulevard ? 124 : 106;
@@ -4209,9 +4220,40 @@
     ctx.textBaseline = 'alphabetic';
   }
 
+  function drawJwHubBadge(x, y, size) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    roundRect(x + 2, y + 3, size, size, 10);
+    ctx.fill();
+
+    ctx.fillStyle = '#e67600';
+    roundRect(x, y, size, size, 10);
+    ctx.fill();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    roundRect(x, y, size, size, 10);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `bold ${Math.round(size * 0.34)}px system-ui, -apple-system, sans-serif`;
+    ctx.fillText('JW', x + size * 0.52, y + size * 0.36);
+
+    ctx.font = `bold ${Math.round(size * 0.22)}px system-ui, -apple-system, sans-serif`;
+    ctx.fillText('.ORG', x + size * 0.54, y + size * 0.72);
+
+    ctx.restore();
+  }
+
   function drawInGameSpeechBubble() {
     const bRect = getBubbleRect();
-    if (!bRect) return;
+    if (!bRect) {
+      const icon = getBubbleIconRect();
+      drawJwHubBadge(icon.x, icon.y, icon.size);
+      return;
+    }
 
     ctx.save();
     if (bRect.anchored) {
@@ -4267,6 +4309,17 @@
     ctx.fill();
     ctx.strokeStyle = '#2c5aa0';
     ctx.lineWidth = 2;
+    ctx.stroke();
+
+    drawJwHubBadge(bRect.iconX, bRect.iconY, bRect.iconSize);
+    const tailY = bRect.iconY + bRect.iconSize / 2;
+    ctx.fillStyle = '#fffdf8';
+    ctx.beginPath();
+    ctx.moveTo(bRect.x, tailY - 7);
+    ctx.lineTo(bRect.x - 10, tailY);
+    ctx.lineTo(bRect.x, tailY + 7);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
 
     const padX = bRect.padX;
@@ -4611,6 +4664,12 @@
     people.sort((a, b) => a.y - b.y);
     for (const p of people) drawCharacter(p.role, p.x, p.y, p.anim);
 
+    // The Home Page board is a foreground layer, so characters crossing the
+    // open space between its supports are visibly underneath the sign.
+    if (state.insideHome && state.accessLinked) {
+      drawAreaPlaques({ onlyHome: true });
+    }
+
     const near = !state.insideHome || isModalOpen() ? null : nearestWanderer();
     for (const p of people) {
       if (p.isPlayer && wrongAlert && now <= wrongAlert.until && !isModalOpen()) {
@@ -4629,12 +4688,11 @@
     drawFocus(now);
     ctx.restore();
 
+    drawClock(now);
+    drawHUD(state.activeRole, target);
     if (!isModalOpen() && !clockAnim) {
       drawInGameSpeechBubble();
     }
-
-    drawClock(now);
-    drawHUD(state.activeRole, target);
   }
 
   // ============================================================
