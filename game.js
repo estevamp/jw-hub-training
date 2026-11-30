@@ -46,52 +46,52 @@
     const fill = (c1, r1, c2, r2, ch) => {
       for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) g[r][c] = ch;
     };
-    fill(1, 3, 13, 6, '.');
-    fill(16, 3, 22, 6, '.');
-    fill(24, 3, 28, 6, '.');
-    fill(18, 9, 24, 12, '.');
-    fill(19, 9, 21, 13, '.');
-    // Extend the Home Page plaza across the former empty lot with the road's paving.
-    fill(1, 3, 15, 6, '=');
-    // Wider lawn around the central fountain square and the southern entrance apron.
-    fill(10, 9, 17, 12, '.');
-    fill(1, 13, 9, 14, '.');
-    fill(1, 15, 9, 17, '.');
-    // Two-tile-wide roads give two characters room to pass side by side.
-    fill(4, 7, 28, 8, '=');
-    // Four main streets radiate out from the fountain square.
-    fill(15, 3, 15, 7, '=');
-    fill(15, 10, 15, 15, '=');
-    // Paved shoulders let the north and south streets pass around the fountain basin.
-    fill(13, 8, 13, 10, '=');
-    fill(17, 8, 17, 10, '=');
-    // Connect the lower entrance plaza to the village roads with the same paving.
-    fill(4, 10, 4, 15, '=');
-    fill(4, 14, 10, 15, '=');
-    fill(18, 7, 18, 15, '=');
-    // Keep this connector one tile wide and centered on the fountain.
-    fill(28, 7, 28, 15, '=');
-    fill(10, 14, 28, 15, '=');
-    fill(2, 1, 3, 2, 'B');
-    fill(5, 1, 6, 2, 'B');
-    fill(8, 1, 9, 2, 'B');
-    fill(11, 1, 12, 2, 'B');
-    fill(14, 1, 15, 2, 'B');
-    fill(17, 1, 18, 2, 'B');
-    fill(20, 1, 21, 2, 'B');
-    fill(25, 1, 26, 2, 'B');
-    fill(1, 10, 9, 12, '.');
-    fill(4, 10, 4, 15, '=');
-    fill(2, 13, 3, 14, 'B');
-    fill(5, 13, 6, 14, 'B');
-    fill(7, 10, 9, 11, 'B');
-    fill(22, 11, 26, 13, 'B');
-    fill(14, 8, 16, 9, 'F');
-    // Match the three-tile paving band below the fountain to the one above it.
-    fill(14, 10, 16, 10, '=');
-    // Trees are placed as separate obstacles across the grass clearings.
-    // A fixed coordinate hash makes their scatter stable between redraws.
-    const treeLawns = [[1, 3, 13, 6], [16, 3, 22, 6], [24, 3, 28, 6], [18, 9, 24, 12], [1, 13, 9, 14]];
+
+    // Open grass clearings around a central fountain square.
+    fill(1, 1, 28, 16, '.');
+
+    // Four straight roads approach the fountain from the cardinal directions.
+    fill(14, 1, 15, 7, '=');
+    fill(14, 10, 15, 12, '=');
+    fill(1, 8, 12, 9, '=');
+    fill(17, 8, 28, 9, '=');
+
+    // A short paved ring lets players walk around the fountain basin.
+    fill(12, 7, 17, 7, '=');
+    fill(12, 10, 17, 10, '=');
+    fill(12, 7, 12, 10, '=');
+    fill(17, 7, 17, 10, '=');
+
+    // Diagonal roads connect the northeast, southeast and southwest stations.
+    for (let i = 0; i < 7; i++) {
+      fill(17 + i, 7 - i, 18 + i, 8 - i, '=');
+      fill(17 + i, 10 + i, 18 + i, 11 + i, '=');
+      fill(11 - i, 10 + i, 12 - i, 11 + i, '=');
+    }
+
+    // The entrance apron continues south from the gate to the edge of the map.
+    fill(11, 15, 17, 17, '.');
+    fill(13, 15, 16, 17, '=');
+
+    // The fountain's stone surround is centered on the exact middle of the map.
+    fill(13, 8, 16, 9, 'F');
+
+    // Station footprints are solid so the player cannot walk through buildings.
+    const stationPads = [
+      [3, 3, 4, 4], [7, 3, 8, 4], [3, 6, 5, 7],
+      [12, 2, 13, 3], [16, 2, 17, 3], [25, 5, 26, 6],
+      [24, 12, 28, 14], [22, 12, 22, 12], [7, 12, 7, 12],
+      [3, 12, 3, 12], [26, 6, 26, 6],
+      [12, 13, 13, 14], [14, 13, 15, 14]
+    ];
+    for (const [c1, r1, c2, r2] of stationPads) fill(c1, r1, c2, r2, 'B');
+
+    // Trees are placed as separate obstacles in the outer lawns.
+    // A fixed coordinate hash keeps their scatter stable between redraws.
+    const treeLawns = [
+      [1, 1, 2, 7], [9, 1, 10, 7], [19, 1, 23, 5], [27, 1, 28, 7],
+      [1, 10, 2, 16], [9, 11, 10, 16], [19, 11, 21, 16], [27, 11, 28, 16]
+    ];
     for (const [c1, r1, c2, r2] of treeLawns) {
       for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) {
         if (g[r][c] !== '.') continue;
@@ -111,36 +111,32 @@
         if (!crowded) g[r][c] = 'T';
       }
     }
-    g[4][4] = 'P';
-    g[10][23] = 'N';
     return g;
   })();
-  const FOUNTAIN = { x: 14 * T, y: 7.5 * T, w: 3 * T, h: 2 * T };
-  const HOME_PLAZA_BLOCKERS = [
-    { x: 1.55 * T, y: 4.35 * T, w: 1.15 * T, h: 0.44 * T },
-    { x: 7.05 * T, y: 4.35 * T, w: 1.15 * T, h: 0.44 * T },
-    { x: 10.45 * T, y: 4.35 * T, w: 1.15 * T, h: 0.44 * T },
-    { x: 14.35 * T, y: 4.35 * T, w: 1.15 * T, h: 0.44 * T },
-    { x: 1.35 * T, y: 3.15 * T, w: 0.34 * T, h: 0.34 * T },
-    { x: 8.15 * T, y: 3.15 * T, w: 0.34 * T, h: 0.34 * T },
-    { x: 10.45 * T, y: 3.15 * T, w: 0.34 * T, h: 0.34 * T },
-    { x: 14.85 * T, y: 3.15 * T, w: 0.34 * T, h: 0.34 * T }
-  ];
+  const FOUNTAIN = { x: 13.5 * T, y: 8 * T, w: 3 * T, h: 2 * T };
+  const HOME_PLAZA_BLOCKERS = [];
 
   const STATIONS = {
-    signup:       { label: 'Account Registration Desk', kind: 'desk', roof: '#b5543c', building: { c1: 2, r1: 13, c2: 3, r2: 14 } },
-    login:        { label: 'Entrance Gate', kind: 'gate', roof: '#c9772e', building: { c1: 5, r1: 13, c2: 6, r2: 14 } },
-    access:       { label: 'Request More Access', roof: '#a8473f', building: { c1: 7, r1: 10, c2: 9, r2: 11 } },
-    applications: { label: 'Create Application', roof: '#8c5a2b', building: { c1: 11, r1: 1, c2: 12, r2: 2 } },
-    donate:       { label: 'Donate', roof: '#54866a', kind: 'donate', building: { c1: 14, r1: 1, c2: 15, r2: 2 } },
-    accessreq:    { label: 'Access Requests (Congregation)', roof: '#2f6fb0', building: { c1: 17, r1: 1, c2: 18, r2: 2 } },
-    secreview:    { label: 'Review Applications (Congregation)', roof: '#3b82c4', building: { c1: 20, r1: 1, c2: 21, r2: 2 } },
-    coreview:     { label: 'Review Applications (Circuit overseer)', roof: '#6b3fa0', building: { c1: 25, r1: 1, c2: 26, r2: 2 } },
-    helpdesk:     { label: 'Bethel Help Desk', kind: 'bethel', building: { c1: 22, r1: 11, c2: 26, r2: 13 } },
-    helpdeskPhone:{ label: 'Computer', kind: 'computer', building: { c1: 21, r1: 12, c2: 21, r2: 12 } },
-    phone:        { label: 'Telephone', kind: 'phone', building: { c1: 11, r1: 9, c2: 11, r2: 9 } },
-    board:        { label: 'Notice Board', kind: 'board', building: { c1: 17, r1: 10, c2: 17, r2: 10 } },
-    info:         { label: 'Information', kind: 'info', building: { c1: 11, r1: 11, c2: 11, r2: 11 } }
+    // Home Page: account access and publisher-facing services, west of the fountain.
+    signup:       { label: 'Account Registration Desk', kind: 'desk', roof: '#b5543c', building: { c1: 12, r1: 13, c2: 13, r2: 14 } },
+    login:        { label: 'Entrance Gate', kind: 'gate', roof: '#c9772e', building: { c1: 14, r1: 13, c2: 15, r2: 14 } },
+    access:       { label: 'Request More Access', roof: '#a8473f', building: { c1: 3, r1: 6, c2: 5, r2: 7 } },
+    applications: { label: 'Create Application', roof: '#8c5a2b', building: { c1: 3, r1: 3, c2: 4, r2: 4 } },
+    donate:       { label: 'Donate', kind: 'donate', roof: '#54866a', building: { c1: 7, r1: 3, c2: 8, r2: 4 } },
+
+    // Elders' Square is north of the fountain; CO review is at CO's corner in the northeast.
+    accessreq:    { label: 'Access Requests (Congregation)', roof: '#2f6fb0', building: { c1: 12, r1: 2, c2: 13, r2: 3 } },
+    secreview:    { label: 'Review Applications (Congregation)', roof: '#3b82c4', building: { c1: 16, r1: 2, c2: 17, r2: 3 } },
+    coreview:     { label: 'Review Applications (Circuit overseer)', roof: '#6b3fa0', building: { c1: 25, r1: 5, c2: 26, r2: 6 } },
+
+    // Bethel Support and its computer occupy the southeast sector.
+    helpdesk:     { label: 'Bethel Help Desk', kind: 'bethel', building: { c1: 24, r1: 12, c2: 28, r2: 14 } },
+    helpdeskPhone:{ label: 'Computer', kind: 'computer', building: { c1: 22, r1: 12, c2: 22, r2: 12 } },
+
+    // Information is east; the notice board and telephone are southwest.
+    info:         { label: 'Information', kind: 'info', building: { c1: 26, r1: 6, c2: 26, r2: 6 } },
+    board:        { label: 'Notice Board', kind: 'board', building: { c1: 3, r1: 12, c2: 3, r2: 12 } },
+    phone:        { label: 'Telephone', kind: 'phone', building: { c1: 7, r1: 12, c2: 7, r2: 12 } }
   };
   for (const s of Object.values(STATIONS)) {
     const b = s.building;
@@ -169,14 +165,14 @@
   }
 
   // Start at the entrance road; entering the gate moves the player to My Account.
-  const START = { x: 4 * T + T / 2, y: 16 * T + T / 2 };
-  const ACCOUNT_START = { x: 6 * T + T / 2, y: 12 * T + T / 2 };
+  const START = { x: 15 * T, y: 16 * T + T / 2 };
+  const ACCOUNT_START = { x: 15 * T, y: 12 * T + T / 2 };
   const PREVIOUS_START = entryOf('signup');
   const AREA_PLAQUES = [
-    { x: 440, y: 500, title: 'My Account Boulevard', style: 'modern', solid: true },
-    { x: 420, y: 235, title: 'Park\nHome Page', style: 'home', requiresAccess: true, solid: false },
-    { x: 770, y: 145, title: 'Elders’ Square', style: 'modern' },
-    { x: 990, y: 145, title: 'CO’s corner', style: 'travel' }
+    { x: 390, y: 630, title: 'My Account Boulevard', style: 'modern', solid: true },
+    { x: 320, y: 280, title: 'Park\nHome Page', style: 'home', requiresAccess: true, solid: false },
+    { x: 410, y: 120, title: 'Elders’ Square', style: 'modern', solid: false },
+    { x: 1040, y: 150, title: 'CO’s corner', style: 'travel' }
   ];
 
   function plaqueBounds(plaque) {
@@ -369,7 +365,7 @@
 
         const p = s.pos || {};
         const inside = Object.values(STATIONS).some(st => p.x > st.rect.x && p.x < st.rect.x + st.rect.w && p.y > st.rect.y && p.y < st.rect.y + st.rect.h);
-        const inLockedHomePage = s.insideHome && !s.accessLinked && p.x >= 400 && p.x < 640 && p.y >= 120 && p.y < 280;
+        const inLockedHomePage = s.insideHome && !s.accessLinked && p.x >= 40 && p.x < 400 && p.y >= 80 && p.y < 240;
         if (!s.insideHome || typeof p.x !== 'number' || typeof p.y !== 'number' || inside || inLockedHomePage || (p.x === PREVIOUS_START.x && p.y === PREVIOUS_START.y)) s.pos = { ...(s.insideHome ? ACCOUNT_START : START) };
         return s;
       }
@@ -1653,7 +1649,7 @@
   const isWalkTile = (c, r) => {
     if (!state.insideHome && (c < 1 || c > 7 || r < 10 || r > 17)) return false;
     // Keep the Home Page plaza closed until congregation access is granted.
-    if (state.insideHome && !state.accessLinked && c >= 10 && c <= 15 && r >= 3 && r <= 6) return false;
+    if (state.insideHome && !state.accessLinked && c >= 1 && c <= 9 && r >= 2 && r <= 5) return false;
     if (!(c >= 0 && r >= 0 && c < COLS && r < ROWS && (GRID[r][c] === '.' || GRID[r][c] === '='))) return false;
     const cx = c * T + T / 2;
     const cy = r * T + T / 2;
