@@ -132,6 +132,15 @@
     return g;
   })();
   const FOUNTAIN = { x: 13.5 * T, y: 8 * T, w: 3 * T, h: 2 * T };
+
+  // The southern apron is the exterior sidewalk in front of the main gate.
+  // It is accessible only after the scripted gate transition changes insideHome.
+  const GATE_FRONT_APRON = { c1: 11, c2: 17, r1: 15, r2: 17 };
+  const isGateFrontApron = (x, y) =>
+    Number.isFinite(x) && Number.isFinite(y) &&
+    x >= GATE_FRONT_APRON.c1 * T && x < (GATE_FRONT_APRON.c2 + 1) * T &&
+    y >= GATE_FRONT_APRON.r1 * T && y < (GATE_FRONT_APRON.r2 + 1) * T;
+
   const HOME_PLAZA_BLOCKERS = [];
 
   const STATIONS = {
@@ -384,7 +393,25 @@
         const p = s.pos || {};
         const inside = Object.values(STATIONS).some(st => p.x > st.rect.x && p.x < st.rect.x + st.rect.w && p.y > st.rect.y && p.y < st.rect.y + st.rect.h);
         const inLockedHomePage = s.insideHome && !s.accessLinked && p.x >= 40 && p.x < 400 && p.y >= 80 && p.y < 240;
-        if (!s.insideHome || typeof p.x !== 'number' || typeof p.y !== 'number' || inside || inLockedHomePage || (p.x === PREVIOUS_START.x && p.y === PREVIOUS_START.y)) s.pos = { ...(s.insideHome ? ACCOUNT_START : START) };
+        const inGateFrontApron = s.insideHome && isGateFrontApron(p.x, p.y);
+        if (!s.insideHome || typeof p.x !== 'number' || typeof p.y !== 'number' || inside || inLockedHomePage || inGateFrontApron || (p.x === PREVIOUS_START.x && p.y === PREVIOUS_START.y)) {
+          s.pos = { ...(s.insideHome ? ACCOUNT_START : START) };
+        }
+
+        // Move any parked character out of the exterior apron in older saved games.
+        if (s.insideHome && Array.isArray(s.npcs)) {
+          const safeNpcSpots = [
+            { x: 12 * T + T / 2, y: 14 * T + T / 2 },
+            { x: 13 * T + T / 2, y: 14 * T + T / 2 },
+            { x: 16 * T + T / 2, y: 14 * T + T / 2 },
+            { x: 17 * T + T / 2, y: 14 * T + T / 2 }
+          ];
+          s.npcs = s.npcs.map((npc, index) =>
+            npc && isGateFrontApron(npc.x, npc.y)
+              ? { ...npc, ...safeNpcSpots[index % safeNpcSpots.length] }
+              : npc
+          );
+        }
         return s;
       }
     } catch (e) {}
@@ -1666,6 +1693,10 @@
   // ============================================================
   const isWalkTile = (c, r) => {
     if (!state.insideHome && (c < 11 || c > 17 || r < 10 || r > 17)) return false;
+    // Players and NPCs cannot enter the outside apron from inside the Home Page.
+    // The gate cutscene bypasses tile movement and opens this area only after exit.
+    if (state.insideHome && c >= GATE_FRONT_APRON.c1 && c <= GATE_FRONT_APRON.c2 &&
+        r >= GATE_FRONT_APRON.r1 && r <= GATE_FRONT_APRON.r2) return false;
     // Keep the Home Page plaza closed until congregation access is granted.
     if (state.insideHome && !state.accessLinked && c >= 1 && c <= 9 && r >= 2 && r <= 5) return false;
     if (!(c >= 0 && r >= 0 && c < COLS && r < ROWS && (GRID[r][c] === '.' || GRID[r][c] === '='))) return false;
@@ -1932,7 +1963,11 @@
       if (speechBubble.visible && speechBubble.anchor === w) { w.walking = false; continue; }
       if (now < w.waitUntil) { w.walking = false; continue; }
       if (!w.path.length) {
-        const target = ROAD_TILES[Math.floor(Math.random() * ROAD_TILES.length)];
+        // Choose only roads currently walkable in this scene, never the gate's
+        // exterior apron while the characters are still inside the Home Page.
+        const availableRoads = ROAD_TILES.filter(({ c, r }) => isWalkTile(c, r));
+        if (!availableRoads.length) { w.waitUntil = now + 1000; continue; }
+        const target = availableRoads[Math.floor(Math.random() * availableRoads.length)];
         const start = { c: Math.floor(w.x / T), r: Math.floor(w.y / T) };
         const tiles = findPathFrom(start, (c, r) => c === target.c && r === target.r);
         if (!tiles || tiles.length < 2) { w.waitUntil = now + 1000; continue; }
