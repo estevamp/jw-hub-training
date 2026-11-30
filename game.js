@@ -1814,6 +1814,8 @@
     for (const w of wanted) if (stationVisible(w) && distanceTo(STATIONS[w].rect) <= INTERACT_RANGE) return w;
     let best = null;
     let bestDist = Infinity;
+    if (state.insideHome) drawPublicationCart(520, 250);
+
     for (const [id, s] of Object.entries(STATIONS)) {
       if (!stationVisible(id)) continue;
       const d = distanceTo(s.rect);
@@ -2798,6 +2800,50 @@
         ctx.fillRect(cx + ox, cy + oy + 2, 1, 1);
       }
     }
+  }
+
+  function drawPublicationCart(x, y) {
+    ctx.save();
+    // Compact literature cart inspired by the public witnessing carts.
+    ctx.fillStyle = 'rgba(25, 31, 22, 0.24)';
+    ctx.beginPath(); ctx.ellipse(x + 2, y + 31, 28, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Two small wheels and the lower metal frame.
+    ctx.strokeStyle = '#454b50';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x - 18, y + 24, 5, 0, Math.PI * 2);
+    ctx.arc(x + 18, y + 24, 5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#747b80';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x - 20, y + 19); ctx.lineTo(x + 20, y + 19);
+    ctx.moveTo(x - 17, y - 4); ctx.lineTo(x - 17, y + 23);
+    ctx.moveTo(x + 17, y - 4); ctx.lineTo(x + 17, y + 23);
+    ctx.stroke();
+
+    // Shelves and a neat row of colorful publication covers.
+    ctx.fillStyle = '#f4f1e8';
+    roundRect(x - 23, y - 13, 46, 17, 3); ctx.fill();
+    ctx.strokeStyle = '#6c7378'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#e8e1d2';
+    roundRect(x - 23, y + 5, 46, 13, 2); ctx.fill();
+    ctx.strokeStyle = '#6c7378'; ctx.stroke();
+
+    const covers = ['#477da8', '#b64e43', '#d5a84c', '#4f8065', '#8063a0'];
+    covers.forEach((color, i) => {
+      ctx.fillStyle = color;
+      roundRect(x - 19 + i * 8, y - 10, 6, 12, 1); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.78)';
+      ctx.fillRect(x - 18 + i * 8, y - 7, 4, 1.5);
+    });
+    ctx.fillStyle = '#fffdf5';
+    ctx.font = 'bold 5.5px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('PUBLICATIONS', x, y + 11);
+    ctx.restore();
   }
 
   function drawTerrain(hot, target) {
@@ -4125,6 +4171,10 @@
         role: w.role, x: w.x, y: w.y, wanderer: w,
         anim: { facing: w.facing, walking: w.walking, phase: w.phase, t: now, seed: i + 5 }
       }));
+    if (state.insideHome) people.push({
+      role: 'secretary', x: 565, y: 285,
+      anim: { facing: 'left', t: now, seed: 31 }
+    });
     people.push({
       role: state.activeRole, x: state.pos.x, y: state.pos.y, isPlayer: true,
       anim: { facing: motion.facing, walking: motion.walking, phase: motion.phase, t: now, seed: 0, celebrating: state.activeRole === 'publisher' && now < celebrateUntil }
