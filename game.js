@@ -1453,6 +1453,13 @@
   }
 
   function continueFlow() {
+    const id = currentStepId();
+    const step = id ? STEPS[id] : null;
+    const roleCanTakeOver = !!step && (!step.viaPhone || state.helpDeskCalled);
+    if (state.insideHome && roleCanTakeOver && step.role !== state.activeRole) {
+      applyHandover(step.role, stationOfStep(step));
+      toast(`You are now playing as ${ROLE_LABEL[step.role]}.`);
+    }
     refresh();
   }
 
@@ -1533,11 +1540,12 @@
       screens: [{
         render: b => b.append(
           h('p', {}, 'You dial the Help Desk using the telephone. An agent answers from Bethel Help Desk.'),
-          h('p', {}, 'The agent is ready to hand the case over. Close this message, select Help Desk yourself, then walk to the computer.')
+          h('p', {}, 'The agent hands the case over to you — you\'re now playing as Help Desk. Walk to the computer to handle the request.')
         )
       }],
       then: () => {
         state.helpDeskCalled = true;
+        applyHandover('helpdesk', ROLE_HOME.helpdesk);
         save();
         refresh();
       }
@@ -2242,6 +2250,14 @@
     cam.y += (ty - cam.y) * k;
   }
 
+  function getBubbleIconRect() {
+    const isNarrow = VW < 480;
+    const size = isNarrow ? 42 : 54;
+    const x = isNarrow ? 8 : 14;
+    const bottomY = HUD_H + VH - (isNarrow ? 10 : 14);
+    return { x, y: bottomY - size, size };
+  }
+
   function getBubbleRect() {
     if (!speechBubble.visible || !speechBubble.text) return null;
     const isNarrow = VW < 480;
@@ -2288,6 +2304,14 @@
 
   function handleTapAt(sx, sy) {
     const bRect = getBubbleRect();
+    if (!speechBubble.visible) {
+      const icon = getBubbleIconRect();
+      if (sx >= icon.x && sx <= icon.x + icon.size && sy >= icon.y && sy <= icon.y + icon.size) {
+        syncInstructionBubble();
+        speechBubble.visible = true;
+        return;
+      }
+    }
     if (bRect && sx >= bRect.x && sx <= bRect.x + bRect.w && sy >= bRect.y && sy <= bRect.y + bRect.h) {
       speechBubble.visible = false;
       speechBubble.anchor = null;
@@ -3772,7 +3796,11 @@
 
   function drawInGameSpeechBubble() {
     const bRect = getBubbleRect();
-    if (!bRect) return;
+    if (!bRect) {
+      const icon = getBubbleIconRect();
+      drawJwHubBadge(icon.x, icon.y, icon.size);
+      return;
+    }
 
     ctx.save();
     if (bRect.anchored) {
@@ -4245,6 +4273,10 @@
       const needed = !!step && step.role === role && (!step.viaPhone || state.helpDeskCalled);
       const parked = state.npcs.some(n => n.role === role);
       const label = ROLE_LABEL[role];
+      const shortLabels = language === 'pt-BR'
+        ? { publisher: 'Publicador', secretary: 'Secretário', overseer: 'Sup. Circ.', helpdesk: 'Suporte' }
+        : { publisher: 'Publisher', secretary: 'Secretary', overseer: 'Circuit Ov.', helpdesk: 'Help Desk' };
+      const buttonLabel = shortLabels[role] || label;
       const status = translate(active ? 'Playing now' : (needed ? 'Needed for the next step' : (parked ? 'Waiting on the map' : 'Not on the map yet')));
       const avatarColors = {
         publisher: ['#5a3b22', '#6fa3d8', '#e0b48a'],
@@ -4267,7 +4299,7 @@
             h('span', { class: 'role-avatar-hair' }),
             h('span', { class: 'role-avatar-head' }),
             h('span', { class: 'role-avatar-body' })),
-          h('span', {}, compact ? label : `${i + 1}. ${label}`, h('small', {}, status))
+          h('span', { class: 'role-name' }, compact ? buttonLabel : `${i + 1}. ${buttonLabel}`, h('small', {}, status))
         );
         return btn;
       };
