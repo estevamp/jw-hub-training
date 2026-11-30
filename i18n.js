@@ -22,7 +22,7 @@
     'Home Page Space': 'Espaço Home Page',
     'Create Application': 'Criar petição', 'Create account automatically': 'Criar conta automaticamente',
     'form': 'formulário',
-    'Donate': 'Doar', 'Phone approved the passkey sign-in.': 'O celular aprovou o acesso com passkey.',
+    'Donate': 'Donativos', 'Phone approved the passkey sign-in.': 'O celular aprovou o acesso com passkey.',
     'Demo account ready with a passkey. Walk to the gate to continue.': 'Conta de demonstração criada com passkey. Caminhe até o portão para continuar.',
     'This is a training demonstration. No donations are collected or processed here.': 'Esta é uma demonstração de treinamento. Nenhuma doação é recebida ou processada aqui.',
     'Account created': 'Conta criada', 'Leave through the gate': 'Sair pelo portão',
