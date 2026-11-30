@@ -1528,11 +1528,11 @@
   function callIntro(step, id) {
     return {
       title: 'Calling the Help Desk',
-      finishLabel: 'Take the call',
+      finishLabel: 'Make the call',
       cancelable: true,
       screens: [{
         render: b => b.append(
-          h('p', {}, 'You pick up the telephone and call the Help Desk. An agent answers from Bethel Help Desk.'),
+          h('p', {}, 'You dial the Help Desk using the telephone. An agent answers from Bethel Help Desk.'),
           h('p', {}, 'The agent is ready to hand the case over. Close this message, select Help Desk yourself, then walk to the computer.')
         )
       }],
@@ -1814,8 +1814,6 @@
     for (const w of wanted) if (stationVisible(w) && distanceTo(STATIONS[w].rect) <= INTERACT_RANGE) return w;
     let best = null;
     let bestDist = Infinity;
-    if (state.insideHome) drawPublicationCart(520, 250);
-
     for (const [id, s] of Object.entries(STATIONS)) {
       if (!stationVisible(id)) continue;
       const d = distanceTo(s.rect);
@@ -3067,7 +3065,11 @@
         highlight(b, hot);
       }
     }
-    if (state.insideHome) drawAreaPlaques();
+    if (state.insideHome) {
+      drawAreaPlaques();
+      // Draw the publication cart as part of the scene, not during interaction checks.
+      drawPublicationCart(520, 250);
+    }
     ctx.textAlign = 'left';
   }
 
