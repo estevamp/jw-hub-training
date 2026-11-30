@@ -176,7 +176,7 @@
     { x: 440, y: 500, title: 'My Account Boulevard', style: 'modern', solid: true },
     { x: 420, y: 235, title: 'Park\nHome Page', style: 'home', requiresAccess: true, solid: false },
     { x: 770, y: 145, title: 'Elders’ Square', style: 'modern' },
-    { x: 990, y: 145, title: 'Traveler’s Nook', style: 'travel' }
+    { x: 990, y: 145, title: 'CO’s corner', style: 'travel' }
   ];
 
   function plaqueBounds(plaque) {
