@@ -22,9 +22,9 @@
   const ROWS = 18;
   const W = COLS * T;
   const H = ROWS * T;
-  const TOP_BAR_H = 48;
-  // Keep a compact upper strip for the JW.ORG badge and instruction bubble.
-  const HUD_H = 174;
+  const TOP_BAR_H = 60;
+  // Compact RPG-style status and objective header above the playfield.
+  const HUD_H = 126;
 
   let portraitMode = window.matchMedia('(max-width: 768px)').matches;
   try {
@@ -1257,6 +1257,8 @@
   let modalCloseTimer = null;
   const isModalOpen = () => !$modal.hidden;
 
+  let instructionText = '';
+
   let speechBubble = {
     visible: true,
     speaker: 'JW Hub',
@@ -1268,26 +1270,22 @@
   function syncInstructionBubble() {
     const id = currentStepId();
     const step = id ? STEPS[id] : null;
-    speechBubble.speaker = 'JW Hub';
-    speechBubble.anchor = null;
     if (!step) {
-      speechBubble.text = 'Training complete! Tap the Notice Board to see the full summary.';
+      instructionText = 'Training complete! Visit the Notice Board for your summary.';
       return;
     }
     if (step.viaPhone && state.helpDeskCalled && state.activeRole !== 'helpdesk') {
-      speechBubble.text = 'Select Help Desk using the character buttons below, then walk to the Computer.';
+      instructionText = 'Select Help Desk below, then walk to the Computer.';
     } else if (!step.viaPhone && step.role !== state.activeRole) {
-      speechBubble.text = `Select ${ROLE_LABEL[step.role]} using the character buttons below, then continue to ${STATIONS[step.hotspot].label}.`;
+      instructionText = `Select ${ROLE_LABEL[step.role]} below, then continue to ${STATIONS[step.hotspot].label}.`;
     } else {
-      speechBubble.text = step.goal;
+      instructionText = step.goal;
     }
   }
 
   function showHelpInGameBubble() {
     speechBubble.visible = true;
-    speechBubble.speaker = 'JW Hub';
-    speechBubble.anchor = null;
-    speechBubble.text = 'Drag the on-screen joystick to move, tap a building to walk there, or press E to interact.';
+    instructionText = 'Use the joystick to move, tap a building to walk there, or press E to interact.';
     $('#stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
@@ -2424,7 +2422,7 @@
   }
 
   function getBubbleRect() {
-    if (!speechBubble.visible || !speechBubble.text) return null;
+    if (!speechBubble.visible || !speechBubble.text || !speechBubble.anchor) return null;
     const isNarrow = VW < 480;
     const anchored = !!speechBubble.anchor;
     const icon = anchored ? null : getBubbleIconRect();
@@ -2467,14 +2465,6 @@
 
   function handleTapAt(sx, sy) {
     const bRect = getBubbleRect();
-    if (!speechBubble.visible) {
-      const icon = getBubbleIconRect();
-      if (sx >= icon.x && sx <= icon.x + icon.size && sy >= icon.y && sy <= icon.y + icon.size) {
-        syncInstructionBubble();
-        speechBubble.visible = true;
-        return;
-      }
-    }
     if (bRect && sx >= bRect.x && sx <= bRect.x + bRect.w && sy >= bRect.y && sy <= bRect.y + bRect.h) {
       speechBubble.visible = false;
       speechBubble.anchor = null;
@@ -4249,11 +4239,7 @@
 
   function drawInGameSpeechBubble() {
     const bRect = getBubbleRect();
-    if (!bRect) {
-      const icon = getBubbleIconRect();
-      drawJwHubBadge(icon.x, icon.y, icon.size);
-      return;
-    }
+    if (!bRect || !bRect.anchored) return;
 
     ctx.save();
     if (bRect.anchored) {
@@ -4540,6 +4526,44 @@
       ctx.fillText(translate('JW Hub Village'), VW / 2, 25);
       ctx.textBaseline = 'alphabetic';
     }
+
+    drawObjectivePanel();
+  }
+
+  function drawObjectivePanel() {
+    const compact = VW < 480;
+    const panelW = Math.min(VW - 20, compact ? 560 : 760);
+    const panelH = compact ? 52 : 54;
+    const x = (VW - panelW) / 2;
+    const y = TOP_BAR_H + 5;
+    ctx.save();
+    ctx.fillStyle = 'rgba(35, 48, 66, 0.96)';
+    roundRect(x, y, panelW, panelH, 11);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(240, 192, 64, 0.72)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#f0c040';
+    roundRect(x + 8, y + 8, 3, panelH - 16, 2);
+    ctx.fill();
+
+    const badgeSize = compact ? 34 : 38;
+    drawJwHubBadge(x + 16, y + (panelH - badgeSize) / 2, badgeSize);
+    const textX = x + badgeSize + 28;
+    const textW = panelW - badgeSize - 42;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f0c040';
+    ctx.font = 'bold 9px system-ui, sans-serif';
+    ctx.fillText('CURRENT OBJECTIVE', textX + textW / 2, y + 14);
+    ctx.fillStyle = '#f4f6fa';
+    ctx.font = `${compact ? 11 : 13}px system-ui, sans-serif`;
+    const lines = wrapLines(translate(instructionText || 'Explore the village and follow your quest.'), textW);
+    const shown = lines.slice(0, compact ? 2 : 2);
+    const lineH = compact ? 13 : 15;
+    const startY = y + 34 - ((shown.length - 1) * lineH) / 2;
+    shown.forEach((line, i) => ctx.fillText(line, textX + textW / 2, startY + i * lineH));
+    ctx.restore();
   }
 
   function drawEntryScene(now) {
