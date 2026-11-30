@@ -166,29 +166,13 @@ body.portrait-mode canvas {
     grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px;
   }
   .mobile-role-switcher .role-btn {
-    min-width: 0; min-height: 42px; justify-content: center; gap: 5px;
-    padding: 5px 3px; text-align: center; font-size: .76rem;
+    min-width: 0; min-height: 42px; justify-content: center; gap: 3px;
+    padding: 5px 3px; text-align: center; font-size: .68rem;
   }
-  .mobile-role-switcher .role-avatar {
-  position: relative; display: inline-block; flex: none; width: 28px; height: 34px;
-  overflow: hidden; border-radius: 9px 9px 5px 5px;
-}
-.role-avatar-head {
-  position: absolute; z-index: 2; left: 8px; top: 4px; width: 13px; height: 14px;
-  border-radius: 48% 48% 45% 45%; background: var(--avatar-skin);
-  border: 1px solid rgba(35, 25, 18, .25);
-}
-.role-avatar-hair {
-  position: absolute; z-index: 3; left: 7px; top: 2px; width: 15px; height: 8px;
-  border-radius: 9px 9px 3px 3px; background: var(--avatar-hair);
-}
-.role-avatar-body {
-  position: absolute; left: 3px; bottom: -5px; width: 23px; height: 20px;
-  border-radius: 9px 9px 4px 4px; background: var(--avatar-shirt);
-  border: 1px solid rgba(20, 20, 20, .18);
-}
+  .mobile-role-switcher .role-avatar { flex-basis: 22px; width: 22px; height: 26px; }
 .role-dot { width: 11px; height: 11px; }
   .mobile-role-switcher .role-btn small { display: none; }
+  .mobile-role-switcher .role-name { font-size: .68rem; }
   body.portrait-mode canvas { max-height: calc(100dvh - 142px); }
   .actions-drawer .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mobile-action-btn {
@@ -295,6 +279,25 @@ textarea { min-height: 90px; }
 .role-btn:disabled { opacity: .5; cursor: not-allowed; }
 .role-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #f0c040; flex: none; }
 .role-btn small { display: block; opacity: .8; }
+.role-name { min-width: 0; flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.15; }
+.role-avatar {
+  position: relative; display: inline-block; flex: 0 0 26px; width: 26px; height: 30px;
+  overflow: hidden; border-radius: 9px 9px 5px 5px;
+}
+.role-avatar-head {
+  position: absolute; z-index: 2; left: 29%; top: 12%; width: 48%; height: 42%;
+  border-radius: 48% 48% 45% 45%; background: var(--avatar-skin);
+  border: 1px solid rgba(35, 25, 18, .25);
+}
+.role-avatar-hair {
+  position: absolute; z-index: 3; left: 25%; top: 6%; width: 54%; height: 24%;
+  border-radius: 9px 9px 3px 3px; background: var(--avatar-hair);
+}
+.role-avatar-body {
+  position: absolute; left: 11%; bottom: -16%; width: 82%; height: 60%;
+  border-radius: 9px 9px 4px 4px; background: var(--avatar-shirt);
+  border: 1px solid rgba(20, 20, 20, .18);
+}
 .card.message { background: var(--bg); border-left: 4px solid var(--accent); }
 .code-line { font: 700 1.7rem/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 6px; user-select: all; }
 .checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: .95rem; }
