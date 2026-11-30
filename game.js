@@ -1525,7 +1525,6 @@
   function syncSceneControls() {
     const inHome = !!state.insideHome;
     document.body.classList.toggle('entry-mode', !inHome);
-    $('#quick-interact-btn').hidden = false;
     $('#screen-joystick').hidden = !joystickOpen;
   }
 
@@ -2062,18 +2061,18 @@
 
   const busy = () => (autoPath && autoPath.cutscene) || !!clockAnim || !!gateTransition || gateOpeningUntil > performance.now();
 
+  // The joystick knob doubles as the interact button: it turns yellow when something can be used.
   function updateQuickInteractButton() {
-    const btn = $('#quick-interact-btn');
-    if (!btn) return;
-    const nearbyPerson = nearestWanderer();
-    const nearbyStation = nearestStationId();
-    const ready = !isModalOpen() && !busy() && (!!nearbyPerson || !!nearbyStation);
-    btn.textContent = nearbyPerson ? '💬' : 'E';
-    btn.setAttribute('aria-label', translate(nearbyPerson ? 'Talk to a nearby person' : 'Interact'));
-    btn.title = translate(nearbyPerson ? 'Talk to a nearby person' : 'Interact (E)');
-    btn.classList.toggle('is-ready', ready);
-    const canInteract = ready;
-    btn.hidden = !canInteract;
+    const knob = $('#screen-joystick-knob');
+    if (!knob) return;
+    const ready = !isModalOpen() && !busy() && (!!nearestWanderer() || !!nearestStationId());
+    knob.classList.toggle('is-ready', ready);
+    if (knob.dataset.ready !== String(ready)) {
+      knob.dataset.ready = String(ready);
+      screenJoystick.setAttribute('aria-label', translate(ready
+        ? 'Movement joystick. Tap the center button to interact.'
+        : 'Movement joystick'));
+    }
   }
 
   function interact(stationId) {
@@ -2211,7 +2210,6 @@
     resetJoystick();
   });
   window.addEventListener('pointerdown', () => ensureAudio(), { once: true });
-  $('#quick-interact-btn').addEventListener('click', pressInteract);
 
   let actionsOpen = false;
   let joystickOpen = true;
@@ -2380,6 +2378,8 @@
     pBtn.setAttribute('aria-pressed', String(portraitMode));
     canvas.width = Math.round(VW * dpr);
     canvas.height = Math.round(CANVAS_H * dpr);
+    document.documentElement.style.setProperty('--ar-w', String(VW));
+    document.documentElement.style.setProperty('--ar-h', String(CANVAS_H));
     configureCanvasQuality();
     if (dprChanged) rebuildTerrainPatterns(dpr);
     if (savePref) {
@@ -2567,6 +2567,7 @@
 
   const screenJoystick = $('#screen-joystick');
   const screenJoystickKnob = $('#screen-joystick-knob');
+  let screenJoystickDownAt = 0;
   screenJoystick.addEventListener('pointerdown', e => {
     if (!joystickOpen || isModalOpen() || busy()) return;
     e.preventDefault();
@@ -2576,6 +2577,7 @@
     joystick.pointerId = e.pointerId;
     joystick.dx = 0;
     joystick.dy = 0;
+    screenJoystickDownAt = performance.now();
   });
   screenJoystick.addEventListener('pointermove', e => {
     if (!joystick.active || e.pointerId !== joystick.pointerId) return;
@@ -2602,8 +2604,11 @@
   });
   const finishScreenJoystick = e => {
     if (!joystick.active || e.pointerId !== joystick.pointerId) return;
+    // A short tap without dragging presses the center button (interact).
+    const wasTap = e.type === 'pointerup' && !joystick.engaged && performance.now() - screenJoystickDownAt < 400;
     resetJoystick();
     try { screenJoystick.releasePointerCapture(e.pointerId); } catch (err) {}
+    if (wasTap) pressInteract();
   };
   screenJoystick.addEventListener('pointerup', finishScreenJoystick);
   screenJoystick.addEventListener('pointercancel', finishScreenJoystick);
@@ -4754,15 +4759,18 @@
       const needed = !!step && step.role === role && (!step.viaPhone || state.helpDeskCalled);
       const parked = state.npcs.some(n => n.role === role);
       const label = ROLE_LABEL[role];
-      const shortLabels = language === 'pt-BR'
-        ? { publisher: 'Pub.', secretary: 'Secr.', overseer: 'Sup. Circ.', helpdesk: 'Suporte' }
-        : { publisher: 'Pub.', secretary: 'Sec.', overseer: 'Circ. Ov.', helpdesk: 'Support' };
-      const buttonLabel = shortLabels[role] || label;
+      const pt = language === 'pt-BR';
+      const fullLabels = pt
+        ? { publisher: 'Pedrinho', secretary: 'Secretário', overseer: 'Sup. Circuito', helpdesk: 'Help Desk Betel' }
+        : { publisher: 'Caleb', secretary: 'Secretary', overseer: 'Circuit Ov.', helpdesk: 'Bethel Help Desk' };
+      const shortLabels = pt
+        ? { publisher: 'Pedrinho', secretary: 'Sec.', overseer: 'SC', helpdesk: 'Suporte' }
+        : { publisher: 'Caleb', secretary: 'Sec', overseer: 'CO', helpdesk: 'Helpdesk' };
       const status = translate(active ? 'Playing now' : (needed ? 'Needed for the next step' : (parked ? 'Waiting on the map' : 'Not on the map yet')));
       const avatarColors = {
         publisher: ['#5a3b22', '#6fa3d8', '#e0b48a'],
-        secretary: ['#3b2a20', '#f4f4f4', '#e0b48a'],
-        overseer: ['#34251c', '#2b2f3a', '#e0b48a'],
+        secretary: ['#8d8f93', '#f4f4f4', '#e0b48a'],
+        overseer: ['#5b5f66', '#262b38', '#e0b48a'],
         helpdesk: ['#4a2c1d', '#8e5bb5', '#e0b48a'],
         villager1: ['#2b1d14', '#e07a5f', '#e0b48a'],
         villager2: ['#1d1410', '#81b29a', '#a8754f'],
@@ -4770,16 +4778,19 @@
       };
       const [hairColor, shirtColor, skinColor] = avatarColors[role] || ['#34251c', '#668b75', '#e0b48a'];
       const button = (compact) => {
+        const buttonLabel = compact ? shortLabels[role] : fullLabels[role];
         const btn = h('button', {
           class: `role-btn${needed && !active ? ' needed' : ''}`, type: 'button', 'aria-pressed': String(active),
           'aria-label': `${i + 1}. ${label}: ${status}`,
           onclick: () => switchCharacter(role)
         });
         btn.append(
-          h('span', { class: 'role-avatar', style: `--avatar-hair:${hairColor};--avatar-shirt:${shirtColor};--avatar-skin:${skinColor}`, 'aria-hidden': 'true' },
+          h('span', { class: 'role-avatar', 'data-role': role, style: `--avatar-hair:${hairColor};--avatar-shirt:${shirtColor};--avatar-skin:${skinColor}`, 'aria-hidden': 'true' },
             h('span', { class: 'role-avatar-hair' }),
             h('span', { class: 'role-avatar-head' }),
-            h('span', { class: 'role-avatar-body' })),
+            h('span', { class: 'role-avatar-body' }),
+            h('span', { class: 'role-avatar-shirt' }),
+            h('span', { class: 'role-avatar-tie' })),
           h('span', { class: 'role-name' }, compact ? buttonLabel : `${i + 1}. ${buttonLabel}`, h('small', {}, status))
         );
         return btn;
