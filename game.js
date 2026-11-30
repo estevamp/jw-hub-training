@@ -1471,20 +1471,90 @@
   }
 
   let gateOpeningUntil = 0;
-  function openHomeThroughGate(done = null) {
-    if (state.insideHome) return;
+  let gateOpeningStartedAt = 0;
+  let gateTransition = null;
+
+  function gateOpeningAmount(now) {
+    if (!gateOpeningUntil || now >= gateOpeningUntil) return 0;
+    const progress = clamp((now - gateOpeningStartedAt) / 720, 0, 1);
+    return progress * progress * (3 - 2 * progress);
+  }
+
+  function beginGateTransition(entering, done = null) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    gateOpeningUntil = performance.now() + (reducedMotion ? 120 : 1800);
+    const now = performance.now();
+    const gate = STATIONS.login.rect;
+    const centerX = gate.x + gate.w / 2;
+    const outside = { x: centerX, y: gate.y + gate.h + 24 };
+    const inside = { x: centerX, y: gate.y - 24 };
+    const destination = entering ? ACCOUNT_START : START;
+    const route = entering
+      ? [{ ...state.pos }, outside, inside, { ...destination }]
+      : [{ ...state.pos }, inside, outside, { ...destination }];
+    const duration = reducedMotion ? 1 : 2100;
+    const delay = reducedMotion ? 0 : 520;
+
+    gateOpeningStartedAt = now;
+    gateOpeningUntil = now + delay + duration + 260;
+    gateTransition = {
+      entering, route, moveAt: now + delay,
+      moveDuration: duration, done
+    };
+    motion.walking = false;
     SFX.gate();
-    setTimeout(() => {
-      state.insideHome = true;
-      state.pos = { ...ACCOUNT_START };
-      gateOpeningUntil = 0;
-      save();
-      syncSceneControls();
-      updateCamera(true);
-      if (done) done();
-    }, reducedMotion ? 120 : 1800);
+  }
+
+  function updateGateTransition(now) {
+    if (!gateTransition) return;
+    const transition = gateTransition;
+    if (now < transition.moveAt) {
+      motion.walking = false;
+      return;
+    }
+
+    const progress = clamp((now - transition.moveAt) / transition.moveDuration, 0, 1);
+    const eased = progress * progress * (3 - 2 * progress);
+    const route = transition.route;
+    const lengths = [];
+    let totalLength = 0;
+    for (let i = 1; i < route.length; i++) {
+      const length = Math.hypot(route[i].x - route[i - 1].x, route[i].y - route[i - 1].y);
+      lengths.push(length);
+      totalLength += length;
+    }
+
+    let remaining = totalLength * eased;
+    let segment = 0;
+    while (segment < lengths.length - 1 && remaining > lengths[segment]) {
+      remaining -= lengths[segment];
+      segment++;
+    }
+    const from = route[segment];
+    const to = route[segment + 1];
+    const segmentProgress = lengths[segment] ? clamp(remaining / lengths[segment], 0, 1) : 1;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    state.pos.x = from.x + dx * segmentProgress;
+    state.pos.y = from.y + dy * segmentProgress;
+    motion.facing = facingFor(dx, dy, motion.facing);
+    motion.walking = progress < 1;
+    motion.phase += 0.3 * dt;
+
+    if (progress < 1) return;
+    state.pos = { ...route[route.length - 1] };
+    state.insideHome = transition.entering;
+    gateTransition = null;
+    gateOpeningUntil = 0;
+    motion.walking = false;
+    save();
+    syncSceneControls();
+    updateCamera(true);
+    if (transition.done) transition.done();
+  }
+
+  function openHomeThroughGate(done = null) {
+    if (state.insideHome || gateTransition) return;
+    beginGateTransition(true, done);
   }
 
   function enterThroughGate() {
@@ -1502,17 +1572,7 @@
 
   function finishLeavingThroughGate() {
     if (!state.insideHome || busy()) return;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    gateOpeningUntil = performance.now() + (reducedMotion ? 120 : 1800);
-    SFX.gate();
-    setTimeout(() => {
-      state.insideHome = false;
-      state.pos = { ...START };
-      gateOpeningUntil = 0;
-      save();
-      syncSceneControls();
-      updateCamera(true);
-    }, reducedMotion ? 120 : 1800);
+    beginGateTransition(false);
   }
 
   function leaveThroughGateWindow() {
@@ -1897,7 +1957,7 @@
     openTip(w);
   }
 
-  const busy = () => (autoPath && autoPath.cutscene) || !!clockAnim || gateOpeningUntil > performance.now();
+  const busy = () => (autoPath && autoPath.cutscene) || !!clockAnim || !!gateTransition || gateOpeningUntil > performance.now();
 
   function updateQuickInteractButton() {
     const btn = $('#quick-interact-btn');
@@ -2516,6 +2576,11 @@
       speechBubble.anchor = null;
     }
     if (wrongAlert && now > wrongAlert.until) wrongAlert = null;
+    if (gateTransition) {
+      updateGateTransition(now);
+      resetJoystick();
+      return;
+    }
     if (isModalOpen() || clockAnim || gateOpeningUntil > now) {
       motion.walking = false;
       resetJoystick();
@@ -2564,7 +2629,7 @@
   const tileRand = (r, c) => (((r * 73856093) ^ (c * 19349663)) >>> 0) % 1000 / 1000;
 
   function drawEntranceGate(b, now) {
-    const opening = gateOpeningUntil > now ? clamp(1 - (gateOpeningUntil - now) / 1800, 0, 1) : 0;
+    const opening = gateOpeningAmount(now);
     ctx.fillStyle = 'rgba(25, 32, 29, .34)';
     ctx.beginPath(); ctx.ellipse(b.x + b.w / 2, b.y + b.h + 7, b.w * .65, 8, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#6f5134';
@@ -4128,7 +4193,7 @@
     ctx.fillText(translate('Account Registration Desk'), kioskX, kioskY + 7, 110);
 
     const gx = VW * .73, gy = height * .44;
-    const opening = gateOpeningUntil > now ? clamp(1 - (gateOpeningUntil - now) / 1800, 0, 1) : 0;
+    const opening = gateOpeningAmount(now);
     const gateWidth = VW * .22;
     ctx.fillStyle = 'rgba(20,28,23,.28)';
     ctx.beginPath(); ctx.ellipse(gx, gy + 61, gateWidth * .75, 13, 0, 0, Math.PI * 2); ctx.fill();
