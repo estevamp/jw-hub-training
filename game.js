@@ -2329,8 +2329,9 @@
     const isNarrow = VW < 480;
     const size = isNarrow ? 42 : 54;
     const x = isNarrow ? 8 : 14;
-    const bottomY = HUD_H + VH - (isNarrow ? 10 : 14);
-    return { x, y: bottomY - size, size };
+    // Keep the JW.ORG badge below the HUD at the top-left, away from the player's starting position.
+    const y = HUD_H + 10;
+    return { x, y, size };
   }
 
   function getBubbleRect() {
@@ -2368,9 +2369,9 @@
         tailOnBottom: y < anchorY
       };
     }
-    const bottomY = HUD_H + VH - (isNarrow ? 10 : 14);
-    const boxY = bottomY - boxH;
-    const iconY = bottomY - iconSize;
+    // The instruction card and badge stay in the upper-left corner so they never cover the player at spawn.
+    const boxY = HUD_H + 10;
+    const iconY = HUD_H + 10;
     return {
       x: boxX, y: boxY, w: boxW, h: boxH,
       iconX, iconY, iconSize, lines, lineH, fontSize, isNarrow, padX, anchored: false
