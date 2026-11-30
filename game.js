@@ -4560,7 +4560,7 @@
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#f0c040';
     ctx.font = 'bold 9px system-ui, sans-serif';
-    ctx.fillText('CURRENT OBJECTIVE', textX + textW / 2, y + 14);
+    ctx.fillText(translate('CURRENT OBJECTIVE'), textX + textW / 2, y + 14);
     ctx.fillStyle = '#f4f6fa';
     ctx.font = `${compact ? 11 : 13}px system-ui, sans-serif`;
     const lines = wrapLines(translate(instructionText || 'Explore the village and follow your quest.'), textW);
