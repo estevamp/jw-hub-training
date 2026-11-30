@@ -1647,7 +1647,7 @@
   // 10. MOVEMENT, VIRTUAL JOYSTICK, PATHFINDING, AND INTERACTION
   // ============================================================
   const isWalkTile = (c, r) => {
-    if (!state.insideHome && (c < 1 || c > 7 || r < 10 || r > 17)) return false;
+    if (!state.insideHome && (c < 11 || c > 17 || r < 10 || r > 17)) return false;
     // Keep the Home Page plaza closed until congregation access is granted.
     if (state.insideHome && !state.accessLinked && c >= 1 && c <= 9 && r >= 2 && r <= 5) return false;
     if (!(c >= 0 && r >= 0 && c < COLS && r < ROWS && (GRID[r][c] === '.' || GRID[r][c] === '='))) return false;
