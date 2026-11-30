@@ -2242,6 +2242,7 @@
     arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right'
   };
   window.addEventListener('keydown', e => {
+    if (!$('#language-screen').hidden) return;
     ensureAudio();
     const k = e.key.toLowerCase();
     if (KEYMAP[k]) {
@@ -2686,15 +2687,19 @@
     updateSoundButton();
     if (soundOn) SFX.coin();
   });
-  function startTrainingOver(askFirst = true) {
+  function startTrainingOver(askFirst = true, chooseLanguageAgain = false) {
     if (askFirst && !confirm(translate('Reset all training progress?'))) return;
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    if (chooseLanguageAgain) {
+      try { localStorage.removeItem(LANGUAGE_KEY); } catch (e) {}
+    }
     state = defaultState();
     autoPath = null;
     focus = null;
     wrongAlert = null;
     clockAnim = null;
     resetJoystick();
+    Object.keys(held).forEach(k => { held[k] = false; });
     floaters.length = 0;
     closeModal();
     setActionsOpen(false, false);
@@ -2703,6 +2708,7 @@
     speechBubble.anchor = null;
     syncSceneControls();
     refresh();
+    if (chooseLanguageAgain) $('#language-screen').hidden = false;
   }
 
   function createDemoAccountAutomatically() {
@@ -2732,12 +2738,17 @@
     toast('Demo account ready with a passkey. Walk to the gate to continue.');
   }
 
-  $('#reset-btn').addEventListener('click', () => startTrainingOver(true));
+  $('#reset-btn').addEventListener('click', () => startTrainingOver(true, true));
   $('#modal-demo-create-btn').addEventListener('click', createDemoAccountAutomatically);
 
   let dt = 1;
   let stepSoundTimer = 0;
   function update() {
+    if (!$('#language-screen').hidden) {
+      motion.walking = false;
+      resetJoystick();
+      return;
+    }
     const now = performance.now();
     if (speechBubble.anchor && now >= speechBubble.until) {
       speechBubble.visible = false;
