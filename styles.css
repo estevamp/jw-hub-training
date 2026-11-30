@@ -183,6 +183,14 @@ body.portrait-mode canvas {
     right: calc(3% + env(safe-area-inset-right, 0px));
     bottom: calc(4% + env(safe-area-inset-bottom, 0px));
   }
+  .jw-hub-help-btn {
+    left: calc(10px + env(safe-area-inset-left, 0px));
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    width: 48px;
+    height: 48px;
+  }
+  .jw-hub-help-btn span { font-size: 16px; }
+  .jw-hub-help-btn small { font-size: 9px; }
   header {
     padding-left: calc(8px + env(safe-area-inset-left, 0px));
     padding-right: calc(8px + env(safe-area-inset-right, 0px));
@@ -310,6 +318,40 @@ textarea { min-height: 90px; }
   border-radius: 10px; background: #fff; color: #17212b; font-size: .88rem; font-weight: 700;
 }
 .passkey-qr { width: 142px; height: 142px; image-rendering: pixelated; }
+.jw-hub-help-btn {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 2px solid #ffffff;
+  border-radius: 11px;
+  background: #e67600;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .32);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.jw-hub-help-btn span {
+  font: 800 17px/1 system-ui, -apple-system, sans-serif;
+  letter-spacing: -.5px;
+}
+.jw-hub-help-btn small {
+  margin-top: 2px;
+  font: 800 10px/1 system-ui, -apple-system, sans-serif;
+  letter-spacing: .5px;
+}
+.jw-hub-help-btn:active { transform: scale(.95); }
+.jw-hub-help-btn:focus-visible { outline: 3px solid #d8aa4b; outline-offset: 3px; }
+
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 160%); z-index: 20;
   background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 8px;
