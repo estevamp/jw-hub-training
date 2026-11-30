@@ -248,6 +248,11 @@ body.portrait-mode .stage { max-width: 520px; }
 @keyframes action-ready {
   50% { box-shadow: 0 0 0 7px rgba(255, 213, 79, .35), 0 2px 6px rgba(0, 0, 0, .35); }
 }
+@keyframes role-switched {
+  0% { box-shadow: 0 0 0 0 rgba(255, 213, 79, .85); }
+  100% { box-shadow: 0 0 0 12px rgba(255, 213, 79, 0); }
+}
+.role-btn.just-switched { animation: role-switched .9s ease-out 1; }
 @keyframes role-needed {
   50% { box-shadow: 0 0 0 5px rgba(216,170,75,.16); }
 }
@@ -255,7 +260,7 @@ body.portrait-mode .stage { max-width: 520px; }
   .dialog, .overlay.is-closing { animation: none; }
   .overlay.is-closing .dialog { animation: none; }
   .screen-joystick-knob.is-ready { animation: none; }
-  .role-btn.needed:not([aria-pressed="true"]) { animation: none; }
+  .role-btn.needed:not([aria-pressed="true"]), .role-btn.just-switched { animation: none; }
   .dialog .radio, .dialog-foot .btn { transition: none; }
 }
 .field { display: grid; gap: 4px; }
@@ -342,7 +347,7 @@ textarea { min-height: 90px; }
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 160%); z-index: 20;
   background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 8px;
-  max-width: 90vw; transition: transform .25s;
+  max-width: 90vw; transition: transform .25s; white-space: pre-line; text-align: center;
 }
 .toast.show { transform: translate(-50%, 0); }
 .language-screen {

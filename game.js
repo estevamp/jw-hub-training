@@ -263,12 +263,24 @@
     return el;
   };
 
-  function toast(msg) {
+  function toast(msg, ms = 2800) {
     const t = $('#toast');
     t.textContent = translate(msg);
     t.classList.add('show');
     clearTimeout(toast.timer);
-    toast.timer = setTimeout(() => t.classList.remove('show'), 2800);
+    toast.timer = setTimeout(() => t.classList.remove('show'), ms);
+  }
+
+  // Rewards earned at the same moment (XP, level, item, medal) share one toast, one line each.
+  const rewardLines = [];
+  let rewardTimer = null;
+  function queueReward(text, order) {
+    rewardLines.push({ text, order });
+    clearTimeout(rewardTimer);
+    rewardTimer = setTimeout(() => {
+      const lines = rewardLines.splice(0).sort((a, b) => a.order - b.order).map(r => translate(r.text));
+      toast(lines.join(String.fromCharCode(10)), 2400 + lines.length * 900);
+    }, 0);
   }
 
   function hotColor() {
@@ -1135,7 +1147,8 @@
     const before = level();
     state.xp += n;
     floaters.push({ text: `+${n} XP${label ? ' ' + label : ''}`, x: state.pos.x, y: state.pos.y - 74, start: performance.now() });
-    if (level() > before) toast(`Level up! You are now level ${level()}.`);
+    queueReward(`+${n} XP${label ? ' ' + label : ''}`, 0);
+    if (level() > before) queueReward(`Level up! You are now level ${level()}.`, 1);
   }
 
   function itemLabel(id) {
@@ -1148,7 +1161,7 @@
     state.items.push(id);
     save();
     SFX.coin();
-    toast(`New item: ${ITEMS[id].long}`);
+    queueReward(`New item: ${ITEMS[id].long}`, 2);
   }
 
   function chapterDone(ch) {
@@ -1205,7 +1218,7 @@
       if (state.medals.includes(role)) continue;
       state.medals.push(role);
       SFX.medal();
-      toast(`Medal earned: ${ROLE_LABEL[role]}`);
+      queueReward(`Medal earned: ${ROLE_LABEL[role]}`, 3);
     }
   }
 
@@ -1311,6 +1324,13 @@
     $('#modal-demo-create-btn').hidden = modal.stepId !== 'create' || !!state.done.create;
     $body.replaceChildren();
     s.render($body);
+    // The chapter-complete result is shown on the step's last screen, together with its "why" note.
+    modal.pendingStars = null;
+    if (modal.stepId && modal.index === screens.length - 1 && completesChapter(modal.stepId)) {
+      const ch = modal.step.chapter;
+      modal.pendingStars = chapterStars(ch);
+      $body.append(chapterCompleteCard(ch, modal.pendingStars, chapterMistakes(ch)));
+    }
     $err.textContent = '';
     $foot.hidden = !!modal.step.noFooter;
     $back.hidden = modal.index === 0;
@@ -1359,6 +1379,7 @@
   function completeStep() {
     const id = modal.stepId;
     const step = modal.step;
+    const shownStars = modal.pendingStars;
     closeModal();
     if (!id) {
       if (step.then) step.then();
@@ -1382,8 +1403,8 @@
     const windows = [];
     const ch = step.chapter;
     if (!step.detour && ch < 6 && !state.stars[ch] && chapterDone(ch)) {
-      state.stars[ch] = chapterStars(ch);
-      windows.push(starsWindow(ch));
+      state.stars[ch] = shownStars || chapterStars(ch);
+      if (!shownStars) windows.push(starsWindow(ch));
     }
     checkMedals();
     save();
@@ -1454,25 +1475,37 @@
     });
   }
 
+  function chapterCompleteCard(ch, stars, mistakes) {
+    return h('div', { class: 'card chapter-card' },
+      h('p', { class: 'stars', 'aria-label': `${stars} of 3 stars` }, starText(stars)),
+      h('p', {}, `Chapter ${ch}: ${CHAPTER_TITLES[ch]}`),
+      h('p', { class: 'muted' }, stars === 3
+        ? 'No mistakes. Well done!'
+        : `Mistakes in this chapter: ${mistakes}. Replay to earn up to 3 stars.`)
+    );
+  }
+
   function starsWindow(ch) {
     const stars = state.stars[ch];
     const m = chapterMistakes(ch);
     return {
       title: 'Chapter complete!',
       finishLabel: 'Continue',
-      screens: [{
-        render: b => b.append(
-          h('p', { class: 'stars', 'aria-label': `${stars} of 3 stars` }, starText(stars)),
-          h('p', {}, `Chapter ${ch}: ${CHAPTER_TITLES[ch]}`),
-          h('p', { class: 'muted' }, stars === 3
-            ? 'No mistakes. Well done!'
-            : `Mistakes in this chapter: ${m}. Replay to earn up to 3 stars.`)
-        )
-      }]
+      screens: [{ render: b => b.append(chapterCompleteCard(ch, stars, m)) }]
     };
   }
 
+  // True when finishing this step is what completes its chapter.
+  function completesChapter(id) {
+    const step = STEPS[id];
+    if (!step || step.detour || step.chapter >= 6 || state.stars[step.chapter]) return false;
+    return flowSequence().filter(sid => STEPS[sid].chapter === step.chapter && sid !== id).every(sid => state.done[sid]);
+  }
+
   const stationOfStep = step => (step.viaPhone ? 'helpdesk' : step.hotspot);
+
+  let roleSwitchedAt = 0;
+  function markRoleSwitched() { roleSwitchedAt = performance.now(); }
 
   function applyHandover(roleTo, stationId) {
     const from = state.activeRole;
@@ -1526,7 +1559,7 @@
     const roleCanTakeOver = !!step && (!step.viaPhone || state.helpDeskCalled);
     if (state.insideHome && roleCanTakeOver && step.role !== state.activeRole) {
       applyHandover(step.role, stationOfStep(step));
-      toast(`You are now playing as ${ROLE_LABEL[step.role]}.`);
+      markRoleSwitched();
     }
     refresh();
   }
@@ -2192,8 +2225,8 @@
       : step && step.role === role && !step.viaPhone ? step.hotspot : ROLE_HOME[role];
     applyHandover(role, station);
     if (role === 'helpdesk') state.helpDeskCalled = false;
+    markRoleSwitched();
     refresh();
-    toast(`You are now playing as ${ROLE_LABEL[role]}.`);
   }
 
   function pressInteract() {
@@ -4917,7 +4950,7 @@
       const button = (compact) => {
         const buttonLabel = compact ? shortLabels[role] : fullLabels[role];
         const btn = h('button', {
-          class: `role-btn${needed && !active ? ' needed' : ''}`, type: 'button', 'aria-pressed': String(active),
+          class: `role-btn${needed && !active ? ' needed' : ''}${active && performance.now() - roleSwitchedAt < 1400 ? ' just-switched' : ''}`, type: 'button', 'aria-pressed': String(active),
           'aria-label': `${i + 1}. ${label}: ${status}`,
           onclick: () => switchCharacter(role)
         });
