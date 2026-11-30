@@ -4274,8 +4274,8 @@
       const parked = state.npcs.some(n => n.role === role);
       const label = ROLE_LABEL[role];
       const shortLabels = language === 'pt-BR'
-        ? { publisher: 'Publicador', secretary: 'Secretário', overseer: 'Sup. Circ.', helpdesk: 'Suporte' }
-        : { publisher: 'Publisher', secretary: 'Secretary', overseer: 'Circuit Ov.', helpdesk: 'Help Desk' };
+        ? { publisher: 'Pub.', secretary: 'Secr.', overseer: 'Sup. Circ.', helpdesk: 'Suporte' }
+        : { publisher: 'Pub.', secretary: 'Sec.', overseer: 'Circ. Ov.', helpdesk: 'Support' };
       const buttonLabel = shortLabels[role] || label;
       const status = translate(active ? 'Playing now' : (needed ? 'Needed for the next step' : (parked ? 'Waiting on the map' : 'Not on the map yet')));
       const avatarColors = {
