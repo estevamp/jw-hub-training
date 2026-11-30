@@ -77,6 +77,8 @@
 
     // The southwest spoke branches toward the notice board and telephone.
     fill(3, 13, 8, 13, '=');
+    // Small access lane to the relocated Home Page access station.
+    fill(2, 11, 2, 13, '=');
 
     // The southeast spoke continues to the computer and Bethel Help Desk.
     fill(22, 13, 23, 15, '=');
@@ -90,11 +92,11 @@
 
     // Station footprints are solid so the player cannot walk through buildings.
     const stationPads = [
-      [3, 3, 4, 4], [7, 3, 8, 4], [3, 6, 5, 7],
+      [3, 3, 4, 4], [2, 10, 3, 11], [6, 14, 7, 15],
       [12, 2, 13, 3], [16, 2, 17, 3], [25, 2, 26, 3],
-      [24, 13, 28, 14], [22, 12, 22, 12], [7, 12, 7, 12],
-      [3, 12, 3, 12], [26, 7, 26, 7],
-      [12, 13, 13, 14], [14, 13, 15, 14]
+      [24, 13, 28, 14], [23, 13, 23, 13], [7, 12, 7, 12],
+      [3, 12, 3, 12], [22, 12, 22, 12],
+      [11, 14, 11, 15], [14, 13, 15, 14]
     ];
     for (const [c1, r1, c2, r2] of stationPads) fill(c1, r1, c2, r2, 'B');
 
@@ -123,6 +125,10 @@
         if (!crowded) g[r][c] = 'T';
       }
     }
+
+    // A continuous tree line clearly separates the western Home Page sector
+    // from Elders' Square; the main east-west road remains open below it.
+    for (let r = 1; r <= 7; r++) g[r][10] = 'T';
     return g;
   })();
   const FOUNTAIN = { x: 13.5 * T, y: 8 * T, w: 3 * T, h: 2 * T };
@@ -130,11 +136,11 @@
 
   const STATIONS = {
     // Home Page: account access and publisher-facing services, west of the fountain.
-    signup:       { label: 'Account Registration Desk', kind: 'desk', roof: '#b5543c', building: { c1: 12, r1: 13, c2: 13, r2: 14 } },
+    signup:       { label: 'Account Registration Desk', kind: 'desk', roof: '#b5543c', building: { c1: 11, r1: 14, c2: 11, r2: 15 } },
     login:        { label: 'Entrance Gate', kind: 'gate', roof: '#c9772e', building: { c1: 14, r1: 13, c2: 15, r2: 14 } },
-    access:       { label: 'Request More Access', roof: '#a8473f', building: { c1: 3, r1: 6, c2: 5, r2: 7 } },
+    access:       { label: 'Request More Access', roof: '#a8473f', building: { c1: 2, r1: 10, c2: 3, r2: 11 } },
     applications: { label: 'Create Application', roof: '#8c5a2b', building: { c1: 3, r1: 3, c2: 4, r2: 4 } },
-    donate:       { label: 'Donate', kind: 'donate', roof: '#54866a', building: { c1: 7, r1: 3, c2: 8, r2: 4 } },
+    donate:       { label: 'Donate', kind: 'donate', roof: '#54866a', building: { c1: 6, r1: 14, c2: 7, r2: 15 } },
 
     // Elders' Square is north of the fountain; CO review is at CO's corner in the northeast.
     accessreq:    { label: 'Access Requests (Congregation)', roof: '#2f6fb0', building: { c1: 12, r1: 2, c2: 13, r2: 3 } },
@@ -143,10 +149,10 @@
 
     // Bethel Support and its computer occupy the southeast sector.
     helpdesk:     { label: 'Bethel Help Desk', kind: 'bethel', building: { c1: 24, r1: 13, c2: 28, r2: 14 } },
-    helpdeskPhone:{ label: 'Computer', kind: 'computer', building: { c1: 22, r1: 12, c2: 22, r2: 12 } },
+    helpdeskPhone:{ label: 'Help Desk', kind: 'computer', building: { c1: 23, r1: 13, c2: 23, r2: 13 } },
 
-    // Information is east; the notice board and telephone are southwest.
-    info:         { label: 'Information', kind: 'info', building: { c1: 26, r1: 7, c2: 26, r2: 7 } },
+    // Information moves to the computer's former position; the notice board and telephone stay southwest.
+    info:         { label: 'Information', kind: 'info', building: { c1: 22, r1: 12, c2: 22, r2: 12 } },
     board:        { label: 'Notice Board', kind: 'board', building: { c1: 3, r1: 12, c2: 3, r2: 12 } },
     phone:        { label: 'Telephone', kind: 'phone', building: { c1: 7, r1: 12, c2: 7, r2: 12 } }
   };
@@ -181,9 +187,9 @@
   const ACCOUNT_START = { x: 15 * T, y: 12 * T + T / 2 };
   const PREVIOUS_START = entryOf('signup');
   const AREA_PLAQUES = [
-    { x: 390, y: 630, title: 'My Account Boulevard', style: 'modern', solid: true },
+    { x: 330, y: 630, title: 'My Account Boulevard', style: 'modern', solid: true },
     { x: 320, y: 280, title: 'Park\nHome Page', style: 'home', requiresAccess: true, solid: false },
-    { x: 410, y: 120, title: 'Elders’ Square', style: 'modern', solid: false },
+    { x: 790, y: 120, title: 'Elders’ Square', style: 'modern', solid: false },
     { x: 1040, y: 205, title: 'CO’s corner', style: 'travel' }
   ];
 
@@ -3170,7 +3176,7 @@
       const b = s.rect;
       if (s.kind === 'gate') drawEntranceGate(b, now);
       else if (s.kind === 'phone') drawTelephone(b);
-      else if (s.kind === 'computer') drawComputer(b);
+      else if (s.kind === 'computer') drawComputer(b, s.label);
       else if (s.kind === 'board') drawNoticeBoard(b);
       else if (s.kind === 'info' || s.kind === 'desk') drawInfoKiosk(b, s.label);
       else if (s.kind === 'bethel') drawBethel(b, s.label);
@@ -3533,7 +3539,7 @@
     ctx.stroke();
   }
 
-  function drawComputer(b) {
+  function drawComputer(b, label = 'Computer') {
     const cx = b.x + b.w / 2;
 
     ctx.fillStyle = 'rgba(28, 34, 26, 0.8)';
@@ -3542,7 +3548,7 @@
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 9px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(translate('Computer'), cx, b.y - 6);
+    ctx.fillText(translate(label), cx, b.y - 6);
     ctx.textAlign = 'left';
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.26)';
