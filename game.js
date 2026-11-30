@@ -94,8 +94,8 @@
     const stationPads = [
       [3, 3, 4, 4], [2, 10, 3, 11], [6, 14, 7, 15],
       [12, 2, 13, 3], [16, 2, 17, 3], [25, 2, 26, 3],
-      [24, 13, 28, 14], [23, 13, 23, 13], [7, 12, 7, 12],
-      [3, 12, 3, 12], [22, 12, 22, 12],
+      [24, 13, 28, 14], [24, 13, 24, 13], [7, 12, 7, 12],
+      [3, 12, 3, 12], [17, 12, 17, 12],
       [11, 14, 11, 15], [14, 13, 15, 14]
     ];
     for (const [c1, r1, c2, r2] of stationPads) fill(c1, r1, c2, r2, 'B');
@@ -149,10 +149,10 @@
 
     // Bethel Support and its computer occupy the southeast sector.
     helpdesk:     { label: 'Bethel Help Desk', kind: 'bethel', building: { c1: 24, r1: 13, c2: 28, r2: 14 } },
-    helpdeskPhone:{ label: 'Help Desk', kind: 'computer', building: { c1: 23, r1: 13, c2: 23, r2: 13 } },
+    helpdeskPhone:{ label: 'Help Desk', kind: 'computer', building: { c1: 24, r1: 13, c2: 24, r2: 13 } },
 
-    // Information moves to the computer's former position; the notice board and telephone stay southwest.
-    info:         { label: 'Information', kind: 'info', building: { c1: 22, r1: 12, c2: 22, r2: 12 } },
+    // Information moves to the marked western spot; the notice board and telephone stay southwest.
+    info:         { label: 'Information', kind: 'info', building: { c1: 17, r1: 12, c2: 17, r2: 12 } },
     board:        { label: 'Notice Board', kind: 'board', building: { c1: 3, r1: 12, c2: 3, r2: 12 } },
     phone:        { label: 'Telephone', kind: 'phone', building: { c1: 7, r1: 12, c2: 7, r2: 12 } }
   };
@@ -189,7 +189,7 @@
   const AREA_PLAQUES = [
     { x: 330, y: 630, title: 'My Account Boulevard', style: 'modern', solid: true },
     { x: 320, y: 280, title: 'Park\nHome Page', style: 'home', requiresAccess: true, solid: false },
-    { x: 790, y: 120, title: 'Elders’ Square', style: 'modern', solid: false },
+    { x: 680, y: 230, title: 'Elders’ Square', style: 'modern', solid: false },
     { x: 1040, y: 205, title: 'CO’s corner', style: 'travel' }
   ];
 
@@ -2418,7 +2418,10 @@
       return;
     }
 
-    const id = Object.keys(STATIONS).find(k => {
+    // The Help Desk computer sits at the edge of the Bethel building footprint.
+    // Give its hotspot priority when the two station rectangles overlap.
+    const stationHitOrder = ['helpdeskPhone', ...Object.keys(STATIONS).filter(k => k !== 'helpdeskPhone')];
+    const id = stationHitOrder.find(k => {
       if (!stationVisible(k)) return false;
       const s = STATIONS[k].rect;
       return x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h;
