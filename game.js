@@ -201,7 +201,7 @@
   const PREVIOUS_START = entryOf('signup');
   const AREA_PLAQUES = [
     { x: 330, y: 630, title: 'My Account Boulevard', style: 'modern', solid: true },
-    { x: 320, y: 280, title: 'Park\nHome Page', style: 'home', requiresAccess: true, solid: true },
+    { x: 320, y: 280, title: 'Home Page\nPark', style: 'home', requiresAccess: true, solid: true },
     { x: 680, y: 230, title: 'Elders’ Square', style: 'modern', solid: true },
     { x: 1040, y: 205, title: 'CO’s corner', style: 'travel' }
   ];
