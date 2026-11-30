@@ -404,6 +404,7 @@
         }
 
         if (s.draft) delete s.draft.password;
+        if (s.draft) delete s.draft.confirmPassword;
         if (s.account) delete s.account.password;
         if (sessionPassword !== null) {
           s.draft = { ...(s.draft || {}), password: sessionPassword };
@@ -413,7 +414,7 @@
         // Immediately rewrite legacy saves without credentials.
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           ...s,
-          draft: { ...(s.draft || {}), password: undefined },
+          draft: { ...(s.draft || {}), password: undefined, confirmPassword: undefined },
           account: s.account ? { ...s.account, password: undefined } : null
         }));
 
@@ -453,6 +454,7 @@
         account: state.account ? { ...state.account } : null
       };
       delete persistedState.draft.password;
+      delete persistedState.draft.confirmPassword;
       if (persistedState.account) delete persistedState.account.password;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(persistedState));
     } catch (e) {}
@@ -689,6 +691,7 @@
               h('p', {}, 'Pick a username and a strong password (at least 12 characters).'),
               fieldInput('username', 'Username', { placeholder: 'caleb.test' }),
               fieldInput('password', 'Password', { type: 'password', onInput: () => list.refresh() }),
+              fieldInput('confirmPassword', 'Confirm password', { type: 'password' }),
               list,
               h('p', { class: 'muted' }, 'Tip: A memorable passphrase works well and meets the length requirement.')
             );
@@ -698,6 +701,7 @@
             const p = state.draft.password || '';
             if (p.length < 12 || p.length > 256) return 'The password must be between 12 and 256 characters.';
             if (COMMON_PASSWORDS.includes(p.toLowerCase())) return 'That password is too common. Choose a different one.';
+            if ((state.draft.confirmPassword || '') !== p) return 'The passwords do not match.';
             return null;
           }
         },
@@ -725,9 +729,9 @@
               );
             } else {
               b.append(
-                h('p', {}, `We sent a 6-digit code to ${state.draft.email || 'Caleb\'s email'}. Copy it from the message below:`),
+                h('p', {}, 'No real email will be sent. Use the simulated email below and copy its code.'),
                 h('div', { class: 'card message' },
-                  h('span', { class: 'muted' }, 'Simulated email (training)'),
+                  h('strong', {}, 'Simulated email (training)'),
                   h('strong', {}, 'From: no-reply@jw.org'),
                   h('span', {}, `To: ${state.draft.email || 'caleb@example.com'}`),
                   h('strong', {}, 'Subject: Your jw.org confirmation code'),
@@ -1277,6 +1281,7 @@
   let speechBubble = {
     visible: true,
     speaker: 'JW Hub',
+    showSpeaker: true,
     text: '',
     anchor: null,
     until: 0
@@ -1719,6 +1724,7 @@
     w.tipIndex++;
     speechBubble.visible = true;
     speechBubble.speaker = w.name;
+    speechBubble.showSpeaker = true;
     speechBubble.text = tip;
     speechBubble.anchor = w;
     speechBubble.until = performance.now() + WANDERER_TIP_VISIBLE_MS;
@@ -2033,6 +2039,22 @@
     return Math.hypot(dx, dy);
   }
 
+  const publicationCartRect = {
+    x: PUBLICATION_CART_BOUNDS.left,
+    y: PUBLICATION_CART_BOUNDS.top,
+    w: PUBLICATION_CART_BOUNDS.right - PUBLICATION_CART_BOUNDS.left,
+    h: PUBLICATION_CART_BOUNDS.bottom - PUBLICATION_CART_BOUNDS.top
+  };
+  const publicationCartNearby = () => state.insideHome && distanceTo(publicationCartRect) <= INTERACT_RANGE;
+
+  function talkAboutPublications() {
+    speechBubble.visible = true;
+    speechBubble.showSpeaker = false;
+    speechBubble.text = 'Would you like to learn more about the Bible?';
+    speechBubble.anchor = { x: 565, y: 285 };
+    speechBubble.until = performance.now() + 5000;
+  }
+
   function nearestStationId() {
     const id = currentStepId();
     const wanted = [targetStation(), id && STEPS[id].hotspot, id && STEPS[id].alt].filter(Boolean);
@@ -2124,7 +2146,7 @@
   function updateQuickInteractButton() {
     const knob = $('#screen-joystick-knob');
     if (!knob) return;
-    const ready = !isModalOpen() && !busy() && (!!nearestWanderer() || !!nearestStationId());
+    const ready = !isModalOpen() && !busy() && (publicationCartNearby() || !!nearestWanderer() || !!nearestStationId());
     knob.classList.toggle('is-ready', ready);
     if (knob.dataset.ready !== String(ready)) {
       knob.dataset.ready = String(ready);
@@ -2187,6 +2209,11 @@
     const id = currentStepId();
     const step = id ? STEPS[id] : null;
     const role = state.activeRole;
+
+    if (stationId === 'phone' && !(step && step.viaPhone && role !== 'helpdesk')) {
+      triggerWrongLocation(stationId, 'Are you sure you need to call the Help Desk? Try checking the Information desk first.');
+      return;
+    }
 
     if (role === 'publisher' && stationId === 'access') {
       if (!state.done.create) {
@@ -2266,6 +2293,7 @@
 
   function pressInteract() {
     if (isModalOpen() || busy()) return;
+    if (publicationCartNearby()) { talkAboutPublications(); return; }
     const w = nearestWanderer();
     if (w) { talkTo(w); return; }
     interact(nearestStationId());
@@ -2524,7 +2552,8 @@
     const boxW = anchored
       ? Math.min(VW - 20, isNarrow ? 340 : 420)
       : Math.min(VW - boxX - (isNarrow ? 10 : 20), 520);
-    const titleH = isNarrow ? 18 : 22;
+    const showSpeaker = speechBubble.showSpeaker !== false;
+    const titleH = showSpeaker ? (isNarrow ? 18 : 22) : 0;
     const lineH = anchored ? (isNarrow ? 16 : 19) : (isNarrow ? 17 : 21);
     const fontSize = anchored ? (isNarrow ? 12 : 14) : (isNarrow ? 13 : 16);
     ctx.save();
@@ -2545,7 +2574,7 @@
       return {
         x, y, w: boxW, h: boxH, lines, lineH, fontSize, isNarrow,
         padX, anchored: true, anchorX: clamp(anchorX, x + 12, x + boxW - 12),
-        tailOnBottom: y < anchorY
+        tailOnBottom: y < anchorY, showSpeaker
       };
     }
     const boxY = TOP_BAR_H + 10;
@@ -2567,6 +2596,19 @@
     if (sy < HUD_H || sy > HUD_H + VH) return;
     const x = sx + cam.x;
     const y = sy - HUD_H + cam.y;
+
+    if (state.insideHome && x >= PUBLICATION_CART_BOUNDS.left && x <= PUBLICATION_CART_BOUNDS.right &&
+        y >= PUBLICATION_CART_BOUNDS.top && y <= PUBLICATION_CART_BOUNDS.bottom) {
+      if (publicationCartNearby()) { talkAboutPublications(); return; }
+      const path = findPath((c, r) => {
+        const center = tileCenter({ c, r });
+        const dx = Math.max(publicationCartRect.x - center.x, 0, center.x - (publicationCartRect.x + publicationCartRect.w));
+        const dy = Math.max(publicationCartRect.y - center.y, 0, center.y - (publicationCartRect.y + publicationCartRect.h));
+        return Math.hypot(dx, dy) <= INTERACT_RANGE;
+      });
+      if (path) startAutoWalk(path, talkAboutPublications);
+      return;
+    }
 
     const person = wanderers.find(w => Math.hypot(w.x - x, w.y - 30 - y) < 26);
     if (person) {
@@ -4378,20 +4420,26 @@
       roundRect(bRect.x, bRect.y, bRect.w, bRect.h, 10);
       ctx.stroke();
 
-      ctx.fillStyle = '#2c5aa0';
-      ctx.font = `bold ${bRect.isNarrow ? 12 : 14}px system-ui, sans-serif`;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(translate(speechBubble.speaker), bRect.x + bRect.padX, bRect.y + 13);
-      ctx.fillStyle = '#7a828e';
-      ctx.textAlign = 'right';
-      ctx.fillText('✕', bRect.x + bRect.w - 10, bRect.y + 13);
+      if (bRect.showSpeaker) {
+        ctx.fillStyle = '#2c5aa0';
+        ctx.font = `bold ${bRect.isNarrow ? 12 : 14}px system-ui, sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(translate(speechBubble.speaker), bRect.x + bRect.padX, bRect.y + 13);
+        ctx.fillStyle = '#7a828e';
+        ctx.textAlign = 'right';
+        ctx.fillText('✕', bRect.x + bRect.w - 10, bRect.y + 13);
+      }
 
       ctx.fillStyle = '#1d1d1f';
       ctx.font = `${bRect.fontSize}px system-ui, sans-serif`;
       ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const firstLineY = bRect.showSpeaker
+        ? bRect.y + 29
+        : bRect.y + bRect.h / 2 - ((bRect.lines.length - 1) * bRect.lineH) / 2;
       bRect.lines.forEach((line, i) => {
-        ctx.fillText(line, bRect.x + bRect.padX, bRect.y + 29 + i * bRect.lineH);
+        ctx.fillText(line, bRect.x + bRect.padX, firstLineY + i * bRect.lineH);
       });
       ctx.restore();
       return;
