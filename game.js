@@ -94,7 +94,7 @@
 
     // Station footprints are solid so the player cannot walk through buildings.
     const stationPads = [
-      [3, 3, 4, 4], [2, 10, 3, 11], [6, 14, 7, 15], [19, 14, 20, 15],
+      [3, 3, 4, 4], [2, 10, 3, 11], [2, 14, 3, 15], [19, 14, 20, 15],
       [12, 2, 13, 3], [16, 2, 17, 3], [25, 2, 26, 3],
       [24, 13, 28, 14], [24, 13, 24, 13], [7, 12, 7, 12],
       [3, 12, 3, 12], [17, 12, 17, 12],
@@ -152,6 +152,7 @@
     signup:       { label: 'Account Registration Desk', kind: 'desk', roof: '#b5543c', building: { c1: 11, r1: 14, c2: 11, r2: 15 } },
     login:        { label: 'Entrance Gate', kind: 'gate', roof: '#c9772e', building: { c1: 14, r1: 13, c2: 15, r2: 14 } },
     access:       { label: 'Request More Access', roof: '#a8473f', building: { c1: 2, r1: 10, c2: 3, r2: 11 } },
+    profile:      { label: 'My Profile', roof: '#4f6fb0', building: { c1: 2, r1: 14, c2: 3, r2: 15 } },
     applications: { label: 'Create Application', roof: '#8c5a2b', building: { c1: 3, r1: 3, c2: 4, r2: 4 } },
     donate:       { label: 'Donate', kind: 'donate', roof: '#54866a', building: { c1: 19, r1: 14, c2: 20, r2: 15 } },
 
@@ -181,6 +182,7 @@
     if (id === 'signup') return false;
     if (['helpdesk', 'helpdeskPhone', 'phone', 'info', 'board'].includes(id)) return true;
     if (id === 'access') return true;
+    if (id === 'profile') return !!state.accessLinked;
     if (!state.done.requestAccess) return false;
     const currentId = currentStepId();
     const step = currentId ? STEPS[currentId] : null;
@@ -2218,6 +2220,26 @@
     }
   }
 
+  // My Profile: only the section titles are readable; the person's data is blurred on purpose.
+  function openProfile() {
+    const blurred = text => h('span', { class: 'blurred', 'aria-hidden': 'true' }, text);
+    openModal({
+      title: 'My Profile', finishLabel: 'Close',
+      screens: [{
+        render: b => b.append(
+          h('h3', {}, 'Skills'),
+          h('div', { class: 'chips' }, ['Translation', 'Audio and video', 'Maintenance', 'Hospitality', 'Computers'].map(t => blurred(t))),
+          h('h3', {}, 'Contact information'),
+          h('div', { class: 'card' },
+            h('span', {}, h('b', {}, 'Email'), ': ', blurred('person@example.com')),
+            h('span', {}, h('b', {}, 'Phone'), ': ', blurred('+1 555 0100')),
+            h('span', {}, h('b', {}, 'Address'), ': ', blurred('100 Main Street, Springfield'))
+          )
+        )
+      }]
+    });
+  }
+
   // Donations are open to everyone; recurring donations need a jw.org account.
   function openDonate() {
     const hasAccount = !!state.done.create;
@@ -2270,6 +2292,7 @@
     }
     if (!stationVisible(stationId)) return;
     if (stationId === 'donate') { openDonate(); return; }
+    if (stationId === 'profile') { openProfile(); return; }
     if (stationId === 'info') { openInformation(); return; }
     const id = currentStepId();
     const step = id ? STEPS[id] : null;

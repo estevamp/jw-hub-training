@@ -259,6 +259,8 @@
     'Each little house represents an operation you will need to perform on the JW Hub website.': 'Cada casinha representa uma operação que você precisará realizar no site JW Hub.',
     'Switch characters with the buttons below the map, or use keys 1–4. On a phone, drag the map to move.': 'Troque de personagem pelos botões abaixo do mapa ou use as teclas 1–4. No celular, arraste o mapa para se mover.',
     'CURRENT OBJECTIVE': 'OBJETIVO ATUAL',
+    'My Profile': 'Meu Perfil', 'Skills': 'Habilidades', 'Contact information': 'Dados de contato',
+    'Email': 'E-mail', 'Phone': 'Telefone', 'Address': 'Endereço',
     'Choose how you would like to donate.': 'Escolha como você gostaria de doar.',
     'One-time donation': 'Donativo único', 'Recurring donation': 'Donativo recorrente',
     'requires a jw.org account': 'requer uma conta jw.org', 'Donation amount ($)': 'Valor do donativo ($)',
