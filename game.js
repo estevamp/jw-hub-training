@@ -3548,7 +3548,7 @@
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 9px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(translate(label), cx, b.y - 6);
+    ctx.fillText(label === 'Help Desk' ? 'Help Desk' : translate(label), cx, b.y - 6);
     ctx.textAlign = 'left';
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.26)';
