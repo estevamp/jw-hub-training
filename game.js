@@ -87,6 +87,8 @@
     fill(7, 10, 9, 11, 'B');
     fill(22, 11, 26, 13, 'B');
     fill(14, 8, 16, 9, 'F');
+    // Match the three-tile paving band below the fountain to the one above it.
+    fill(14, 10, 16, 10, '=');
     // Trees are placed as separate obstacles across the grass clearings.
     // A fixed coordinate hash makes their scatter stable between redraws.
     const treeLawns = [[1, 3, 13, 6], [16, 3, 22, 6], [24, 3, 28, 6], [18, 9, 24, 12], [1, 13, 9, 14]];
@@ -113,7 +115,7 @@
     g[10][23] = 'N';
     return g;
   })();
-  const FOUNTAIN = { x: 14 * T, y: 8 * T, w: 3 * T, h: 2 * T };
+  const FOUNTAIN = { x: 14 * T, y: 7.5 * T, w: 3 * T, h: 2 * T };
   const HOME_PLAZA_BLOCKERS = [
     { x: 1.55 * T, y: 4.35 * T, w: 1.15 * T, h: 0.44 * T },
     { x: 7.05 * T, y: 4.35 * T, w: 1.15 * T, h: 0.44 * T },
@@ -208,7 +210,7 @@
       if (k === 'class') el.className = v;
       else if (k === 'checked' || k === 'disabled') el[k] = true;
       else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-      else el.setAttribute(k, v === true ? '' : (['title', 'aria-label', 'placeholder'].includes(k) ? translate(v) : v));
+      else el.setAttribute(k, v === true ? '' : (['title', 'aria-label', 'placeholder', 'alt'].includes(k) ? translate(v) : v));
     }
     for (const c of children.flat(Infinity)) {
       if (c === null || c === undefined || c === false) continue;
@@ -393,7 +395,6 @@
   };
 
   function passkeyQrPreview() {
-    const svg = h('svg', { class: 'passkey-qr', viewBox: '0 0 21 21', role: 'img', 'aria-label': 'Training passkey QR code' });
     const cells = [];
     const finder = (x, y) => {
       for (let dy = 0; dy < 7; dy++) for (let dx = 0; dx < 7; dx++) {
@@ -407,8 +408,15 @@
       const inFinder = (x < 7 && y < 7) || (x >= 14 && y < 7) || (x < 7 && y >= 14);
       if (!inFinder && ((x * 13 + y * 7 + x * y) % 5 < 2)) cells.push([x, y]);
     }
-    for (const [x, y] of cells) svg.append(h('rect', { x, y, width: 1, height: 1, fill: '#17212b' }));
-    return svg;
+    const modules = cells.map(([x, y]) => `<rect x="${x}" y="${y}" width="1" height="1"/>`).join('');
+    const svgImage = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21"><rect width="21" height="21" fill="white"/><g fill="#17212b">${modules}</g></svg>`;
+    return h('img', {
+      class: 'passkey-qr',
+      src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgImage)}`,
+      role: 'img',
+      'aria-label': 'Training passkey QR code',
+      alt: 'Training passkey QR code'
+    });
   }
 
   function makeLoginWindow() {
@@ -3020,10 +3028,14 @@
     for (const plaque of AREA_PLAQUES) {
       if (plaque.requiresAccess && !state.accessLinked) continue;
       const { x, y, title, style } = plaque;
+      const accountBoulevard = title === 'My Account Boulevard';
+      const signWidth = accountBoulevard ? 124 : 106;
+      const signTop = accountBoulevard ? y - 16 : y - 10;
+      const signHeight = accountBoulevard ? 38 : 28;
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
       ctx.beginPath();
-      ctx.ellipse(x + 2, y + 39, 26, 4.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + 2, accountBoulevard ? y + 49 : y + 39, 26, 4.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.lineWidth = 2.6;
@@ -3046,10 +3058,10 @@
       } else if (style === 'modern') {
         ctx.fillStyle = '#eef5f4';
         ctx.strokeStyle = '#467878';
-        roundRect(x - 53, y - 10, 106, 28, 5);
+        roundRect(x - signWidth / 2, signTop, signWidth, signHeight, 5);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#467878';
-        ctx.fillRect(x - 3, y + 18, 6, 20);
+        ctx.fillRect(x - 3, signTop + signHeight, 6, 20);
       } else {
         ctx.fillStyle = '#354b61';
         ctx.strokeStyle = '#d9b86c';
@@ -3064,7 +3076,14 @@
       ctx.font = 'bold 10px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(translate(title), x, y + 4, 98);
+      if (accountBoulevard) {
+        ctx.font = 'bold 11px "Times New Roman", Georgia, serif';
+        const lines = language === 'pt-BR' ? ['Boulevard', 'da Minha Conta'] : ['My Account', 'Boulevard'];
+        ctx.fillText(lines[0], x, y - 5, signWidth - 8);
+        ctx.fillText(lines[1], x, y + 8, signWidth - 8);
+      } else {
+        ctx.fillText(translate(title), x, y + 4, 98);
+      }
       ctx.restore();
     }
   }
