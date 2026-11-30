@@ -173,7 +173,7 @@
   const ACCOUNT_START = { x: 6 * T + T / 2, y: 12 * T + T / 2 };
   const PREVIOUS_START = entryOf('signup');
   const AREA_PLAQUES = [
-    { x: 440, y: 500, title: 'My Account Boulevard', style: 'modern', solid: false },
+    { x: 440, y: 500, title: 'My Account Boulevard', style: 'modern', solid: true },
     { x: 420, y: 235, title: 'Park\nHome Page', style: 'home', requiresAccess: true, solid: false },
     { x: 770, y: 145, title: 'Elders’ Square', style: 'modern' },
     { x: 990, y: 145, title: 'Traveler’s Nook', style: 'travel' }
@@ -181,8 +181,14 @@
 
   function plaqueBounds(plaque) {
     // Include the board, support and posts so the whole sign has solid collision.
-    const width = plaque.title === 'My Account Boulevard' ? 66 : (plaque.style === 'home' ? 65 : 56);
-    return { left: plaque.x - width, right: plaque.x + width, top: plaque.y - 16, bottom: plaque.y + 51 };
+    const boulevard = plaque.title === 'My Account Boulevard';
+    const width = boulevard ? 70 : (plaque.style === 'home' ? 65 : 56);
+    return {
+      left: plaque.x - width,
+      right: plaque.x + width,
+      top: plaque.y - 18,
+      bottom: plaque.y + (boulevard ? 60 : 51)
+    };
   }
 
   const WANDERER_DEFS = [
@@ -3192,7 +3198,7 @@
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
       ctx.beginPath();
-      ctx.ellipse(x + 2, accountBoulevard ? y + 49 : y + 39, 26, 4.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + 2, accountBoulevard ? y + 59 : y + 39, accountBoulevard ? 34 : 26, 5, 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.lineWidth = 2.6;
@@ -3221,8 +3227,39 @@
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#467878';
         if (accountBoulevard) {
-          ctx.fillRect(x - 43, signTop + signHeight, 6, 25);
-          ctx.fillRect(x + 37, signTop + signHeight, 6, 25);
+          // Two substantial metal posts visibly carry the boulevard sign down to the ground.
+          const postTop = signTop + signHeight - 1;
+          const postBottom = y + 55;
+          const postHeight = postBottom - postTop;
+          const postGradient = ctx.createLinearGradient(0, postTop, 0, postBottom);
+          postGradient.addColorStop(0, '#78918d');
+          postGradient.addColorStop(0.45, '#456d68');
+          postGradient.addColorStop(1, '#294d49');
+          for (const postX of [x - 43, x + 37]) {
+            ctx.fillStyle = 'rgba(22, 42, 39, 0.28)';
+            ctx.fillRect(postX + 2, postTop + 2, 7, postHeight);
+            ctx.fillStyle = postGradient;
+            ctx.fillRect(postX, postTop, 7, postHeight);
+            ctx.strokeStyle = '#294d49';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(postX, postTop, 7, postHeight);
+            ctx.fillStyle = 'rgba(235, 248, 242, 0.55)';
+            ctx.fillRect(postX + 1, postTop + 2, 1.5, postHeight - 5);
+            ctx.fillStyle = '#b8c8bd';
+            ctx.fillRect(postX - 2, postBottom - 3, 11, 4);
+            ctx.fillStyle = '#dce7dc';
+            ctx.fillRect(postX - 2, postBottom - 3, 11, 1);
+          }
+          // Small mounting brackets and bolts make the board read as a real street sign.
+          ctx.fillStyle = '#355b56';
+          ctx.fillRect(x - 47, signTop + 24, 15, 5);
+          ctx.fillRect(x + 33, signTop + 24, 15, 5);
+          ctx.fillStyle = '#d9e4d9';
+          for (const boltX of [x - 40, x + 40]) {
+            ctx.beginPath();
+            ctx.arc(boltX, signTop + 26.5, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
         } else {
           ctx.fillRect(x - 3, signTop + signHeight, 6, 20);
         }
