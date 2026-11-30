@@ -1289,6 +1289,27 @@
     );
   }
 
+  function disapprovalRestartPrompt() {
+    return {
+      title: 'Application disapproved',
+      centered: true,
+      noFooter: true,
+      screens: [{ render: b => b.append(
+        h('p', {}, 'The chapter is complete. Would you like to start over?'),
+        h('div', { class: 'restart-options' },
+          h('button', {
+            class: 'btn', type: 'button',
+            onclick: () => startTrainingOver(false)
+          }, 'Yes, start over'),
+          h('button', {
+            class: 'btn secondary', type: 'button',
+            onclick: () => { closeModal(); continueFlow(); }
+          }, 'No, view summary')
+        )
+      ) }]
+    };
+  }
+
   // ============================================================
   // 9. WINDOWS & IN-GAME SPEECH INSTRUCTION BALLOON
   // ============================================================
@@ -1340,12 +1361,14 @@
     if (modalCloseTimer) clearTimeout(modalCloseTimer);
     modalCloseTimer = null;
     $modal.classList.remove('is-closing');
+    $modal.classList.toggle('is-centered', !!step.centered);
     modal.step = step;
     modal.stepId = stepId;
     modal.index = stepId ? Math.min(state.resume[stepId] || 0, step.screens.length - 1) : 0;
     showScreen();
     $modal.hidden = false;
-    $next.focus();
+    if (step.noFooter) $body.querySelector('button')?.focus();
+    else $next.focus();
     if (stepId) SFX.door();
   }
 
@@ -1449,6 +1472,9 @@
 
     const after = () => {
       if (id === 'login') openHomeThroughGate(continueFlow);
+      else if ((id === 'review' || id === 'coReview') && state.app?.status === 'disapproved') {
+        openModal(disapprovalRestartPrompt());
+      }
       else continueFlow();
     };
     showChain(windows, step.clock ? () => startClock(after) : after);

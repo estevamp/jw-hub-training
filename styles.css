@@ -191,6 +191,7 @@ body.portrait-mode .stage { max-width: 520px; }
   display: flex; align-items: center; justify-content: center; padding: 14px;
 }
 .overlay[hidden] { display: none; }
+.overlay.is-centered { align-items: center; }
 .overlay.is-closing { animation: overlay-out .16s ease both; }
 .overlay.is-closing .dialog { animation: quest-out .16s ease both; }
 .dialog {
@@ -211,6 +212,8 @@ body.portrait-mode .stage { max-width: 520px; }
 .dialog-head .btn { border-radius: 50%; width: 36px; min-width: 36px; height: 36px; padding: 0; }
 .dialog-body { margin: 12px 0; display: grid; gap: 8px; }
 .dialog-body p, .dialog-body h3 { margin: 0; }
+.restart-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+.restart-options .btn { min-height: 42px; }
 .information-content { display: grid; gap: 5px; }
 .information-content h3 { margin: 4px 0 0; }
 .information-content p { margin: 0; }
@@ -229,6 +232,7 @@ body.portrait-mode .stage { max-width: 520px; }
 .dialog :is(button, input, textarea):focus-visible { outline: 3px solid #d8aa4b; outline-offset: 2px; }
 @media (max-width: 520px) {
   .overlay { padding: 8px; align-items: flex-end; }
+  .restart-options { flex-direction: column; }
   .dialog { padding: 14px; max-height: 92dvh; border-radius: 14px; }
   .dialog-head h2 { font-size: 1.05rem; }
   .dialog-foot { position: sticky; bottom: -14px; background: var(--panel); padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
