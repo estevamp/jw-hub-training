@@ -1005,19 +1005,22 @@
           },
           validate: () => {
             if (!state.draft.decision) return 'Choose a decision before continuing.';
-            if (state.draft.decision !== 'approve') {
-              return 'The application has no mistakes, so Approve is the right choice here.';
-            }
             return null;
           }
         },
         {
           render: b => {
             const a = state.app;
+            const decision = state.draft.decision;
+            const message = decision === 'return'
+              ? 'The application was returned to Caleb so he can correct it and submit it again.'
+              : decision === 'disapprove'
+                ? 'The application was disapproved. This review process ends here.'
+                : a.approval.includes('co')
+                  ? `Secretary review done! Because ${a.code} also needs the circuit overseer, it moves to their queue next.`
+                  : 'Approved! The status is now Active and visible in Congregation Persons.';
             b.append(
-              h('p', {}, a.approval.includes('co')
-                ? `Secretary review done! Because ${a.code} also needs the circuit overseer, it moves to their queue next.`
-                : 'Approved! The status is now Active and visible in Congregation Persons.'),
+              h('p', {}, message),
               whyBox('Complete applications can be approved; if something needs fixing, return it to the applicant since submitted forms aren\'t deleted.')
             );
           }
@@ -1025,11 +1028,20 @@
       ],
       complete: () => {
         const a = state.app;
-        a.status = a.approval.includes('co') ? 'waiting_co' : 'active';
-        celebratePublisher();
-        if (a.status === 'active') {
-          giveItem('approval');
+        if (state.draft.decision === 'return') {
+          a.status = 'returned';
+          state.done.submit = false;
+          state.done.review = false;
+        } else if (state.draft.decision === 'disapprove') {
+          disapproveApplication();
+        } else {
+          a.status = a.approval.includes('co') ? 'waiting_co' : 'active';
+          if (a.status === 'active') {
+            celebratePublisher();
+            giveItem('approval');
+          }
         }
+        delete state.draft.decision;
       }
     },
 
@@ -1058,23 +1070,38 @@
           },
           validate: () => {
             if (!state.draft.coDecision) return 'Choose your decision first.';
-            if (state.draft.coDecision !== 'approve') {
-              return 'The application is complete, so choose Approve to finish.';
-            }
             return null;
           }
         },
         {
-          render: b => b.append(
-            h('p', {}, 'Final approval granted! Caleb\'s application is now Active.'),
-            whyBox('Final approval completes the workflow so the approved application appears in Congregation Persons.')
-          )
+          render: b => {
+            const decision = state.draft.coDecision;
+            const message = decision === 'return'
+              ? 'The application was returned to Caleb so he can correct it and submit it again.'
+              : decision === 'disapprove'
+                ? 'The application was disapproved. This review process ends here.'
+                : 'Final approval granted! Caleb\'s application is now Active.';
+            b.append(
+              h('p', {}, message),
+              whyBox('Final approval completes the workflow so the approved application appears in Congregation Persons.')
+            );
+          }
         }
       ],
       complete: () => {
-        state.app.status = 'active';
-        giveItem('approval');
-        celebratePublisher();
+        if (state.draft.coDecision === 'return') {
+          state.app.status = 'returned';
+          state.done.submit = false;
+          state.done.review = false;
+          state.done.coReview = false;
+        } else if (state.draft.coDecision === 'disapprove') {
+          disapproveApplication();
+        } else {
+          state.app.status = 'active';
+          giveItem('approval');
+          celebratePublisher();
+        }
+        delete state.draft.coDecision;
       }
     },
 
@@ -1129,7 +1156,7 @@
       state.route === 'fulltime' ? 'hdFullTime' : 'accessReview',
       'submit', 'review'
     ];
-    if (state.app && state.app.approval.includes('co')) seq.push('coReview');
+    if (state.app && state.app.approval.includes('co') && state.app.status !== 'disapproved') seq.push('coReview');
     seq.push('summary');
     return seq;
   }
@@ -1235,7 +1262,7 @@
     const rules = [
       'Account: use a personal email (not @jwpub.org or @bethel.jw.org).',
       'Congregation features need access approved and linked by the secretary.',
-      'A submitted application cannot be changed or deleted: approve it or return it.',
+      'A submitted application cannot be changed or deleted: approve it, return it for correction, or disapprove it.',
       'CO-152 needs a confirmed event. A-8 and G-8 also need the circuit overseer.'
     ];
     const accessText = state.accessLinked
@@ -1333,7 +1360,10 @@
     s.render($body);
     // The chapter-complete result is shown on the step's last screen, together with its "why" note.
     modal.pendingStars = null;
-    if (modal.stepId && modal.index === screens.length - 1 && completesChapter(modal.stepId)) {
+    const returningToApplicant =
+      (modal.stepId === 'review' && state.draft.decision === 'return') ||
+      (modal.stepId === 'coReview' && state.draft.coDecision === 'return');
+    if (modal.stepId && modal.index === screens.length - 1 && !returningToApplicant && completesChapter(modal.stepId)) {
       const ch = modal.step.chapter;
       modal.pendingStars = chapterStars(ch);
       $body.append(chapterCompleteCard(ch, modal.pendingStars, chapterMistakes(ch)));
@@ -1874,6 +1904,12 @@
     publisherCelebrationPending = true;
   }
 
+  function disapproveApplication() {
+    state.app.status = 'disapproved';
+    celebrateUntil = 0;
+    publisherCelebrationPending = false;
+  }
+
   const joystick = {
     active: false,
     engaged: false,
@@ -2167,7 +2203,10 @@
         render: b => {
           const typeGroup = radioGroup('donateType', [
             { value: 'once', label: 'One-time donation' },
-            { value: 'recurring', label: 'Recurring donation', note: hasAccount ? null : 'requires a jw.org account' }
+            {
+              value: 'recurring', label: 'Recurring donation',
+              ...(!hasAccount ? { note: 'requires a jw.org account' } : {})
+            }
           ]);
           if (!hasAccount) {
             const rec = typeGroup.querySelector('input[value="recurring"]');
@@ -4168,7 +4207,8 @@
   }
 
   function drawCharacter(role, x, yFeet, anim = {}) {
-    const facing = anim.facing || 'down';
+    const sad = !!anim.sad && role === 'publisher';
+    const facing = sad ? 'down' : (anim.facing || 'down');
     const walking = !!anim.walking;
     const phase = anim.phase || 0;
     const t = anim.t || 0;
@@ -4277,6 +4317,12 @@
       ctx.fillRect(x - 6, y + 12, 12, 2);
     }
 
+    if (sad) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(0.14);
+      ctx.translate(-x, -y + 1.5);
+    }
     if (back) {
       ctx.fillStyle = hair;
       ctx.beginPath(); ctx.ellipse(x, y - 13, 9.2, 10, 0, 0, Math.PI * 2); ctx.fill();
@@ -4312,10 +4358,19 @@
         ctx.fillStyle = '#241710';
         ctx.beginPath(); ctx.arc(x - 2.8, y - 11.5, 0.75, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(x + 3.6, y - 11.5, 0.75, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#8b5144';
-        ctx.beginPath(); ctx.arc(x, y - 7.2, 1.1, 0, Math.PI); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.8; ctx.stroke();
+        if (sad) {
+          ctx.strokeStyle = '#5a382f';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(x - 5.2, y - 17); ctx.lineTo(x - 1, y - 18.2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x + 1, y - 18.2); ctx.lineTo(x + 5.2, y - 17); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x - 2.2, y - 6.4); ctx.quadraticCurveTo(x, y - 8.3, x + 2.2, y - 6.4); ctx.stroke();
+        } else {
+          ctx.fillStyle = '#8b5144';
+          ctx.beginPath(); ctx.arc(x, y - 7.2, 1.1, 0, Math.PI); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.8; ctx.stroke();
+        }
       }
     }
+    if (sad) ctx.restore();
     if (role === 'helpdesk') {
       ctx.fillStyle = '#24201d';
       roundRect(x - 10, y - 20, 20, 4, 2); ctx.fill();
@@ -4924,12 +4979,18 @@
       { role: 'secretary', partner: 'villager1', x: 440, y: 300 },
       { role: 'overseer', partner: 'villager2', x: 920, y: 300 }
     ] : [];
+    const publisherSad = state.app?.status === 'disapproved';
     const conversationFor = role => ambientConversations.find(c => c.role === role);
     const people = (state.insideHome ? state.npcs : []).map((n, i) => {
       const conversation = conversationFor(n.role);
+      const sad = n.role === 'publisher' && publisherSad;
       return {
         role: n.role, x: n.x, y: n.y, npc: n,
-        anim: { facing: conversation ? 'right' : (n.facing || 'down'), t: now, seed: i + 1, celebrating: n.role === 'publisher' && now < celebrateUntil }
+        anim: {
+          facing: sad ? 'down' : (conversation ? 'right' : (n.facing || 'down')),
+          t: now, seed: i + 1, sad,
+          celebrating: n.role === 'publisher' && !sad && now < celebrateUntil
+        }
       };
     });
     for (const [i, conversation] of ambientConversations.entries()) {
@@ -4954,7 +5015,12 @@
     });
     people.push({
       role: state.activeRole, x: state.pos.x, y: state.pos.y, isPlayer: true,
-      anim: { facing: motion.facing, walking: motion.walking, phase: motion.phase, t: now, seed: 0, celebrating: state.activeRole === 'publisher' && now < celebrateUntil }
+      anim: {
+        facing: state.activeRole === 'publisher' && publisherSad ? 'down' : motion.facing,
+        walking: motion.walking, phase: motion.phase, t: now, seed: 0,
+        sad: state.activeRole === 'publisher' && publisherSad,
+        celebrating: state.activeRole === 'publisher' && !publisherSad && now < celebrateUntil
+      }
     });
     people.sort((a, b) => a.y - b.y);
     for (const p of people) drawCharacter(p.role, p.x, p.y, p.anim);

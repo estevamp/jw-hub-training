@@ -33,7 +33,9 @@
   const STATUS_TEXT = {
     submitted: 'Submitted (pending review)',
     waiting_co: 'Waiting for circuit overseer',
-    active: 'Active (approved)'
+    active: 'Active (approved)',
+    returned: 'Returned to applicant',
+    disapproved: 'Disapproved'
   };
   const ROLE_LABEL = {
     publisher: 'Caleb (Publisher)',

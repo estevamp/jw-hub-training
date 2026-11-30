@@ -177,6 +177,9 @@
     'Check the application details and choose your review decision:': 'Confira os detalhes da petição e escolha uma decisão:',
     'Approve': 'Aprovar', 'Return to applicant (a mistake must be corrected)': 'Devolver ao peticionário (é preciso corrigir um erro)',
     'Disapprove': 'Rejeitar', 'Choose a decision before continuing.': 'Escolha uma decisão antes de continuar.',
+    'The application was returned to Caleb so he can correct it and submit it again.': 'A petição foi devolvida ao Pedrinho para que ele corrija o que for necessário e envie novamente.',
+    'The application was disapproved. This review process ends here.': 'A petição foi rejeitada. O processo de análise termina aqui.',
+    'Returned to applicant': 'Devolvida ao peticionário', 'Disapproved': 'Rejeitada',
     'The application has no mistakes, so Approve is the right choice here.': 'A petição não tem erros, então Aprovar é a opção correta.',
     'Secretary review done! Because ': 'Análise do secretário concluída! Como ',
     ' also needs the circuit overseer, it moves to their queue next.': ' também precisa da aprovação do superintendente de circuito, ela será enviada para a fila dele.',
@@ -246,7 +249,7 @@
     'not granted yet': 'ainda não concedido', 'level': 'nível', 'none': 'nenhuma', 'Items': 'Itens',
     'Account: use a personal email (not @jwpub.org or @bethel.jw.org).': 'Conta: use um e-mail pessoal (não @jwpub.org ou @bethel.jw.org).',
     'Congregation features need access approved and linked by the secretary.': 'Os recursos da congregação exigem acesso aprovado e vinculado pelo secretário.',
-    'A submitted application cannot be changed or deleted: approve it or return it.': 'Uma petição enviada não pode ser alterada ou apagada: aprove-a ou devolva-a.',
+    'A submitted application cannot be changed or deleted: approve it, return it for correction, or disapprove it.': 'Uma petição enviada não pode ser alterada ou apagada: aprove-a, devolva-a para correção ou rejeite-a.',
     'CO-152 needs a confirmed event. A-8 and G-8 also need the circuit overseer.': 'CO-152 exige um evento confirmado. A-8 e G-8 também precisam da aprovação do superintendente de circuito.',
     'Information Point': 'Ponto de informações', 'How to play': 'Como jogar',
     'Walk with the arrow keys or WASD, or drag the on-screen joystick. Tap an open path to walk there. Tap a place to walk to it, then click the yellow interaction prompt when it appears.': 'Caminhe com as setas ou WASD, ou arraste o joystick na tela. Toque em um caminho livre para ir até lá. Toque em um lugar para caminhar até ele e clique no ponto amarelo que aparecer para interagir.',
@@ -364,7 +367,7 @@
     if (match) return `criada (${match[1]})`;
     match = value.match(/^((?:A|G|CO)-\d+[a-z]?): (.*)$/);
     if (match) return `${match[1]}: ${translate(match[2])}`;
-    match = value.match(/^((?:A|G|CO)-\d+[a-z]?) (.+) - (Submitted \(pending review\)|Waiting for circuit overseer|Active \(approved\))$/);
+    match = value.match(/^((?:A|G|CO)-\d+[a-z]?) (.+) - (Submitted \(pending review\)|Waiting for circuit overseer|Active \(approved\)|Returned to applicant|Disapproved)$/);
     if (match) return `${match[1]} ${translate(match[2])} — ${translate(match[3])}`;
     match = value.match(/^((?:A|G|CO)-\d+[a-z]?) (Application .+)$/);
     if (match) return `${match[1]} ${translate(match[2])}`;
