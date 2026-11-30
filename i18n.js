@@ -216,7 +216,7 @@
     'Kingdom Hall Garden': 'Jardim do Salão do Reino', 'Phone': 'Telefone',
     'My Account': 'Minha Conta', 'Home Page': 'Home Page', 'Traveler’s Nook': 'Cantinho do Viajante',
     'Park\nHome Page': 'Parque\nHome Page',
-    'Home Page Yard': 'Quintal da Home Page', 'Elders’ Square': 'Praça dos Anciãos', 'CO’s Place': 'Cantinho do Viajante',
+    'Home Page Yard': 'Quintal da Home Page', 'Elders’ Square': 'Praça dos Anciãos', 'CO’s corner': 'Cantinho do Viajante',
     'Information': 'Informações', '30 minutes later…': '30 minutos depois…',
     'On the phone…': 'No telefone…', 'Waiting for access…': 'Aguardando acesso…',
     'Waiting for approval…': 'Aguardando aprovação…', 'Sent to the circuit overseer': 'Enviado ao superintendente de circuito',
