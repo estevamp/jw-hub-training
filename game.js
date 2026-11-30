@@ -1703,6 +1703,11 @@
 
   function blockedAt(x, y) {
     if (personCollisionAt(x, y)) return true;
+    if (state.insideHome) {
+      const cart = { left: 500, right: 540, top: 194, bottom: 280 };
+      if (x + PLAYER_RADIUS > cart.left && x - PLAYER_RADIUS < cart.right &&
+          y + PLAYER_RADIUS > cart.top && y - PLAYER_RADIUS < cart.bottom) return true;
+    }
     if (AREA_PLAQUES.some(plaque => {
       if (plaque.solid === false || (plaque.requiresAccess && !state.accessLinked)) return false;
       const b = plaqueBounds(plaque);
@@ -2891,42 +2896,52 @@
 
   function drawPublicationCart(x, y) {
     ctx.save();
-    // Compact literature cart inspired by the public witnessing carts.
+    // A slim, upright literature cart with two clearly separated book levels.
     ctx.fillStyle = 'rgba(25, 31, 22, 0.24)';
-    ctx.beginPath(); ctx.ellipse(x + 2, y + 31, 28, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 1, y + 30, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
 
-    // Two small wheels and the lower metal frame.
+    // Wheels, upright supports and the rear handle.
     ctx.strokeStyle = '#454b50';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(x - 18, y + 24, 5, 0, Math.PI * 2);
-    ctx.arc(x + 18, y + 24, 5, 0, Math.PI * 2);
+    ctx.arc(x - 13, y + 24, 4.5, 0, Math.PI * 2);
+    ctx.arc(x + 13, y + 24, 4.5, 0, Math.PI * 2);
     ctx.stroke();
     ctx.strokeStyle = '#747b80';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
-    ctx.moveTo(x - 20, y + 19); ctx.lineTo(x + 20, y + 19);
-    ctx.moveTo(x - 17, y - 4); ctx.lineTo(x - 17, y + 23);
-    ctx.moveTo(x + 17, y - 4); ctx.lineTo(x + 17, y + 23);
+    ctx.moveTo(x - 16, y - 49); ctx.lineTo(x - 16, y + 22);
+    ctx.moveTo(x + 16, y - 49); ctx.lineTo(x + 16, y + 22);
+    ctx.moveTo(x - 16, y - 49); ctx.lineTo(x + 16, y - 49);
+    ctx.moveTo(x - 16, y + 19); ctx.lineTo(x + 16, y + 19);
+    ctx.moveTo(x + 16, y - 46); ctx.lineTo(x + 21, y - 51);
     ctx.stroke();
 
-    // Shelves and a neat row of colorful publication covers.
+    const covers = ['#477da8', '#b64e43', '#d5a84c', '#4f8065'];
+    // Upper shelf: four upright publications.
     ctx.fillStyle = '#f4f1e8';
-    roundRect(x - 23, y - 13, 46, 17, 3); ctx.fill();
-    ctx.strokeStyle = '#6c7378'; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = '#e8e1d2';
-    roundRect(x - 23, y + 5, 46, 13, 2); ctx.fill();
-    ctx.strokeStyle = '#6c7378'; ctx.stroke();
-
-    const covers = ['#477da8', '#b64e43', '#d5a84c', '#4f8065', '#8063a0'];
+    roundRect(x - 18, y - 29, 36, 5, 2); ctx.fill();
+    ctx.strokeStyle = '#6c7378'; ctx.lineWidth = 1.2; ctx.stroke();
     covers.forEach((color, i) => {
       ctx.fillStyle = color;
-      roundRect(x - 19 + i * 8, y - 10, 6, 12, 1); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.78)';
-      ctx.fillRect(x - 18 + i * 8, y - 7, 4, 1.5);
+      roundRect(x - 14 + i * 7, y - 46, 6, 16, 1); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.8)';
+      ctx.fillRect(x - 13 + i * 7, y - 42, 4, 1.5);
     });
+
+    // Lower shelf: a second row of books, matching the upper level.
+    ctx.fillStyle = '#e8e1d2';
+    roundRect(x - 18, y - 3, 36, 5, 2); ctx.fill();
+    ctx.strokeStyle = '#6c7378'; ctx.stroke();
+    covers.slice().reverse().forEach((color, i) => {
+      ctx.fillStyle = color;
+      roundRect(x - 14 + i * 7, y - 20, 6, 16, 1); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.8)';
+      ctx.fillRect(x - 13 + i * 7, y - 16, 4, 1.5);
+    });
+
     ctx.fillStyle = '#fffdf5';
-    ctx.font = 'bold 5.5px system-ui, sans-serif';
+    ctx.font = 'bold 5px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('PUBLICATIONS', x, y + 11);
