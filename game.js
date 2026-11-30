@@ -3719,6 +3719,219 @@
     drawFittedText(label, x + 63, y + 87, 62, 26, 12, '#ffffff');
   }
 
+  // A dedicated side-profile drawing keeps left/right movement from looking
+  // like a front-facing character with only one eye shifted.
+  function drawSideCharacter(role, x, yFeet, anim, palette) {
+    const { skin, hair, shirt, pants, longHair, skirt, tie } = palette;
+    const dir = anim.facing === 'left' ? -1 : 1;
+    const walking = !!anim.walking;
+    const phase = anim.phase || 0;
+    const t = anim.t || 0;
+    const seed = anim.seed || 0;
+    const step = walking ? Math.sin(phase) : 0;
+    const bob = anim.celebrating && role === 'publisher'
+      ? -Math.abs(Math.sin(t / 100)) * 5
+      : (walking ? -Math.abs(Math.sin(phase)) * 1.6 : Math.sin(t / 700 + seed) * 0.45);
+    const y = yFeet - 32 + bob;
+    const legSwing = step * 3.4;
+    const armSwing = walking ? -step * 3.1 : Math.sin(t / 850 + seed) * 0.35;
+
+    ctx.save();
+
+    // Keep the same soft ground shadow as the front and back poses.
+    ctx.fillStyle = 'rgba(13, 20, 13, 0.30)';
+    ctx.beginPath();
+    ctx.ellipse(x, yFeet - 3, 11, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Far leg first, then the near leg. Their stride is offset so the feet
+    // visibly pass one another instead of sliding as a single block.
+    const drawLeg = (offset, swing, legColor) => {
+      const legX = x + dir * (offset + swing);
+      const lift = Math.max(0, -swing) * 0.42;
+      ctx.fillStyle = legColor;
+      roundRect(legX - 2.8, y + 14 - lift, 5.6, 13 + lift, 2.6);
+      ctx.fill();
+      ctx.fillStyle = '#29211e';
+      const shoeX = dir > 0 ? legX - 1 : legX - 8;
+      roundRect(shoeX, y + 25 - lift, 9, 4.5, 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.13)';
+      ctx.fillRect(dir > 0 ? shoeX + 1 : shoeX + 6, y + 26 - lift, 1.2, 1.2);
+    };
+    drawLeg(-2.3, -legSwing, shadeHex(pants, -13));
+    drawLeg(2.3, legSwing, pants);
+
+    // The far arm sits behind the torso and swings opposite the near leg.
+    const drawArm = (offset, swing, nearSide) => {
+      const armX = x + dir * offset;
+      const armY = y + 3 + swing;
+      ctx.save();
+      ctx.translate(armX, armY);
+      ctx.rotate(dir * (walking ? step * (nearSide ? 0.13 : -0.13) : 0));
+      ctx.fillStyle = shadeHex(shirt, -24);
+      roundRect(-2.6, 0, 5.2, 12.5, 2.6);
+      ctx.fill();
+      ctx.fillStyle = shirt;
+      roundRect(-1.5, 1, 3.2, 8.5, 1.6);
+      ctx.fill();
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.arc(0, 13, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+    drawArm(-6.5, armSwing, false);
+
+    // Long hair trails behind the head and neck in profile.
+    if (longHair) {
+      ctx.fillStyle = shadeHex(hair, -12);
+      roundRect(x - dir * 9, y - 17, 6, 25, 3);
+      ctx.fill();
+      ctx.fillStyle = shadeHex(hair, 7);
+      roundRect(x - dir * 8, y - 12, 3, 17, 1.5);
+      ctx.fill();
+    }
+
+    // Narrow side-on torso, with a soft directional highlight on the front edge.
+    const bodyGrad = ctx.createLinearGradient(x - dir * 7, y, x + dir * 7, y + 18);
+    bodyGrad.addColorStop(0, shadeHex(shirt, -24));
+    bodyGrad.addColorStop(0.48, shirt);
+    bodyGrad.addColorStop(1, shadeHex(shirt, 14));
+    ctx.fillStyle = shadeHex(shirt, -34);
+    roundRect(x - 7.5, y - 2, 15, 21, 6);
+    ctx.fill();
+    ctx.fillStyle = bodyGrad;
+    roundRect(x - 6.2, y - 1, 12.4, 18, 5);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.20)';
+    roundRect(x + dir * 2.6 - 1, y + 1, 2.2, 10, 1.1);
+    ctx.fill();
+
+    // Preserve the distinctive light shirt and tie of the elders in profile.
+    if (role === 'overseer') {
+      ctx.fillStyle = '#f4f1e8';
+      ctx.beginPath();
+      ctx.moveTo(x + dir * 1, y);
+      ctx.lineTo(x + dir * 5, y + 1);
+      ctx.lineTo(x + dir * 5, y + 12);
+      ctx.lineTo(x + dir * 2, y + 14);
+      ctx.closePath();
+      ctx.fill();
+    }
+    if (tie) {
+      ctx.fillStyle = role === 'overseer' ? '#8b1e2d' : '#7a1f1f';
+      ctx.beginPath();
+      ctx.moveTo(x + dir * 3, y + 2);
+      ctx.lineTo(x + dir * 5, y + 3);
+      ctx.lineTo(x + dir * 4, y + 10);
+      ctx.lineTo(x + dir * 2.5, y + 12);
+      ctx.closePath();
+      ctx.fill();
+    }
+    if (skirt) {
+      ctx.fillStyle = '#442b4b';
+      ctx.beginPath();
+      ctx.moveTo(x - 6, y + 9);
+      ctx.quadraticCurveTo(x, y + 12, x + 6, y + 9);
+      ctx.lineTo(x + 7, y + 20);
+      ctx.lineTo(x - 7, y + 20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#795184';
+      ctx.fillRect(x - 5, y + 13, 10, 2);
+    }
+
+    // Near arm is drawn over the shirt for clear depth and natural arm swing.
+    drawArm(6.5, -armSwing, true);
+
+    // Side-profile head: one eye, a small nose, and a visible ear.
+    const headX = x + dir * 1.2;
+    ctx.fillStyle = shadeHex(skin, -28);
+    ctx.beginPath();
+    ctx.ellipse(headX, y - 12, 8.5, 10.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.ellipse(headX + dir * 0.5, y - 12.5, 7.2, 9.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ear on the rear edge of the profile.
+    ctx.fillStyle = shadeHex(skin, -5);
+    ctx.beginPath();
+    ctx.ellipse(headX - dir * 6.2, y - 10.8, 2.1, 2.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = shadeHex(skin, -18);
+    ctx.beginPath();
+    ctx.arc(headX - dir * 6.2, y - 10.8, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hair cap and a short front fringe follow the direction of travel.
+    ctx.fillStyle = shadeHex(hair, -20);
+    ctx.beginPath();
+    ctx.moveTo(headX - dir * 7.2, y - 15);
+    ctx.quadraticCurveTo(headX - dir * 10, y - 25, headX, y - 25);
+    ctx.quadraticCurveTo(headX + dir * 9, y - 25, headX + dir * 8, y - 16);
+    ctx.lineTo(headX + dir * 3, y - 18);
+    ctx.quadraticCurveTo(headX, y - 15, headX - dir * 4, y - 17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = hair;
+    ctx.beginPath();
+    ctx.moveTo(headX - dir * 6.5, y - 17);
+    ctx.quadraticCurveTo(headX - dir * 7, y - 23, headX, y - 23);
+    ctx.quadraticCurveTo(headX + dir * 8, y - 24, headX + dir * 7, y - 17);
+    ctx.lineTo(headX + dir * 2, y - 19);
+    ctx.quadraticCurveTo(headX, y - 16, headX - dir * 3, y - 18);
+    ctx.closePath();
+    ctx.fill();
+
+    // One eye is placed toward the front; the nose and mouth establish a true profile.
+    ctx.fillStyle = '#fff7e8';
+    ctx.beginPath();
+    ctx.ellipse(headX + dir * 3.8, y - 13.2, 1.55, 2.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#241710';
+    ctx.beginPath();
+    ctx.arc(headX + dir * 4.2, y - 13.1, 0.85, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = shadeHex(skin, -12);
+    ctx.beginPath();
+    ctx.moveTo(headX + dir * 7.1, y - 10.4);
+    ctx.lineTo(headX + dir * 9.1, y - 8.8);
+    ctx.lineTo(headX + dir * 6.8, y - 7.6);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#8b5144';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(headX + dir * 4.7, y - 5.7);
+    ctx.lineTo(headX + dir * 6.2, y - 5.3);
+    ctx.stroke();
+
+    // Retain the Help Desk character's dark headset/hat detail.
+    if (role === 'helpdesk') {
+      ctx.fillStyle = '#24201d';
+      roundRect(headX - dir * 7, y - 21, 15, 3.5, 2);
+      ctx.fill();
+      ctx.fillRect(headX - dir * 6, y - 19, 2, 6);
+    }
+    if (role === 'overseer') {
+      ctx.fillStyle = '#3e2818';
+      roundRect(x + dir * 5, y + 8, 8, 7, 2);
+      ctx.fill();
+      ctx.fillStyle = '#9a6838';
+      roundRect(x + dir * 6, y + 9, 6, 4, 1.5);
+      ctx.fill();
+      ctx.fillStyle = '#d8b46b';
+      ctx.fillRect(x + dir * 8, y + 8, 2, 1);
+    }
+
+    ctx.restore();
+  }
+
   function drawCharacter(role, x, yFeet, anim = {}) {
     const facing = anim.facing || 'down';
     const walking = !!anim.walking;
@@ -3747,6 +3960,15 @@
     const skirt = role === 'helpdesk';
     const tie = role === 'secretary' || role === 'overseer';
     const stride = Math.round(step * 3);
+
+    // Use a purpose-built side pose for left/right movement. Front and back
+    // poses continue through the original drawing path below.
+    if (side) {
+      drawSideCharacter(role, x, yFeet, anim, {
+        skin, hair, shirt, pants, longHair, skirt, tie
+      });
+      return;
+    }
 
     ctx.save();
     // Soft outlines and rounded silhouettes bring back the original character style.
