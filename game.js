@@ -174,14 +174,15 @@
   const PREVIOUS_START = entryOf('signup');
   const AREA_PLAQUES = [
     { x: 440, y: 500, title: 'My Account Boulevard', style: 'modern', solid: false },
-    { x: 420, y: 235, title: 'Home Page Space', style: 'home', requiresAccess: true, solid: false },
+    { x: 420, y: 235, title: 'Park\nHome Page', style: 'home', requiresAccess: true, solid: false },
     { x: 770, y: 145, title: 'Elders’ Square', style: 'modern' },
     { x: 990, y: 145, title: 'Traveler’s Nook', style: 'travel' }
   ];
 
   function plaqueBounds(plaque) {
     // Include the board, support and posts so the whole sign has solid collision.
-    return { left: plaque.x - 56, right: plaque.x + 56, top: plaque.y - 12, bottom: plaque.y + 40 };
+    const width = plaque.title === 'My Account Boulevard' ? 66 : (plaque.style === 'home' ? 65 : 56);
+    return { left: plaque.x - width, right: plaque.x + width, top: plaque.y - 16, bottom: plaque.y + 51 };
   }
 
   const WANDERER_DEFS = [
@@ -3042,11 +3043,13 @@
       if (style === 'home') {
         ctx.fillStyle = '#ffffff';
         ctx.strokeStyle = '#f28c28';
-        ctx.fillRect(x - 53, y - 10, 106, 28);
-        ctx.strokeRect(x - 53, y - 10, 106, 28);
+        roundRect(x - 61, y - 13, 122, 36, 4);
+        ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#f28c28';
-        ctx.fillRect(x - 53, y - 10, 106, 5);
-        ctx.fillRect(x - 3, y + 18, 6, 20);
+        roundRect(x - 61, y - 13, 122, 6, 3);
+        ctx.fill();
+        ctx.fillRect(x - 43, y + 23, 6, 18);
+        ctx.fillRect(x + 37, y + 23, 6, 18);
       } else if (style === 'rustic') {
         ctx.strokeStyle = '#704423';
         ctx.fillStyle = '#b9824e';
@@ -3061,7 +3064,12 @@
         roundRect(x - signWidth / 2, signTop, signWidth, signHeight, 5);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#467878';
-        ctx.fillRect(x - 3, signTop + signHeight, 6, 20);
+        if (accountBoulevard) {
+          ctx.fillRect(x - 43, signTop + signHeight, 6, 25);
+          ctx.fillRect(x + 37, signTop + signHeight, 6, 25);
+        } else {
+          ctx.fillRect(x - 3, signTop + signHeight, 6, 20);
+        }
       } else {
         ctx.fillStyle = '#354b61';
         ctx.strokeStyle = '#d9b86c';
@@ -3081,6 +3089,9 @@
         const lines = language === 'pt-BR' ? ['Boulevard', 'da Minha Conta'] : ['My Account', 'Boulevard'];
         ctx.fillText(lines[0], x, y - 5, signWidth - 8);
         ctx.fillText(lines[1], x, y + 8, signWidth - 8);
+      } else if (style === 'home') {
+        const lines = translate(title).split('\n');
+        lines.forEach((line, index) => ctx.fillText(line, x, y + 1 + index * 11, 112));
       } else {
         ctx.fillText(translate(title), x, y + 4, 98);
       }
@@ -4183,14 +4194,31 @@
       const parked = state.npcs.some(n => n.role === role);
       const label = ROLE_LABEL[role];
       const status = translate(active ? 'Playing now' : (needed ? 'Needed for the next step' : (parked ? 'Waiting on the map' : 'Not on the map yet')));
-      const button = (compact) => h('button', {
-        class: `role-btn${needed && !active ? ' needed' : ''}`, type: 'button', 'aria-pressed': String(active),
-        'aria-label': `${i + 1}. ${label}: ${status}`,
-        onclick: () => switchCharacter(role)
-      },
-      h('span', { class: 'role-dot', style: `background:${ROLE_COLOR[role]}` }),
-      h('span', {}, compact ? label : `${i + 1}. ${label}`,
-        h('small', {}, status)));
+      const avatarColors = {
+        publisher: ['#5a3b22', '#6fa3d8', '#e0b48a'],
+        secretary: ['#3b2a20', '#f4f4f4', '#e0b48a'],
+        overseer: ['#34251c', '#2b2f3a', '#e0b48a'],
+        helpdesk: ['#4a2c1d', '#8e5bb5', '#e0b48a'],
+        villager1: ['#2b1d14', '#e07a5f', '#e0b48a'],
+        villager2: ['#1d1410', '#81b29a', '#a8754f'],
+        villager3: ['#8a5a2b', '#f2cc8f', '#e0b48a']
+      };
+      const [hairColor, shirtColor, skinColor] = avatarColors[role] || ['#34251c', '#668b75', '#e0b48a'];
+      const button = (compact) => {
+        const btn = h('button', {
+          class: `role-btn${needed && !active ? ' needed' : ''}`, type: 'button', 'aria-pressed': String(active),
+          'aria-label': `${i + 1}. ${label}: ${status}`,
+          onclick: () => switchCharacter(role)
+        });
+        btn.append(
+          h('span', { class: 'role-avatar', style: `--avatar-hair:${hairColor};--avatar-shirt:${shirtColor};--avatar-skin:${skinColor}`, 'aria-hidden': 'true' },
+            h('span', { class: 'role-avatar-hair' }),
+            h('span', { class: 'role-avatar-head' }),
+            h('span', { class: 'role-avatar-body' })),
+          h('span', {}, compact ? label : `${i + 1}. ${label}`, h('small', {}, status))
+        );
+        return btn;
+      };
       return [button(false), button(true)];
     });
     $('#roles').replaceChildren(...roleButtons.map(buttons => buttons[0]));
