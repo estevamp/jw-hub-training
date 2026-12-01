@@ -269,7 +269,7 @@
     'Create an account to set up recurring donations. One-time donations are always available.': 'Crie uma conta para configurar donativos recorrentes. Donativos únicos estão sempre disponíveis.',
     'Thank you! Your recurring donation is set up. This is a training demonstration: nothing is charged.': 'Obrigado! Seu donativo recorrente foi configurado. Esta é uma demonstração de treinamento: nada é cobrado.',
     'Thank you for your donation! This is a training demonstration: nothing is charged.': 'Obrigado pelo seu donativo! Esta é uma demonstração de treinamento: nada é cobrado.',
-    'Restricted area - access through the main gate.': 'Área restrita - acesso pelo portão principal.',
+    'Restricted area - access through the main gate.': 'Para acessar essa área, você precisa sair pelo portão.',
     'Current task · ': 'Tarefa atual · ', 'Training complete. Visit the Notice Board to review your progress.': 'Treinamento concluído. Visite o Quadro de avisos para revisar seu progresso.',
     'Welcome to JW Hub Applications Training': 'Bem-vindo ao Treinamento de petições do JW Hub',
     'Start Mission': 'Iniciar missão',
