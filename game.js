@@ -1380,7 +1380,6 @@
     $title.textContent = translate(modal.step.title) + (screens.length > 1
       ? ` (${modal.index + 1}/${screens.length})`
       : '');
-    $('#modal-demo-create-btn').hidden = modal.stepId !== 'create' || !!state.done.create;
     $body.replaceChildren();
     s.render($body);
     // The chapter-complete result is shown on the step's last screen, together with its "why" note.
@@ -1396,6 +1395,18 @@
     $err.textContent = '';
     $foot.hidden = !!modal.step.noFooter;
     $back.hidden = modal.index === 0;
+    if (modal.stepId === 'create' && !state.done.create) {
+      if (!modal.demoCreateLink) {
+        modal.demoCreateLink = h('button', {
+          class: 'demo-create-link',
+          type: 'button',
+          onclick: createDemoAccountAutomatically
+        }, 'Create an account automatically with a passkey (skip this step)');
+      }
+      $foot.insertBefore(modal.demoCreateLink, $next);
+    } else {
+      modal.demoCreateLink?.remove();
+    }
     $next.textContent = modal.index === screens.length - 1
       ? translate(modal.step.finishLabel || 'Finish')
       : translate('Next');
@@ -2878,7 +2889,6 @@
 
   function createDemoAccountAutomatically() {
     if (state.insideHome || state.done.create) return;
-    $('#modal-demo-create-btn').hidden = true;
     closeModal();
     const password = 'DemoPassphrase2026!';
     state.draft.identifier = 'email';
@@ -2904,7 +2914,6 @@
   }
 
   $('#reset-btn').addEventListener('click', () => startTrainingOver(true, true));
-  $('#modal-demo-create-btn').addEventListener('click', createDemoAccountAutomatically);
 
   let dt = 1;
   let stepSoundTimer = 0;
