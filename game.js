@@ -1923,6 +1923,14 @@
       if (!state.insideHome && !touchesPreGateBoundary(state.pos.x, state.pos.y) &&
           touchesPreGateBoundary(nx, ny)) {
         toast('Restricted area - access through the main gate.');
+      } else if (state.insideHome &&
+          nx + PLAYER_RADIUS > GATE_FRONT_APRON.c1 * T &&
+          nx - PLAYER_RADIUS < (GATE_FRONT_APRON.c2 + 1) * T &&
+          ny + PLAYER_RADIUS > GATE_FRONT_APRON.r1 * T &&
+          ny - PLAYER_RADIUS < (GATE_FRONT_APRON.r2 + 1) * T &&
+          (nx + PLAYER_RADIUS <= STATIONS.login.rect.x ||
+           nx - PLAYER_RADIUS >= STATIONS.login.rect.x + STATIONS.login.rect.w)) {
+        toast('Leave through the gate to access that area.');
       }
       return false;
     }
