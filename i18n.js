@@ -18,6 +18,7 @@
     'Create your account': 'Crie sua conta', 'Log in': 'Entrar',
     'Enter': 'Entrar', 'Enter Home Page': 'Entrar na página inicial', 'Create Account': 'Criar conta',
     'Create demo account automatically': 'Criar conta de demonstração automaticamente',
+    'Create an account automatically with a passkey (skip this step)': 'Criar uma conta automaticamente com passkey (pular esta etapa)',
     'Training passkey QR code': 'QR code de demonstração da passkey',
     'Account Registration Desk': 'Guichê de Cadastro', 'My Account Boulevard': 'Boulevard da Minha Conta',
     'Home Page Space': 'Espaço Home Page',
