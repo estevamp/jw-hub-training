@@ -147,6 +147,11 @@ body.portrait-mode .stage { max-width: 520px; }
     max-width: 100%;
   }
   .stage { padding: 4px; border-radius: 8px; }
+  /* In portrait on phones, use the full available width. The canvas keeps its
+     intrinsic aspect ratio, so characters and scenery are never stretched. */
+  @media (orientation: portrait) {
+    .stage { width: 100%; max-width: none; }
+  }
   canvas { border-radius: 6px; }
   .mobile-role-switcher {
     display: grid; gap: 4px;
