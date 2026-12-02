@@ -39,7 +39,7 @@
     }
     // On desktop, size the game world to the actual canvas area so it fills
     // the browser viewport without letterboxing or stretching the artwork.
-    const stage = canvas?.parentElement;
+    const stage = document.getElementById('stage')?.parentElement;
     const width = Math.max(320, Math.floor(stage?.clientWidth || window.innerWidth));
     const totalHeight = Math.max(HUD_H + 160, Math.floor(stage?.clientHeight || (window.innerHeight - 54)));
     return { vw: width, vh: totalHeight - HUD_H };
