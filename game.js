@@ -505,14 +505,12 @@
     const screens = [];
     if (hasPasskey) screens.push({
       render: b => b.append(
-        h('p', {}, 'Caleb has a passkey. Scan this training QR with the simulated phone to sign in.'),
+        h('p', {}, 'Caleb has a passkey. Scan this training QR with the simulated phone to sign in. He will enter automatically after approval.'),
         h('div', { class: 'passkey-card' }, passkeyQrPreview(), h('span', {}, 'jw.org · Training sign-in')),
         h('button', { class: 'btn', type: 'button', onclick: () => {
           state.draft.passkeyApproved = true;
-          modal.step.screens = [modal.step.screens[0]];
-          modal.index = 0;
-          showScreen();
           toast('Phone approved the passkey sign-in.');
+          completeStep();
         } }, 'Simulate approval on phone'),
         h('button', { class: 'btn secondary', type: 'button', onclick: () => { modal.index = 1; showScreen(); } }, 'Use password instead')
       ),
@@ -539,19 +537,24 @@
     });
     screens.push({
       render: b => b.append(
-        h('p', {}, 'Enter the 6-digit MFA confirmation code sent to Caleb.'),
+        h('p', {}, 'Enter the 6-digit MFA confirmation code sent to Caleb. Caleb will enter automatically as soon as the code is confirmed.'),
         h('div', { class: 'card message' },
           h('span', { class: 'muted' }, 'Simulated MFA message (training)'),
           h('strong', {}, 'From: jw.org'),
           h('span', {}, 'Your confirmation code is:'),
           h('span', { class: 'code-line' }, DEMO_CODE)),
-        fieldInput('loginMfaCode', 'Confirmation code', { placeholder: '6 digits' }),
+        fieldInput('loginMfaCode', 'Confirmation code', {
+          placeholder: '6 digits',
+          onInput: value => {
+            if (value.trim().length === DEMO_CODE.length) nextScreen();
+          }
+        }),
         whyBox('Multi-factor authentication adds a second check after the password.')
       ),
       validate: () => (state.draft.loginMfaCode || '').trim() === DEMO_CODE
         ? null : 'That code doesn\'t match. Check the message above and try again.'
     });
-    return { ...STEPS.login, screens, finishLabel: 'Enter through the gate' };
+    return { ...STEPS.login, screens };
   }
 
   // ============================================================
@@ -789,10 +792,9 @@
 
     login: {
       chapter: 1, title: 'Log in', hotspot: 'login', role: 'publisher',
-      goal: 'Now that Caleb has an account, enter through the gate using a passkey or password and confirmation code.',
-      hint: 'Enter through the gate with Caleb\'s passkey, or use the password and MFA confirmation code.',
+      goal: 'Sign in at the gate. Once verification succeeds, Caleb will enter the Home Page automatically.',
+      hint: 'Approve Caleb\'s passkey on the simulated phone, or use the password and MFA confirmation code. He will enter automatically after verification.',
       why: 'A passkey can confirm a sign-in on another device. Password sign-in uses MFA as a second check.',
-      finishLabel: 'Enter through the gate',
       screens: [
         {
           render: b => b.append(
@@ -1407,6 +1409,8 @@
     } else {
       modal.demoCreateLink?.remove();
     }
+    const autoEnteringAfterLogin = modal.stepId === 'login' && modal.index === screens.length - 1;
+    $next.hidden = autoEnteringAfterLogin;
     $next.textContent = modal.index === screens.length - 1
       ? translate(modal.step.finishLabel || 'Finish')
       : translate('Next');
@@ -5062,7 +5066,7 @@
     ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 19px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(translate('Welcome to the entrance plaza'), VW / 2, 38);
     ctx.font = '12px system-ui, sans-serif';
-    ctx.fillText(translate(state.done.create ? 'Enter through the gate to visit the Home Page.' : 'Create an account, then enter through the gate.'), VW / 2, 56);
+    ctx.fillText(translate(state.done.create ? 'Sign in at the gate to enter the Home Page.' : 'Create an account, then sign in at the gate.'), VW / 2, 56);
 
     drawCharacter(state.activeRole, VW / 2, height * .84, { facing: 'up', t: now, seed: 0 });
     ctx.textAlign = 'left';
