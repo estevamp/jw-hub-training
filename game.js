@@ -505,14 +505,12 @@
     const screens = [];
     if (hasPasskey) screens.push({
       render: b => b.append(
-        h('p', {}, 'Caleb has a passkey. Scan this training QR with the simulated phone to sign in.'),
+        h('p', {}, 'Caleb has a passkey. Scan this training QR with the simulated phone to sign in. He will enter automatically after approval.'),
         h('div', { class: 'passkey-card' }, passkeyQrPreview(), h('span', {}, 'jw.org · Training sign-in')),
         h('button', { class: 'btn', type: 'button', onclick: () => {
           state.draft.passkeyApproved = true;
-          modal.step.screens = [modal.step.screens[0]];
-          modal.index = 0;
-          showScreen();
           toast('Phone approved the passkey sign-in.');
+          completeStep();
         } }, 'Simulate approval on phone'),
         h('button', { class: 'btn secondary', type: 'button', onclick: () => { modal.index = 1; showScreen(); } }, 'Use password instead')
       ),
@@ -539,19 +537,24 @@
     });
     screens.push({
       render: b => b.append(
-        h('p', {}, 'Enter the 6-digit MFA confirmation code sent to Caleb.'),
+        h('p', {}, 'Enter the 6-digit MFA confirmation code sent to Caleb. Caleb will enter automatically as soon as the code is confirmed.'),
         h('div', { class: 'card message' },
           h('span', { class: 'muted' }, 'Simulated MFA message (training)'),
           h('strong', {}, 'From: jw.org'),
           h('span', {}, 'Your confirmation code is:'),
           h('span', { class: 'code-line' }, DEMO_CODE)),
-        fieldInput('loginMfaCode', 'Confirmation code', { placeholder: '6 digits' }),
+        fieldInput('loginMfaCode', 'Confirmation code', {
+          placeholder: '6 digits',
+          onInput: value => {
+            if (value.trim().length === DEMO_CODE.length) nextScreen();
+          }
+        }),
         whyBox('Multi-factor authentication adds a second check after the password.')
       ),
       validate: () => (state.draft.loginMfaCode || '').trim() === DEMO_CODE
         ? null : 'That code doesn\'t match. Check the message above and try again.'
     });
-    return { ...STEPS.login, screens, finishLabel: 'Enter through the gate' };
+    return { ...STEPS.login, screens };
   }
 
   // ============================================================
@@ -789,10 +792,9 @@
 
     login: {
       chapter: 1, title: 'Log in', hotspot: 'login', role: 'publisher',
-      goal: 'Now that Caleb has an account, enter through the gate using a passkey or password and confirmation code.',
-      hint: 'Enter through the gate with Caleb\'s passkey, or use the password and MFA confirmation code.',
+      goal: 'Sign in at the gate. Once verification succeeds, Caleb will enter the Home Page automatically.',
+      hint: 'Approve Caleb\'s passkey on the simulated phone, or use the password and MFA confirmation code. He will enter automatically after verification.',
       why: 'A passkey can confirm a sign-in on another device. Password sign-in uses MFA as a second check.',
-      finishLabel: 'Enter through the gate',
       screens: [
         {
           render: b => b.append(
@@ -1407,6 +1409,8 @@
     } else {
       modal.demoCreateLink?.remove();
     }
+    const autoEnteringAfterLogin = modal.stepId === 'login' && modal.index === screens.length - 1;
+    $next.hidden = autoEnteringAfterLogin;
     $next.textContent = modal.index === screens.length - 1
       ? translate(modal.step.finishLabel || 'Finish')
       : translate('Next');
@@ -4994,8 +4998,32 @@
     ctx.fillStyle = '#f3e7ca'; ctx.fillRect(kioskX - 42, kioskY - 8, 84, 50);
     ctx.fillStyle = '#a94d36'; ctx.beginPath(); ctx.moveTo(kioskX - 50, kioskY - 8); ctx.lineTo(kioskX, kioskY - 39); ctx.lineTo(kioskX + 50, kioskY - 8); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#7d3828'; ctx.fillRect(kioskX - 8, kioskY + 15, 16, 27);
-    ctx.fillStyle = '#fff5db'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(translate('Account Registration Desk'), kioskX, kioskY + 7, 110);
+    const plaqueX = kioskX + Math.min(82, VW * .22);
+    const plaqueY = kioskY + 51;
+    const plaqueW = Math.min(136, Math.max(96, VW * .17));
+    ctx.save();
+    ctx.translate(plaqueX, plaqueY);
+    ctx.rotate(-0.045);
+    // A small flat plaque resting on the pavement beside the registration kiosk.
+    ctx.fillStyle = 'rgba(35, 30, 22, .28)';
+    ctx.beginPath(); ctx.ellipse(2, 8, plaqueW * .49, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#704b32';
+    ctx.beginPath();
+    ctx.moveTo(-plaqueW / 2, -9); ctx.lineTo(plaqueW / 2 - 3, -15);
+    ctx.lineTo(plaqueW / 2, 6); ctx.lineTo(-plaqueW / 2 + 3, 12);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f5e8c9';
+    ctx.beginPath();
+    ctx.moveTo(-plaqueW / 2 + 4, -7); ctx.lineTo(plaqueW / 2 - 7, -11);
+    ctx.lineTo(plaqueW / 2 - 5, 3); ctx.lineTo(-plaqueW / 2 + 6, 8);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, .55)'; ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#61432e';
+    ctx.font = `bold ${VW < 480 ? 8 : 9}px system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(translate('Account Registration Desk'), 0, 0, plaqueW - 16);
+    ctx.restore();
 
     const gx = VW * .73, gy = height * .44;
     const opening = gateOpeningAmount(now);
@@ -5009,8 +5037,23 @@
     const leafW = (gateWidth - 32) / 2;
     ctx.save(); ctx.translate(gx - 16, gy + 53); ctx.rotate(-opening * .85); ctx.fillRect(-leafW, -60, leafW, 60); ctx.restore();
     ctx.save(); ctx.translate(gx + 16, gy + 53); ctx.rotate(opening * .85); ctx.fillRect(0, -60, leafW, 60); ctx.restore();
-    ctx.fillStyle = '#f4d27b'; ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.fillText(translate('Entrance Gate'), gx, gy - 32, 120);
+    // Illuminated LOG IN marquee mounted above the entrance gate.
+    const marqueeW = Math.min(154, Math.max(92, gateWidth * .9));
+    const marqueeY = gy - 54;
+    ctx.save();
+    ctx.shadowColor = 'rgba(87, 255, 225, .8)';
+    ctx.shadowBlur = 13;
+    ctx.fillStyle = '#182c2d';
+    roundRect(gx - marqueeW / 2, marqueeY, marqueeW, 23, 5); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#b4c8ad'; ctx.lineWidth = 2;
+    roundRect(gx - marqueeW / 2, marqueeY, marqueeW, 23, 5); ctx.stroke();
+    ctx.fillStyle = '#9affed';
+    ctx.font = `900 ${VW < 480 ? 11 : 14}px system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = '#4fffe1'; ctx.shadowBlur = 10;
+    ctx.fillText('LOG IN', gx, marqueeY + 12, marqueeW - 12);
+    ctx.restore();
     if (opening > 0) {
       const glow = ctx.createRadialGradient(gx, gy + 10, 2, gx, gy + 10, gateWidth * (0.4 + opening));
       glow.addColorStop(0, `rgba(255,244,194,${0.72 * (1 - opening * .35)})`);
@@ -5023,7 +5066,7 @@
     ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 19px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(translate('Welcome to the entrance plaza'), VW / 2, 38);
     ctx.font = '12px system-ui, sans-serif';
-    ctx.fillText(translate(state.done.create ? 'Enter through the gate to visit the Home Page.' : 'Create an account, then enter through the gate.'), VW / 2, 56);
+    ctx.fillText(translate(state.done.create ? 'Sign in at the gate to enter the Home Page.' : 'Create an account, then sign in at the gate.'), VW / 2, 56);
 
     drawCharacter(state.activeRole, VW / 2, height * .84, { facing: 'up', t: now, seed: 0 });
     ctx.textAlign = 'left';
