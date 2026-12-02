@@ -37,12 +37,7 @@
     if (portraitMode) {
       return { vw: 360, vh: 540 };
     }
-    // On desktop, size the game world to the actual canvas area so it fills
-    // the browser viewport without letterboxing or stretching the artwork.
-    const stage = document.getElementById('stage')?.parentElement;
-    const width = Math.max(320, Math.floor(stage?.clientWidth || window.innerWidth));
-    const totalHeight = Math.max(HUD_H + 160, Math.floor(stage?.clientHeight || (window.innerHeight - 54)));
-    return { vw: width, vh: totalHeight - HUD_H };
+    return { vw: 800, vh: 480 };
   }
 
   let { vw: VW, vh: VH } = getViewportSize();
@@ -2621,13 +2616,10 @@
     updateCamera(true);
   }
 
-  window.addEventListener('resize', () => applyPortraitLayout(false));
-  if (typeof ResizeObserver !== 'undefined') {
-    const stageResizeObserver = new ResizeObserver(() => {
-      if (!portraitMode) applyPortraitLayout(false);
-    });
-    stageResizeObserver.observe(canvas.parentElement);
-  }
+  window.addEventListener('resize', () => {
+    const nextDpr = Math.max(1, window.devicePixelRatio || 1);
+    if (nextDpr !== dpr) applyPortraitLayout(false);
+  });
 
   $('#actions-btn').addEventListener('click', () => {
     const nextOpen = !actionsOpen;
@@ -5048,10 +5040,6 @@
     ctx.rect(0, HUD_H, VW, VH);
     ctx.clip();
     ctx.translate(-Math.round(cam.x), HUD_H - Math.round(cam.y));
-    // Paint the full visible playfield first; on wide/tall monitors the
-    // viewport can extend beyond the fixed map edges.
-    ctx.fillStyle = grassPattern || '#77a85b';
-    ctx.fillRect(cam.x, cam.y, VW, VH);
     drawTerrain(hot, target);
     drawDestination();
 
