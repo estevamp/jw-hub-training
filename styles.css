@@ -136,30 +136,64 @@ body.portrait-mode .stage { max-width: 520px; }
 .actions-drawer[hidden] { display: none; }
 
 @media (max-width: 768px) {
-  header { padding: 6px 8px; gap: 4px; }
+  html, body { height: 100%; }
+  body {
+    height: 100dvh;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    flex: 0 0 auto;
+    position: relative;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px;
+    gap: 4px;
+  }
   header { justify-content: flex-end; }
   header h1 { display: none; }
   .btn.icon-btn { min-width: 32px; width: 32px; height: 32px; min-height: 32px; font-size: 0.88rem; }
   main, main.actions-hidden {
     grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr);
     padding: 6px;
     gap: 8px;
     max-width: 100%;
   }
-  .stage { padding: 4px; border-radius: 8px; }
-  /* In portrait on phones, size the playfield from the available viewport
-     height instead of forcing full width. This keeps the canvas and the
-     character selector on-screen without changing the artwork's proportions. */
-  @media (orientation: portrait) {
-    .stage {
-      --chrome: 140px;
-      width: min(100%, calc((100dvh - var(--chrome)) * var(--ar-w, 360) / var(--ar-h, 678) + 12px));
-      max-width: none;
-    }
+  main, main.actions-hidden {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    padding-top: 4px;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
   }
-  canvas { border-radius: 6px; }
+  .stage {
+    height: 100%;
+    min-height: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 4px;
+    border-radius: 8px;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-content: stretch;
+    gap: 6px;
+    overflow: hidden;
+  }
+  canvas {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    justify-self: center;
+    border-radius: 6px;
+  }
   .mobile-role-switcher {
-    display: grid; gap: 4px;
+    display: grid;
+    min-height: 82px;
+    max-height: 96px;
+    gap: 4px;
     padding: 4px 2px 2px;
   }
   .mobile-role-switcher > span {
@@ -178,7 +212,6 @@ body.portrait-mode .stage { max-width: 520px; }
 .role-dot { width: 11px; height: 11px; }
   .mobile-role-switcher .role-btn small { display: none; }
   .mobile-role-switcher .role-name { font-size: .72rem; font-weight: 600; }
-  .stage { --chrome: 170px; }
   .actions-drawer .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .screen-joystick {
     right: calc(3% + env(safe-area-inset-right, 0px));
