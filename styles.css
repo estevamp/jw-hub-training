@@ -152,7 +152,7 @@ body.portrait-mode .stage { max-width: 520px; }
      character selector on-screen without changing the artwork's proportions. */
   @media (orientation: portrait) {
     .stage {
-      --chrome: 200px;
+      --chrome: 140px;
       width: min(100%, calc((100dvh - var(--chrome)) * var(--ar-w, 360) / var(--ar-h, 678) + 12px));
       max-width: none;
     }
