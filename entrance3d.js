@@ -579,9 +579,9 @@
       player.userData.arms.forEach((arm, i) => { arm.rotation.x = -swing * (i === 0 ? 1 : -1) * 0.7; });
       player.position.y = walking ? Math.abs(Math.sin(phase * 3.6)) * 0.045 : 0;
       const angles = {
-        up: 0, down: Math.PI, left: -Math.PI / 2, right: Math.PI / 2,
-        northeast: Math.PI / 4, northwest: -Math.PI / 4,
-        southeast: (3 * Math.PI) / 4, southwest: -(3 * Math.PI) / 4
+        up: Math.PI, down: 0, left: -Math.PI / 2, right: Math.PI / 2,
+        northeast: (3 * Math.PI) / 4, northwest: -(3 * Math.PI) / 4,
+        southeast: Math.PI / 4, southwest: -Math.PI / 4
       };
       if (angles[frame.facing] !== undefined) player.rotation.y = angles[frame.facing];
 
