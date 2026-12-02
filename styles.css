@@ -443,3 +443,24 @@ textarea { min-height: 90px; }
 .dialog-foot:has(.demo-create-link) #m-back { grid-column: 1; grid-row: 2; }
 .dialog-foot:has(.demo-create-link) #m-next { grid-column: 2; grid-row: 2; }
 .dialog-foot:has(.demo-create-link) #m-back[hidden] ~ #m-next { grid-column: 1 / -1; }
+
+
+/* Version 2: the exterior entrance is rendered in 3D behind the existing HUD canvas. */
+.stage { isolation: isolate; }
+#entrance3d {
+  display: none;
+  position: absolute;
+  inset: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+  aspect-ratio: auto;
+  border-radius: 8px;
+  z-index: 0;
+  pointer-events: none;
+}
+body.entry-mode #entrance3d { display: block; }
+body.entry-mode #stage {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
