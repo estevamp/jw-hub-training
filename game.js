@@ -2724,8 +2724,15 @@
     }
 
     if (sy < HUD_H || sy > HUD_H + VH) return;
-    const x = sx + cam.x;
-    const y = sy - HUD_H + cam.y;
+    let x = sx + cam.x;
+    let y = sy - HUD_H + cam.y;
+    if (!state.insideHome && entrance3DInstance && entrance3DInstance.screenToMap) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = rect.left + (sx / VW) * rect.width;
+      const clientY = rect.top + (sy / CANVAS_H) * rect.height;
+      const mapped = entrance3DInstance.screenToMap(clientX, clientY);
+      if (mapped) { x = mapped.x; y = mapped.y; }
+    }
 
     if (state.insideHome && x >= PUBLICATION_CART_BOUNDS.left && x <= PUBLICATION_CART_BOUNDS.right &&
         y >= PUBLICATION_CART_BOUNDS.top && y <= PUBLICATION_CART_BOUNDS.bottom) {
