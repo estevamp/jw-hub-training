@@ -547,6 +547,23 @@
     scene.add(waterGlow);
 
     let lastAspect = 1;
+    const raycaster = new THREE.Raycaster();
+    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const pointerNdc = new THREE.Vector2();
+    const groundPoint = new THREE.Vector3();
+    const screenToMap = (clientX, clientY) => {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+      if (!raycaster.ray.intersectPlane(groundPlane, groundPoint)) return null;
+      return {
+        x: 600 + groundPoint.x / 0.0225,
+        y: 560 + groundPoint.z / 0.0225
+      };
+    };
+
     const update = (frame = {}) => {
       const mapX = Number.isFinite(frame.x) ? frame.x : 600;
       const mapY = Number.isFinite(frame.y) ? frame.y : 660;
@@ -577,7 +594,7 @@
       renderer.render(scene, camera);
     };
 
-    active = { update, dispose: () => { observer.disconnect(); renderer.dispose(); } };
+    active = { update, screenToMap, dispose: () => { observer.disconnect(); renderer.dispose(); } };
     update({ x: 600, y: 660, facing: 'up' });
     return active;
   }
