@@ -5160,11 +5160,47 @@
     ctx.textAlign = 'left';
   }
 
+  let entrance3DInstance = null;
+  let entrance3DAttempted = false;
+
+  function ensureEntrance3D() {
+    if (entrance3DAttempted || !window.JWHubEntrance3D) return;
+    const entranceCanvas = $('#entrance3d');
+    if (!entranceCanvas) return;
+    entrance3DAttempted = true;
+    window.JWHubEntrance3D.create(entranceCanvas)
+      .then(instance => { entrance3DInstance = instance; })
+      .catch(error => {
+        console.warn('The 3D entrance could not be loaded. Keeping the original 2D entrance.', error);
+      });
+  }
+
   function draw() {
     const now = performance.now();
     const hot = hotColor();
     const target = targetStation();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Outside the gate, render the new 3D entrance. The original game state,
+    // interaction system and authentication dialogs remain in control.
+    if (!state.insideHome) {
+      ensureEntrance3D();
+      if (entrance3DInstance) {
+        ctx.clearRect(0, 0, VW, CANVAS_H);
+        entrance3DInstance.update({
+          x: state.pos.x,
+          y: state.pos.y,
+          facing: motion.facing,
+          walking: motion.walking,
+          phase: motion.phase,
+          gateOpening: gateOpeningAmount(now)
+        });
+        drawClock(now);
+        drawHUD(state.activeRole, target);
+        if (!isModalOpen() && !clockAnim) drawInGameSpeechBubble();
+        return;
+      }
+    }
 
     ctx.save();
     ctx.beginPath();
