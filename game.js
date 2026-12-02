@@ -4994,8 +4994,32 @@
     ctx.fillStyle = '#f3e7ca'; ctx.fillRect(kioskX - 42, kioskY - 8, 84, 50);
     ctx.fillStyle = '#a94d36'; ctx.beginPath(); ctx.moveTo(kioskX - 50, kioskY - 8); ctx.lineTo(kioskX, kioskY - 39); ctx.lineTo(kioskX + 50, kioskY - 8); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#7d3828'; ctx.fillRect(kioskX - 8, kioskY + 15, 16, 27);
-    ctx.fillStyle = '#fff5db'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(translate('Account Registration Desk'), kioskX, kioskY + 7, 110);
+    const plaqueX = kioskX + Math.min(82, VW * .22);
+    const plaqueY = kioskY + 51;
+    const plaqueW = Math.min(136, Math.max(96, VW * .17));
+    ctx.save();
+    ctx.translate(plaqueX, plaqueY);
+    ctx.rotate(-0.045);
+    // A small flat plaque resting on the pavement beside the registration kiosk.
+    ctx.fillStyle = 'rgba(35, 30, 22, .28)';
+    ctx.beginPath(); ctx.ellipse(2, 8, plaqueW * .49, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#704b32';
+    ctx.beginPath();
+    ctx.moveTo(-plaqueW / 2, -9); ctx.lineTo(plaqueW / 2 - 3, -15);
+    ctx.lineTo(plaqueW / 2, 6); ctx.lineTo(-plaqueW / 2 + 3, 12);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f5e8c9';
+    ctx.beginPath();
+    ctx.moveTo(-plaqueW / 2 + 4, -7); ctx.lineTo(plaqueW / 2 - 7, -11);
+    ctx.lineTo(plaqueW / 2 - 5, 3); ctx.lineTo(-plaqueW / 2 + 6, 8);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, .55)'; ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#61432e';
+    ctx.font = `bold ${VW < 480 ? 8 : 9}px system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(translate('Account Registration Desk'), 0, 0, plaqueW - 16);
+    ctx.restore();
 
     const gx = VW * .73, gy = height * .44;
     const opening = gateOpeningAmount(now);
@@ -5009,8 +5033,23 @@
     const leafW = (gateWidth - 32) / 2;
     ctx.save(); ctx.translate(gx - 16, gy + 53); ctx.rotate(-opening * .85); ctx.fillRect(-leafW, -60, leafW, 60); ctx.restore();
     ctx.save(); ctx.translate(gx + 16, gy + 53); ctx.rotate(opening * .85); ctx.fillRect(0, -60, leafW, 60); ctx.restore();
-    ctx.fillStyle = '#f4d27b'; ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.fillText(translate('Entrance Gate'), gx, gy - 32, 120);
+    // Illuminated LOG IN marquee mounted above the entrance gate.
+    const marqueeW = Math.min(154, Math.max(92, gateWidth * .9));
+    const marqueeY = gy - 54;
+    ctx.save();
+    ctx.shadowColor = 'rgba(87, 255, 225, .8)';
+    ctx.shadowBlur = 13;
+    ctx.fillStyle = '#182c2d';
+    roundRect(gx - marqueeW / 2, marqueeY, marqueeW, 23, 5); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#b4c8ad'; ctx.lineWidth = 2;
+    roundRect(gx - marqueeW / 2, marqueeY, marqueeW, 23, 5); ctx.stroke();
+    ctx.fillStyle = '#9affed';
+    ctx.font = `900 ${VW < 480 ? 11 : 14}px system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = '#4fffe1'; ctx.shadowBlur = 10;
+    ctx.fillText('LOG IN', gx, marqueeY + 12, marqueeW - 12);
+    ctx.restore();
     if (opening > 0) {
       const glow = ctx.createRadialGradient(gx, gy + 10, 2, gx, gy + 10, gateWidth * (0.4 + opening));
       glow.addColorStop(0, `rgba(255,244,194,${0.72 * (1 - opening * .35)})`);
