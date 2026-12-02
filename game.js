@@ -3031,7 +3031,7 @@
     ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1;
     roundRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 3); ctx.stroke();
 
-    const translated = translate(label).trim().split(/\\s+/);
+    const translated = translate(label).trim().split(/\s+/);
     const firstLine = translated.slice(0, -1).join(' ');
     const secondLine = translated[translated.length - 1] || '';
     let fontSize = 10;
