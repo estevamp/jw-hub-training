@@ -37,7 +37,12 @@
     if (portraitMode) {
       return { vw: 360, vh: 540 };
     }
-    return { vw: 800, vh: 480 };
+    // On desktop, size the game world to the actual canvas area so it fills
+    // the browser viewport without letterboxing or stretching the artwork.
+    const stage = canvas?.parentElement;
+    const width = Math.max(320, Math.floor(stage?.clientWidth || window.innerWidth));
+    const totalHeight = Math.max(HUD_H + 160, Math.floor(stage?.clientHeight || (window.innerHeight - 54)));
+    return { vw: width, vh: totalHeight - HUD_H };
   }
 
   let { vw: VW, vh: VH } = getViewportSize();
@@ -2616,10 +2621,13 @@
     updateCamera(true);
   }
 
-  window.addEventListener('resize', () => {
-    const nextDpr = Math.max(1, window.devicePixelRatio || 1);
-    if (nextDpr !== dpr) applyPortraitLayout(false);
-  });
+  window.addEventListener('resize', () => applyPortraitLayout(false));
+  if (typeof ResizeObserver !== 'undefined') {
+    const stageResizeObserver = new ResizeObserver(() => {
+      if (!portraitMode) applyPortraitLayout(false);
+    });
+    stageResizeObserver.observe(canvas.parentElement);
+  }
 
   $('#actions-btn').addEventListener('click', () => {
     const nextOpen = !actionsOpen;
