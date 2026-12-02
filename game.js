@@ -175,6 +175,15 @@
     s.rect = { x: b.c1 * T, y: b.r1 * T, w: (b.c2 - b.c1 + 1) * T, h: (b.r2 - b.r1 + 1) * T };
   }
 
+  // Ground plaque sits immediately left of the registration desk.
+  // Its bounds are also used by movement and pathfinding as a solid obstacle.
+  const REGISTRATION_PLAQUE = {
+    x: STATIONS.signup.rect.x - 127,
+    y: STATIONS.signup.rect.y + STATIONS.signup.rect.h - 36,
+    w: 118,
+    h: 32
+  };
+
   function stationVisible(id) {
     if (id === 'login') return true;
     if (id === 'donate') return true;
@@ -1837,6 +1846,11 @@
     if (!(c >= 0 && r >= 0 && c < COLS && r < ROWS && (GRID[r][c] === '.' || GRID[r][c] === '='))) return false;
     const cx = c * T + T / 2;
     const cy = r * T + T / 2;
+    if (!state.insideHome &&
+        cx + PLAYER_RADIUS > REGISTRATION_PLAQUE.x &&
+        cx - PLAYER_RADIUS < REGISTRATION_PLAQUE.x + REGISTRATION_PLAQUE.w &&
+        cy + PLAYER_RADIUS > REGISTRATION_PLAQUE.y &&
+        cy - PLAYER_RADIUS < REGISTRATION_PLAQUE.y + REGISTRATION_PLAQUE.h) return false;
     if (state.insideHome && cx >= PUBLICATION_CART_BOUNDS.left - PLAYER_RADIUS &&
         cx <= PUBLICATION_CART_BOUNDS.right + PLAYER_RADIUS &&
         cy >= PUBLICATION_CART_BOUNDS.top - PLAYER_RADIUS &&
@@ -1902,6 +1916,11 @@
 
   function blockedAt(x, y) {
     if (personCollisionAt(x, y)) return true;
+    if (!state.insideHome &&
+        x + PLAYER_RADIUS > REGISTRATION_PLAQUE.x &&
+        x - PLAYER_RADIUS < REGISTRATION_PLAQUE.x + REGISTRATION_PLAQUE.w &&
+        y + PLAYER_RADIUS > REGISTRATION_PLAQUE.y &&
+        y - PLAYER_RADIUS < REGISTRATION_PLAQUE.y + REGISTRATION_PLAQUE.h) return true;
     if (state.insideHome && x + PLAYER_RADIUS > PUBLICATION_CART_BOUNDS.left &&
         x - PLAYER_RADIUS < PUBLICATION_CART_BOUNDS.right &&
         y + PLAYER_RADIUS > PUBLICATION_CART_BOUNDS.top &&
@@ -2994,40 +3013,45 @@
   const tileRand = (r, c) => (((r * 73856093) ^ (c * 19349663)) >>> 0) % 1000 / 1000;
 
   function drawRegistrationPlaque(b, label) {
-    // Place the registration label on the pavement beside the kiosk, clear of its doorway.
-    const x = b.x + b.w + 34;
-    const y = b.y + b.h - 13;
-    const w = 88;
+    const x = REGISTRATION_PLAQUE.x + REGISTRATION_PLAQUE.w / 2;
+    const y = REGISTRATION_PLAQUE.y + REGISTRATION_PLAQUE.h / 2;
+    const w = REGISTRATION_PLAQUE.w;
+    const h = REGISTRATION_PLAQUE.h;
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(-0.06);
-    ctx.fillStyle = 'rgba(24, 29, 24, .32)';
-    ctx.beginPath(); ctx.ellipse(2, 8, w * .49, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.rotate(-0.035);
 
-    ctx.fillStyle = '#62462f';
-    ctx.beginPath();
-    ctx.moveTo(-w / 2, -8); ctx.lineTo(w / 2 - 3, -12);
-    ctx.lineTo(w / 2, 6); ctx.lineTo(-w / 2 + 3, 10);
-    ctx.closePath(); ctx.fill();
+    // Low, broad ground sign with a dark rim and a light face for readability.
+    ctx.fillStyle = 'rgba(24, 29, 24, .3)';
+    ctx.beginPath(); ctx.ellipse(2, h / 2 + 5, w * .49, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#59402c';
+    roundRect(-w / 2, -h / 2, w, h, 4); ctx.fill();
+    ctx.fillStyle = '#f5e9cc';
+    roundRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 3); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1;
+    roundRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 3); ctx.stroke();
 
-    ctx.fillStyle = '#f3e5c3';
-    ctx.beginPath();
-    ctx.moveTo(-w / 2 + 4, -6); ctx.lineTo(w / 2 - 7, -8);
-    ctx.lineTo(w / 2 - 5, 3); ctx.lineTo(-w / 2 + 6, 6);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.stroke();
-
-    ctx.fillStyle = '#5d432e';
-    ctx.font = 'bold 7px system-ui, sans-serif';
+    const translated = translate(label).trim().split(/\\s+/);
+    const firstLine = translated.slice(0, -1).join(' ');
+    const secondLine = translated[translated.length - 1] || '';
+    let fontSize = 10;
+    ctx.fillStyle = '#4c3828';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(translate(label), 0, 0, w - 13);
+    ctx.font = `800 ${fontSize}px system-ui, sans-serif`;
+    while (fontSize > 7 && ctx.measureText(firstLine).width > w - 14) {
+      fontSize -= 0.5;
+      ctx.font = `800 ${fontSize}px system-ui, sans-serif`;
+    }
+    ctx.fillText(firstLine, 0, -5, w - 14);
+    ctx.font = `800 ${Math.max(8, fontSize)}px system-ui, sans-serif`;
+    ctx.fillText(secondLine, 0, 7, w - 14);
     ctx.restore();
   }
 
   function drawLoginMarquee(b) {
     const cx = b.x + b.w / 2;
     const width = b.w + 20;
-    const top = b.y - 31;
+    const top = b.y - 47;
     ctx.save();
 
     // Short metal brackets attach the lightbox to the gate frame.
@@ -3070,7 +3094,6 @@
     ctx.fillRect(-leafWidth, -b.h + 12, leafWidth, b.h - 12); ctx.restore();
     ctx.save(); ctx.translate(b.x + b.w / 2 + 2, b.y + b.h - 1); ctx.rotate(opening * .8);
     ctx.fillRect(0, -b.h + 12, leafWidth, b.h - 12); ctx.restore();
-    drawLoginMarquee(b);
     if (opening > 0) {
       const glow = ctx.createRadialGradient(b.x + b.w / 2, b.y + b.h / 2, 2, b.x + b.w / 2, b.y + b.h / 2, b.w * (0.55 + opening));
       glow.addColorStop(0, `rgba(255,244,194,${0.7 * (1 - opening * .35)})`);
@@ -5200,6 +5223,10 @@
     });
     people.sort((a, b) => a.y - b.y);
     for (const p of people) drawCharacter(p.role, p.x, p.y, p.anim);
+
+    // The raised login marquee is a foreground overhead element: characters
+    // pass beneath it, while the sign itself never blocks movement.
+    drawLoginMarquee(STATIONS.login.rect);
 
     // The Home Page board is a foreground layer, so characters crossing the
     // open space between its supports are visibly underneath the sign.
