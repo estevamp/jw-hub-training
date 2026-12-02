@@ -2993,6 +2993,67 @@
   // ============================================================
   const tileRand = (r, c) => (((r * 73856093) ^ (c * 19349663)) >>> 0) % 1000 / 1000;
 
+  function drawRegistrationPlaque(b, label) {
+    // Place the registration label on the pavement beside the kiosk, clear of its doorway.
+    const x = b.x + b.w + 34;
+    const y = b.y + b.h - 13;
+    const w = 88;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-0.06);
+    ctx.fillStyle = 'rgba(24, 29, 24, .32)';
+    ctx.beginPath(); ctx.ellipse(2, 8, w * .49, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#62462f';
+    ctx.beginPath();
+    ctx.moveTo(-w / 2, -8); ctx.lineTo(w / 2 - 3, -12);
+    ctx.lineTo(w / 2, 6); ctx.lineTo(-w / 2 + 3, 10);
+    ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = '#f3e5c3';
+    ctx.beginPath();
+    ctx.moveTo(-w / 2 + 4, -6); ctx.lineTo(w / 2 - 7, -8);
+    ctx.lineTo(w / 2 - 5, 3); ctx.lineTo(-w / 2 + 6, 6);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.stroke();
+
+    ctx.fillStyle = '#5d432e';
+    ctx.font = 'bold 7px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(translate(label), 0, 0, w - 13);
+    ctx.restore();
+  }
+
+  function drawLoginMarquee(b) {
+    const cx = b.x + b.w / 2;
+    const width = b.w + 20;
+    const top = b.y - 31;
+    ctx.save();
+
+    // Short metal brackets attach the lightbox to the gate frame.
+    ctx.strokeStyle = '#6c6048';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx - 29, top + 21); ctx.lineTo(cx - 29, b.y - 4);
+    ctx.moveTo(cx + 29, top + 21); ctx.lineTo(cx + 29, b.y - 4);
+    ctx.stroke();
+
+    ctx.shadowColor = 'rgba(73, 255, 222, .85)';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#142b30';
+    roundRect(cx - width / 2, top, width, 21, 4); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#c6dfc9'; ctx.lineWidth = 1.8;
+    roundRect(cx - width / 2, top, width, 21, 4); ctx.stroke();
+
+    ctx.fillStyle = '#9affed';
+    ctx.font = '900 13px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = '#4fffe1'; ctx.shadowBlur = 10;
+    ctx.fillText('LOG IN', cx, top + 11, width - 10);
+    ctx.restore();
+  }
+
   function drawEntranceGate(b, now) {
     const opening = gateOpeningAmount(now);
     ctx.fillStyle = 'rgba(25, 32, 29, .34)';
@@ -3009,8 +3070,7 @@
     ctx.fillRect(-leafWidth, -b.h + 12, leafWidth, b.h - 12); ctx.restore();
     ctx.save(); ctx.translate(b.x + b.w / 2 + 2, b.y + b.h - 1); ctx.rotate(opening * .8);
     ctx.fillRect(0, -b.h + 12, leafWidth, b.h - 12); ctx.restore();
-    ctx.fillStyle = '#f4d27b'; ctx.font = 'bold 9px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(translate('Entrance Gate'), b.x + b.w / 2, b.y - 9, b.w + 34);
+    drawLoginMarquee(b);
     if (opening > 0) {
       const glow = ctx.createRadialGradient(b.x + b.w / 2, b.y + b.h / 2, 2, b.x + b.w / 2, b.y + b.h / 2, b.w * (0.55 + opening));
       glow.addColorStop(0, `rgba(255,244,194,${0.7 * (1 - opening * .35)})`);
@@ -3510,7 +3570,10 @@
       else if (s.kind === 'phone') drawTelephone(b);
       else if (s.kind === 'computer') drawComputer(b, s.label);
       else if (s.kind === 'board') drawNoticeBoard(b);
-      else if (s.kind === 'info' || s.kind === 'desk') drawInfoKiosk(b, s.label);
+      else if (s.kind === 'info' || s.kind === 'desk') {
+        drawInfoKiosk(b, s.label, id !== 'signup');
+        if (id === 'signup') drawRegistrationPlaque(b, s.label);
+      }
       else if (s.kind === 'bethel') drawBethel(b, s.label);
       else drawHouse(b, s);
 
@@ -3946,7 +4009,7 @@
     ctx.fill();
   }
 
-  function drawInfoKiosk(b, label = 'Information') {
+  function drawInfoKiosk(b, label = 'Information', showLabel = true) {
     const cx = b.x + b.w / 2;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
     ctx.beginPath();
@@ -3969,12 +4032,14 @@
     ctx.textBaseline = 'middle';
     ctx.fillText('i', cx, b.y + 17);
     ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = 'rgba(28, 34, 26, 0.8)';
-    roundRect(cx - 39, b.y - 15, 78, 12, 3);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 8px system-ui, sans-serif';
-    ctx.fillText(translate(label), cx, b.y - 6, 76);
+    if (showLabel) {
+      ctx.fillStyle = 'rgba(28, 34, 26, 0.8)';
+      roundRect(cx - 39, b.y - 15, 78, 12, 3);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 8px system-ui, sans-serif';
+      ctx.fillText(translate(label), cx, b.y - 6, 76);
+    }
     ctx.textAlign = 'left';
   }
 
