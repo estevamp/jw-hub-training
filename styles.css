@@ -147,10 +147,15 @@ body.portrait-mode .stage { max-width: 520px; }
     max-width: 100%;
   }
   .stage { padding: 4px; border-radius: 8px; }
-  /* In portrait on phones, use the full available width. The canvas keeps its
-     intrinsic aspect ratio, so characters and scenery are never stretched. */
+  /* In portrait on phones, size the playfield from the available viewport
+     height instead of forcing full width. This keeps the canvas and the
+     character selector on-screen without changing the artwork's proportions. */
   @media (orientation: portrait) {
-    .stage { width: 100%; max-width: none; }
+    .stage {
+      --chrome: 200px;
+      width: min(100%, calc((100dvh - var(--chrome)) * var(--ar-w, 360) / var(--ar-h, 678) + 12px));
+      max-width: none;
+    }
   }
   canvas { border-radius: 6px; }
   .mobile-role-switcher {
