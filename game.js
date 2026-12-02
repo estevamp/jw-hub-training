@@ -4361,7 +4361,9 @@
     ctx.fillStyle = 'rgba(255,255,255,0.22)';
     roundRect(x - 6, y + 1, 3, 10, 1.5); ctx.fill();
 
-    if (role === 'overseer') {
+    // The light shirt is visible only from the front; from behind the
+    // overseer's jacket must remain a continuous dark surface.
+    if (role === 'overseer' && !back) {
       ctx.fillStyle = '#f4f1e8';
       ctx.beginPath();
       ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y); ctx.lineTo(x + 2, y + 12); ctx.lineTo(x, y + 15); ctx.lineTo(x - 2, y + 12);
