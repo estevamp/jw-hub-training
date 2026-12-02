@@ -5048,6 +5048,10 @@
     ctx.rect(0, HUD_H, VW, VH);
     ctx.clip();
     ctx.translate(-Math.round(cam.x), HUD_H - Math.round(cam.y));
+    // Paint the full visible playfield first; on wide/tall monitors the
+    // viewport can extend beyond the fixed map edges.
+    ctx.fillStyle = grassPattern || '#77a85b';
+    ctx.fillRect(cam.x, cam.y, VW, VH);
     drawTerrain(hot, target);
     drawDestination();
 
