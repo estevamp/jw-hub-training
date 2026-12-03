@@ -9,11 +9,58 @@
 <body>
 <section class="language-screen" id="language-screen" aria-labelledby="language-title">
   <div class="language-card panel">
-    <h1 id="language-title">Choose your language / Escolha o idioma</h1>
-    <p>Select a language to start the game. / Selecione um idioma para iniciar o jogo.</p>
-    <div class="language-options">
-      <button class="btn" type="button" data-language="en">English</button>
-      <button class="btn secondary" type="button" data-language="pt-BR">Português</button>
+    <div id="language-step">
+      <h1 id="language-title">Choose your language / Escolha o idioma</h1>
+      <p id="language-description">Select a language to start the game. / Selecione um idioma para iniciar o jogo.</p>
+      <div class="language-options">
+        <button class="btn" type="button" data-language="en">English</button>
+        <button class="btn secondary" type="button" data-language="pt-BR">Português</button>
+      </div>
+    </div>
+    <div id="character-step" hidden>
+      <h1 id="character-title">Who would you like to play as?</h1>
+      <p id="character-description">Choose your character for this adventure.</p>
+      <div class="character-options" role="group" aria-label="Choose your character">
+        <button class="character-choice" type="button" data-character="pedrinho" aria-pressed="false">
+          <svg class="character-portrait" viewBox="0 0 96 112" role="img" aria-label="Pedrinho avatar">
+            <ellipse cx="48" cy="103" rx="25" ry="5" fill="#253322" opacity=".18"/>
+            <path d="M34 75h11v23H34zM51 75h11v23H51z" fill="#34465a"/>
+            <path d="M31 94h16v7H31zM49 94h16v7H49z" fill="#252b35"/>
+            <path d="M29 45Q48 38 67 45l4 35Q48 88 25 80z" fill="#d94f8c" stroke="#8f315d" stroke-width="2"/>
+            <path d="M37 44l11 9 11-9" fill="none" stroke="#f8d7e7" stroke-width="3" stroke-linecap="round"/>
+            <rect x="42" y="35" width="12" height="13" rx="5" fill="#d9a27e"/>
+            <circle cx="48" cy="26" r="17" fill="#e0b48a" stroke="#9f6b4d" stroke-width="1.5"/>
+            <path d="M31 25Q30 8 47 8Q64 7 66 24Q58 17 50 18Q41 17 31 25Z" fill="#5a3b22"/>
+            <circle cx="42" cy="28" r="1.5" fill="#30231b"/><circle cx="54" cy="28" r="1.5" fill="#30231b"/>
+            <path d="M44 35q4 3 8 0" fill="none" stroke="#975b4d" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <strong id="pedrinho-choice-name">Pedrinho</strong>
+          <span class="character-caption" id="pedrinho-choice-caption">Original character</span>
+        </button>
+        <button class="character-choice" type="button" data-character="sofia" aria-pressed="false">
+          <svg class="character-portrait" viewBox="0 0 96 112" role="img" aria-label="Sofia avatar">
+            <ellipse cx="48" cy="103" rx="25" ry="5" fill="#253322" opacity=".18"/>
+            <path d="M34 77h10v21H34zM52 77h10v21H52z" fill="#e0b48a"/>
+            <path d="M31 94h16v7H31zM49 94h16v7H49z" fill="#252b35"/>
+            <path d="M31 45Q48 39 65 45L76 83Q48 93 20 83Z" fill="#b64f83" stroke="#78365d" stroke-width="2"/>
+            <path d="M34 49Q48 58 62 49" fill="none" stroke="#f4c6dc" stroke-width="2"/>
+            <rect x="42" y="35" width="12" height="13" rx="5" fill="#d9a27e"/>
+            <path d="M60 16Q76 22 69 39Q66 48 60 52Q57 41 59 32Z" fill="#4a3027"/>
+            <circle cx="48" cy="26" r="17" fill="#e0b48a" stroke="#9f6b4d" stroke-width="1.5"/>
+            <path d="M31 26Q30 9 47 8Q63 7 65 24Q57 16 49 18Q40 17 31 26Z" fill="#4a3027"/>
+            <path d="M60 18Q71 18 69 31" fill="none" stroke="#4a3027" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="42" cy="28" r="1.5" fill="#30231b"/><circle cx="54" cy="28" r="1.5" fill="#30231b"/>
+            <path d="M44 35q4 3 8 0" fill="none" stroke="#975b4d" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="63" cy="21" r="3" fill="#d8aa4b"/>
+          </svg>
+          <strong id="sofia-choice-name">Sofia</strong>
+          <span class="character-caption" id="sofia-choice-caption">Girl with a ponytail</span>
+        </button>
+      </div>
+      <div class="character-actions">
+        <button class="btn secondary" id="character-back" type="button">Back</button>
+        <button class="btn" id="character-start" type="button" disabled>Start game</button>
+      </div>
     </div>
   </div>
 </section>
