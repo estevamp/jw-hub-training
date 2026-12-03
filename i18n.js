@@ -464,14 +464,19 @@
   let character = 'pedrinho';
   const preserveCase = (match, replacement) => {
     if (match === match.toUpperCase()) return replacement.toUpperCase();
-    return match[0] === match[0].toUpperCase() ? replacement : replacement.toLowerCase();
+    if (match[0] === match[0].toUpperCase()) return replacement[0].toUpperCase() + replacement.slice(1);
+    return replacement.toLowerCase();
   };
   const translate = value => {
     const result = translateBase(value);
     if (typeof result !== 'string' || character !== 'sofia') return result;
-    let text = result
-      .replace(/\bPedrinho\b/gi, match => preserveCase(match, 'Sofia'))
-      .replace(/\bCaleb\b/gi, match => preserveCase(match, 'Sophia'));
+    let text = language === 'pt-BR'
+      ? result
+          .replace(/\bPedrinho\b/gi, match => preserveCase(match, 'Sofia'))
+          .replace(/\bCaleb\b/gi, match => preserveCase(match, 'Sofia'))
+      : result
+          .replace(/\bCaleb\b/gi, match => preserveCase(match, 'Sophia'))
+          .replace(/\bPedrinho\b/gi, match => preserveCase(match, 'Sophia'));
     if (language === 'pt-BR') {
       text = text
         .replace(/\bdele\b/gi, match => preserveCase(match, 'dela'))
