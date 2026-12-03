@@ -345,7 +345,7 @@
     "Caleb's phone": 'telefone do Pedrinho'
   };
 
-  const translate = value => {
+  const translateBase = value => {
     if (language !== 'pt-BR' || typeof value !== 'string') return value;
     if (PT[value] !== undefined) return PT[value];
     // Preserve variable portions in common status and instruction messages.
@@ -461,12 +461,42 @@
     return value;
   };
 
+  let character = 'pedrinho';
+  const preserveCase = (match, replacement) => {
+    if (match === match.toUpperCase()) return replacement.toUpperCase();
+    if (match[0] === match[0].toUpperCase()) return replacement[0].toUpperCase() + replacement.slice(1);
+    return replacement.toLowerCase();
+  };
+  const translate = value => {
+    const result = translateBase(value);
+    if (typeof result !== 'string' || character !== 'sofia') return result;
+    let text = language === 'pt-BR'
+      ? result
+          .replace(/\bao Pedrinho\b/gi, match => (match[0] === match[0].toUpperCase() ? 'À Sofia' : 'à Sofia'))
+          .replace(/\bdo Pedrinho\b/gi, match => (match[0] === match[0].toUpperCase() ? 'Da Sofia' : 'da Sofia'))
+          .replace(/\bpelo Pedrinho\b/gi, match => (match[0] === match[0].toUpperCase() ? 'Pela Sofia' : 'pela Sofia'))
+          .replace(/\bo Pedrinho\b/gi, match => (match[0] === match[0].toUpperCase() ? 'A Sofia' : 'a Sofia'))
+          .replace(/\bPedrinho\b/gi, match => preserveCase(match, 'Sofia'))
+          .replace(/\bCaleb\b/gi, match => preserveCase(match, 'Sofia'))
+      : result
+          .replace(/\bCaleb\b/gi, match => preserveCase(match, 'Sophia'))
+          .replace(/\bPedrinho\b/gi, match => preserveCase(match, 'Sophia'));
+    text = text
+      .replace(/\bdele\b/gi, match => preserveCase(match, 'dela'))
+      .replace(/\bele\b/gi, match => preserveCase(match, 'ela'))
+      .replace(/\bhim\b/gi, match => preserveCase(match, 'her'))
+      .replace(/\bhis\b/gi, match => preserveCase(match, 'her'))
+      .replace(/\bhe\b/gi, match => preserveCase(match, 'she'));
+    return text;
+  };
+
   function translateStaticText() {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
       if (node.parentElement?.closest('#language-screen')) continue;
-      const raw = node.nodeValue;
+      if (node.__jwhubOriginalText === undefined) node.__jwhubOriginalText = node.nodeValue;
+      const raw = node.__jwhubOriginalText;
       const trimmed = raw.trim();
       if (!trimmed) continue;
       const leading = raw.match(/^\s*/)[0];
@@ -475,14 +505,19 @@
     }
     document.querySelectorAll('[aria-label], [title]').forEach(el => {
       if (el.closest('#language-screen')) return;
+      el.__jwhubOriginalAttrs ||= {};
       for (const attr of ['aria-label', 'title']) {
-        if (el.hasAttribute(attr)) el.setAttribute(attr, translate(el.getAttribute(attr)));
+        if (el.hasAttribute(attr)) {
+          if (el.__jwhubOriginalAttrs[attr] === undefined) el.__jwhubOriginalAttrs[attr] = el.getAttribute(attr);
+          el.setAttribute(attr, translate(el.__jwhubOriginalAttrs[attr]));
+        }
       }
     });
   }
 
   global.JWHubI18n = {
     setLanguage(value) { language = value; },
+    setCharacter(value) { character = value === 'sofia' ? 'sofia' : 'pedrinho'; },
     translate,
     translateStaticText
   };
