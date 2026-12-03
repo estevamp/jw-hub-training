@@ -5469,26 +5469,105 @@
   updateSoundButton();
   applyPortraitLayout(false);
   refresh();
+  let introSelectedCharacter = null;
+
+  function setIntroCopy() {
+    const pt = language === 'pt-BR';
+    $('#language-title').textContent = pt ? 'Escolha o idioma' : 'Choose your language';
+    $('#language-description').textContent = pt
+      ? 'Selecione o idioma e depois escolha seu personagem.'
+      : 'Select a language, then choose your character.';
+    $('#character-title').textContent = pt ? 'Com quem você vai jogar?' : 'Who would you like to play as?';
+    $('#character-description').textContent = pt
+      ? 'Escolha quem vai acompanhar você nesta aventura.'
+      : 'Choose who will join you on this adventure.';
+    $('#pedrinho-choice-name').textContent = pt ? 'Pedrinho' : 'Caleb';
+    $('#sofia-choice-name').textContent = pt ? 'Sofia' : 'Sophia';
+    $('#pedrinho-choice-caption').textContent = pt ? 'Personagem original' : 'Original character';
+    $('#sofia-choice-caption').textContent = pt ? 'Menina de vestido e rabo de cavalo' : 'Girl with a dress and ponytail';
+    $('#character-back').textContent = pt ? 'Voltar' : 'Back';
+    $('#character-start').textContent = pt ? 'Começar jogo' : 'Start game';
+    document.querySelector('[data-character="pedrinho"] svg').setAttribute('aria-label', pt ? 'Avatar do Pedrinho' : 'Caleb avatar');
+    document.querySelector('[data-character="sofia"] svg').setAttribute('aria-label', pt ? 'Avatar da Sofia' : 'Sophia avatar');
+  }
+
+  function openCharacterStep() {
+    introSelectedCharacter = null;
+    document.querySelectorAll('[data-character]').forEach(button => button.setAttribute('aria-pressed', 'false'));
+    $('#character-start').disabled = true;
+    $('#language-step').hidden = true;
+    $('#character-step').hidden = false;
+    $('#language-screen').setAttribute('aria-labelledby', 'character-title');
+    $('#language-screen').hidden = false;
+  }
+
   function chooseLanguage(value, remember) {
     language = value;
     window.JWHubI18n.setLanguage(language);
     document.documentElement.lang = language;
-    document.title = translate('JW Hub Applications Training');
-    $('#language-screen').hidden = true;
-    translateStaticText();
-    updateSoundButton();
-    refresh();
-    syncSceneControls();
+    setIntroCopy();
+    openCharacterStep();
     if (remember) {
       try { localStorage.setItem(LANGUAGE_KEY, language); } catch (e) { /* storage unavailable */ }
     }
   }
+
+  function startGameWithCharacter(value, remember) {
+    selectedCharacter = value === 'sofia' ? 'sofia' : 'pedrinho';
+    if (PERSON_RECORDS[0]) PERSON_RECORDS[0].name = `${playerName()} Test`;
+    window.JWHubI18n.setLanguage(language);
+    window.JWHubI18n.setCharacter(selectedCharacter);
+    document.documentElement.lang = language;
+    $('#language-screen').hidden = true;
+    translateStaticText();
+    document.title = translate('JW Hub Applications Training');
+    updateSoundButton();
+    refresh();
+    syncSceneControls();
+    if (remember) {
+      try { localStorage.setItem(CHARACTER_KEY, selectedCharacter); } catch (e) { /* storage unavailable */ }
+    }
+    if (entrance3DInstance && entrance3DInstance.setCharacter) entrance3DInstance.setCharacter(selectedCharacter);
+  }
+
   document.querySelectorAll('[data-language]').forEach(button => {
     button.addEventListener('click', () => chooseLanguage(button.dataset.language, true));
   });
+  document.querySelectorAll('[data-character]').forEach(button => {
+    button.addEventListener('click', () => {
+      introSelectedCharacter = button.dataset.character;
+      document.querySelectorAll('[data-character]').forEach(option => {
+        option.setAttribute('aria-pressed', String(option === button));
+      });
+      $('#character-start').disabled = false;
+    });
+  });
+  $('#character-back').addEventListener('click', () => {
+    $('#character-step').hidden = true;
+    $('#language-step').hidden = false;
+    $('#language-screen').setAttribute('aria-labelledby', 'language-title');
+  });
+  $('#character-start').addEventListener('click', () => {
+    if (introSelectedCharacter) startGameWithCharacter(introSelectedCharacter, true);
+  });
+
   let savedLanguage = null;
-  try { savedLanguage = localStorage.getItem(LANGUAGE_KEY); } catch (e) { /* storage unavailable */ }
-  if (savedLanguage === 'en' || savedLanguage === 'pt-BR') chooseLanguage(savedLanguage, false);
+  let savedCharacter = null;
+  try {
+    savedLanguage = localStorage.getItem(LANGUAGE_KEY);
+    savedCharacter = localStorage.getItem(CHARACTER_KEY);
+  } catch (e) { /* storage unavailable */ }
+  if (savedLanguage === 'en' || savedLanguage === 'pt-BR') {
+    language = savedLanguage;
+    window.JWHubI18n.setLanguage(language);
+    document.documentElement.lang = language;
+    setIntroCopy();
+    if (savedCharacter === 'pedrinho' || savedCharacter === 'sofia') {
+      startGameWithCharacter(savedCharacter, false);
+    } else {
+      openCharacterStep();
+    }
+  }
   syncSceneControls();
   requestAnimationFrame(loop);
 })();
