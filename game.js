@@ -5478,8 +5478,6 @@
       : 'Choose who will join you on this adventure.';
     $('#pedrinho-choice-name').textContent = pt ? 'Pedrinho' : 'Caleb';
     $('#sofia-choice-name').textContent = pt ? 'Sofia' : 'Sophia';
-    $('#pedrinho-choice-caption').textContent = pt ? 'Personagem original' : 'Original character';
-    $('#sofia-choice-caption').textContent = pt ? 'Menina de vestido e rabo de cavalo' : 'Girl with a dress and ponytail';
     $('#character-back').textContent = pt ? 'Voltar' : 'Back';
     $('#character-start').textContent = pt ? 'Começar jogo' : 'Start game';
     document.querySelector('[data-character="pedrinho"] svg').setAttribute('aria-label', pt ? 'Avatar do Pedrinho' : 'Caleb avatar');
