@@ -1623,6 +1623,8 @@
       motion.facing = facingFor(s.rect.x + s.rect.w / 2 - state.pos.x, s.rect.y + s.rect.h / 2 - state.pos.y, motion.facing);
     }
     autoPath = null;
+    // Recenter the viewport immediately on the character taking control.
+    updateCamera(true);
     focus = { x: s.rect.x + s.rect.w / 2, y: s.rect.y + s.rect.h / 2, until: performance.now() + 1800 };
     save();
   }
@@ -2414,6 +2416,10 @@
   const ROLE_HOME = { publisher: 'signup', secretary: 'accessreq', overseer: 'coreview', helpdesk: 'helpdeskPhone' };
   function switchCharacter(role) {
     if (!state.insideHome || role === state.activeRole || isModalOpen() || busy()) return;
+    // On mobile Safari, a focused role button can scroll the page away from the game.
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
     wrongAlert = null;
     const id = currentStepId();
     const step = id ? STEPS[id] : null;
