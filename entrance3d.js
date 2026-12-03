@@ -420,8 +420,8 @@
         dress.castShadow = true;
         dress.receiveShadow = true;
         root.add(dress);
-        cylinder(root, 0.075, 0.105, 0.38, 0.17, 1.56, 0.16, hairMat, 8);
-        cylinder(root, 0.11, 0.11, 0.045, 0.17, 1.76, 0.16, mat('#d8aa4b'), 8);
+        cylinder(root, 0.075, 0.105, 0.38, 0.17, 1.56, -0.16, hairMat, 8);
+        cylinder(root, 0.11, 0.11, 0.045, 0.17, 1.76, -0.16, mat('#d8aa4b'), 8);
       }
       const legs = [];
       for (let s of [-1, 1]) {
