@@ -4178,6 +4178,7 @@
   // like a front-facing character with only one eye shifted.
   function drawSideCharacter(role, x, yFeet, anim, palette) {
     const { skin, hair, shirt, pants, longHair, skirt, tie, ponytail } = palette;
+    const stripedShirt = role === 'publisher' && selectedCharacter !== 'sofia';
     const dir = anim.facing === 'left' ? -1 : 1;
     const walking = !!anim.walking;
     const phase = anim.phase || 0;
@@ -4230,6 +4231,13 @@
       ctx.fillStyle = shirt;
       roundRect(-1.5, 1, 3.2, 8.5, 1.6);
       ctx.fill();
+      if (stripedShirt) {
+        ctx.strokeStyle = 'rgba(255,255,255,.95)';
+        ctx.lineWidth = 0.9;
+        [4, 8].forEach(stripeY => {
+          ctx.beginPath(); ctx.moveTo(-1.55, stripeY); ctx.lineTo(1.55, stripeY); ctx.stroke();
+        });
+      }
       ctx.fillStyle = skin;
       ctx.beginPath();
       ctx.arc(0, 13, 2.4, 0, Math.PI * 2);
@@ -4275,6 +4283,17 @@
     ctx.fillStyle = 'rgba(255,255,255,0.20)';
     roundRect(x + dir * 2.6 - 1, y + 1, 2.2, 10, 1.1);
     ctx.fill();
+    if (stripedShirt) {
+      ctx.save();
+      roundRect(x - 6.2, y - 1, 12.4, 18, 5);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(255,255,255,.95)';
+      ctx.lineWidth = 1.1;
+      [3, 7, 11, 15].forEach(stripeY => {
+        ctx.beginPath(); ctx.moveTo(x - 8, y + stripeY); ctx.lineTo(x + 8, y + stripeY); ctx.stroke();
+      });
+      ctx.restore();
+    }
 
     // Preserve the distinctive light shirt and tie of the elders in profile.
     if (role === 'overseer') {
@@ -4417,12 +4436,13 @@
     const y = yFeet - 32 + bob;
     const skin = role === 'villager2' ? '#a8754f' : '#e0b48a';
     const isSofia = role === 'publisher' && selectedCharacter === 'sofia';
+    const stripedShirt = role === 'publisher' && !isSofia;
     const hair = {
       helpdesk:'#4a2c1d', publisher: isSofia ? '#4a3027' : '#5a3b22', villager1:'#2b1d14',
       villager2:'#1d1410', villager3:'#8a5a2b'
     }[role] || '#34251c';
     const shirt = {
-      publisher: isSofia ? '#b64f83' : '#d94f8c', secretary:'#f4f4f4', overseer:'#2b2f3a',
+      publisher: isSofia ? '#b64f83' : '#d12d35', secretary:'#f4f4f4', overseer:'#2b2f3a',
       helpdesk:'#8e5bb5', villager1:'#e07a5f', villager2:'#81b29a', villager3:'#f2cc8f'
     }[role] || '#668b75';
     const pants = isSofia ? skin : (role === 'overseer' ? '#2b2f3a' : (role === 'villager3' ? '#5b6b8a' : '#3d4451'));
@@ -4484,6 +4504,14 @@
     ctx.fillStyle = shirt;
     roundRect(x - 11, y + 2, 4, 10, 2); ctx.fill();
     roundRect(x + 7, y + 2, 4, 10, 2); ctx.fill();
+    if (stripedShirt) {
+      ctx.strokeStyle = 'rgba(255,255,255,.95)';
+      ctx.lineWidth = 0.85;
+      [5, 9].forEach(stripeY => {
+        ctx.beginPath(); ctx.moveTo(x - 11, y + stripeY); ctx.lineTo(x - 7, y + stripeY); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x + 7, y + stripeY); ctx.lineTo(x + 11, y + stripeY); ctx.stroke();
+      });
+    }
     ctx.fillStyle = skin;
     ctx.beginPath(); ctx.arc(x - 9, y + 14, 2.6, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(x + 9, y + 14, 2.6, 0, Math.PI * 2); ctx.fill();
@@ -4499,6 +4527,17 @@
     roundRect(x - 8, y - 1, 16, 18, 6); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.22)';
     roundRect(x - 6, y + 1, 3, 10, 1.5); ctx.fill();
+    if (stripedShirt) {
+      ctx.save();
+      roundRect(x - 8, y - 1, 16, 18, 6);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(255,255,255,.95)';
+      ctx.lineWidth = 1.15;
+      [3, 7, 11, 15].forEach(stripeY => {
+        ctx.beginPath(); ctx.moveTo(x - 10, y + stripeY); ctx.lineTo(x + 10, y + stripeY); ctx.stroke();
+      });
+      ctx.restore();
+    }
 
     // The light shirt is visible only from the front; from behind the
     // overseer's jacket must remain a continuous dark surface.
@@ -5350,7 +5389,7 @@
       const avatarColors = {
         publisher: selectedCharacter === 'sofia'
           ? ['#4a3027', '#b64f83', '#e0b48a']
-          : ['#5a3b22', '#d94f8c', '#e0b48a'],
+          : ['#5a3b22', '#d12d35', '#e0b48a'],
         secretary: ['#8d8f93', '#f4f4f4', '#e0b48a'],
         overseer: ['#5b5f66', '#262b38', '#e0b48a'],
         helpdesk: ['#4a2c1d', '#8e5bb5', '#e0b48a'],
