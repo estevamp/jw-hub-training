@@ -472,21 +472,21 @@
     if (typeof result !== 'string' || character !== 'sofia') return result;
     let text = language === 'pt-BR'
       ? result
+          .replace(/\bao Pedrinho\b/gi, match => preserveCase(match, 'à Sofia'))
+          .replace(/\bdo Pedrinho\b/gi, match => preserveCase(match, 'da Sofia'))
+          .replace(/\bpelo Pedrinho\b/gi, match => preserveCase(match, 'pela Sofia'))
+          .replace(/\bo Pedrinho\b/gi, match => preserveCase(match, 'a Sofia'))
           .replace(/\bPedrinho\b/gi, match => preserveCase(match, 'Sofia'))
           .replace(/\bCaleb\b/gi, match => preserveCase(match, 'Sofia'))
       : result
           .replace(/\bCaleb\b/gi, match => preserveCase(match, 'Sophia'))
           .replace(/\bPedrinho\b/gi, match => preserveCase(match, 'Sophia'));
-    if (language === 'pt-BR') {
-      text = text
-        .replace(/\bdele\b/gi, match => preserveCase(match, 'dela'))
-        .replace(/\bele\b/gi, match => preserveCase(match, 'ela'));
-    } else {
-      text = text
-        .replace(/\bhim\b/gi, match => preserveCase(match, 'her'))
-        .replace(/\bhis\b/gi, match => preserveCase(match, 'her'))
-        .replace(/\bhe\b/gi, match => preserveCase(match, 'she'));
-    }
+    text = text
+      .replace(/\bdele\b/gi, match => preserveCase(match, 'dela'))
+      .replace(/\bele\b/gi, match => preserveCase(match, 'ela'))
+      .replace(/\bhim\b/gi, match => preserveCase(match, 'her'))
+      .replace(/\bhis\b/gi, match => preserveCase(match, 'her'))
+      .replace(/\bhe\b/gi, match => preserveCase(match, 'she'));
     return text;
   };
 
