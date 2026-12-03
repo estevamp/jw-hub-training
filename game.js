@@ -5359,7 +5359,7 @@
     const awaitingRoleSelection = !!step && (step.viaPhone
       ? state.helpDeskCalled && state.activeRole !== 'helpdesk'
       : step.role !== state.activeRole);
-    if (state.insideHome && awaitingRoleSelection) setActionsOpen(true, false);
+    // Keep the playfield in view when a different role is required; do not auto-open the chapter panel.
     syncInstructionBubble();
     $('#chapter').textContent = translate(step
       ? `Chapter ${step.chapter}: ${CHAPTER_TITLES[step.chapter]}`
