@@ -11,7 +11,12 @@
   const SOUND_KEY = 'jwhub-applications-training-sound';
   const PORTRAIT_KEY = 'jwhub-applications-training-portrait';
   const LANGUAGE_KEY = 'jwhub-applications-training-language';
+  const CHARACTER_KEY = 'jwhub-applications-training-character';
   let language = 'en';
+  let selectedCharacter = 'pedrinho';
+  const playerName = () => selectedCharacter === 'sofia'
+    ? (language === 'pt-BR' ? 'Sofia' : 'Sophia')
+    : (language === 'pt-BR' ? 'Pedrinho' : 'Caleb');
   const translate = value => window.JWHubI18n.translate(value);
   function translateStaticText() { window.JWHubI18n.translateStaticText(); }
   // ============================================================
@@ -2905,7 +2910,15 @@
     if (askFirst && !confirm(translate('Reset all training progress?'))) return;
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     if (chooseLanguageAgain) {
-      try { localStorage.removeItem(LANGUAGE_KEY); } catch (e) {}
+      try {
+        localStorage.removeItem(LANGUAGE_KEY);
+        localStorage.removeItem(CHARACTER_KEY);
+      } catch (e) {}
+      language = 'en';
+      selectedCharacter = 'pedrinho';
+      window.JWHubI18n.setLanguage(language);
+      window.JWHubI18n.setCharacter(selectedCharacter);
+      document.documentElement.lang = language;
     }
     state = defaultState();
     autoPath = null;
@@ -2922,7 +2935,13 @@
     speechBubble.anchor = null;
     syncSceneControls();
     refresh();
-    if (chooseLanguageAgain) $('#language-screen').hidden = false;
+    if (chooseLanguageAgain) {
+      setIntroCopy();
+      $('#language-step').hidden = false;
+      $('#character-step').hidden = true;
+      $('#language-screen').setAttribute('aria-labelledby', 'language-title');
+      $('#language-screen').hidden = false;
+    }
   }
 
   function createDemoAccountAutomatically() {
@@ -2930,16 +2949,18 @@
     closeModal();
     const password = 'DemoPassphrase2026!';
     state.draft.identifier = 'email';
-    state.draft.email = 'caleb.test@example.com';
-    state.draft.username = 'caleb.test';
+    const demoFirstName = selectedCharacter === 'sofia' ? (language === 'pt-BR' ? 'Sofia' : 'Sophia') : 'Caleb';
+    const demoUsername = selectedCharacter === 'sofia' ? 'sophia.test' : 'caleb.test';
+    state.draft.email = selectedCharacter === 'sofia' ? 'sophia.test@example.com' : 'caleb.test@example.com';
+    state.draft.username = demoUsername;
     state.draft.password = password;
-    state.draft.firstName = 'Caleb';
+    state.draft.firstName = demoFirstName;
     state.draft.lastName = 'Test';
     state.draft.code = DEMO_CODE;
     state.draft.passkeySetup = 'yes';
     state.account = {
-      identifier: 'email', username: 'caleb.test', password,
-      firstName: 'Caleb', lastName: 'Test', hasPasskey: true
+      identifier: 'email', username: demoUsername, password,
+      firstName: demoFirstName, lastName: 'Test', hasPasskey: true
     };
     state.done.create = true;
     state.attempts = 0;
@@ -4161,7 +4182,7 @@
   // A dedicated side-profile drawing keeps left/right movement from looking
   // like a front-facing character with only one eye shifted.
   function drawSideCharacter(role, x, yFeet, anim, palette) {
-    const { skin, hair, shirt, pants, longHair, skirt, tie } = palette;
+    const { skin, hair, shirt, pants, longHair, skirt, tie, ponytail } = palette;
     const dir = anim.facing === 'left' ? -1 : 1;
     const walking = !!anim.walking;
     const phase = anim.phase || 0;
@@ -4222,6 +4243,19 @@
     };
     drawArm(-6.5, armSwing, false);
 
+    // Tied-back hair is visible behind the head in profile.
+    if (ponytail) {
+      ctx.fillStyle = shadeHex(hair, -12);
+      ctx.beginPath();
+      ctx.moveTo(x - dir * 5, y - 18);
+      ctx.quadraticCurveTo(x - dir * 14, y - 14, x - dir * 11, y - 5);
+      ctx.quadraticCurveTo(x - dir * 10, y + 2, x - dir * 6, y + 3);
+      ctx.quadraticCurveTo(x - dir * 3, y - 5, x - dir * 4, y - 11);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#d8aa4b';
+      ctx.beginPath(); ctx.arc(x - dir * 5, y - 18, 2.1, 0, Math.PI * 2); ctx.fill();
+    }
+
     // Long hair trails behind the head and neck in profile.
     if (longHair) {
       ctx.fillStyle = shadeHex(hair, -12);
@@ -4269,16 +4303,16 @@
       ctx.fill();
     }
     if (skirt) {
-      ctx.fillStyle = '#442b4b';
+      ctx.fillStyle = ponytail ? shirt : '#442b4b';
       ctx.beginPath();
-      ctx.moveTo(x - 6, y + 9);
-      ctx.quadraticCurveTo(x, y + 12, x + 6, y + 9);
-      ctx.lineTo(x + 7, y + 20);
-      ctx.lineTo(x - 7, y + 20);
+      ctx.moveTo(x - 7, y + 8);
+      ctx.quadraticCurveTo(x, y + 12, x + 7, y + 8);
+      ctx.lineTo(x + 10, y + 22);
+      ctx.quadraticCurveTo(x, y + 24, x - 10, y + 22);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#795184';
-      ctx.fillRect(x - 5, y + 13, 10, 2);
+      ctx.fillStyle = ponytail ? shadeHex(shirt, 22) : '#795184';
+      ctx.fillRect(x - 7, y + 15, 14, 2);
     }
 
     // Near arm is drawn over the shirt for clear depth and natural arm swing.
@@ -4387,17 +4421,19 @@
       : (walking ? -Math.abs(Math.sin(phase)) * 1.6 : Math.sin(t / 700 + seed) * 0.45);
     const y = yFeet - 32 + bob;
     const skin = role === 'villager2' ? '#a8754f' : '#e0b48a';
+    const isSofia = role === 'publisher' && selectedCharacter === 'sofia';
     const hair = {
-      helpdesk:'#4a2c1d', publisher:'#5a3b22', villager1:'#2b1d14',
+      helpdesk:'#4a2c1d', publisher: isSofia ? '#4a3027' : '#5a3b22', villager1:'#2b1d14',
       villager2:'#1d1410', villager3:'#8a5a2b'
     }[role] || '#34251c';
     const shirt = {
-      publisher:'#d94f8c', secretary:'#f4f4f4', overseer:'#2b2f3a',
+      publisher: isSofia ? '#b64f83' : '#d94f8c', secretary:'#f4f4f4', overseer:'#2b2f3a',
       helpdesk:'#8e5bb5', villager1:'#e07a5f', villager2:'#81b29a', villager3:'#f2cc8f'
     }[role] || '#668b75';
-    const pants = role === 'overseer' ? '#2b2f3a' : (role === 'villager3' ? '#5b6b8a' : '#3d4451');
+    const pants = isSofia ? skin : (role === 'overseer' ? '#2b2f3a' : (role === 'villager3' ? '#5b6b8a' : '#3d4451'));
     const longHair = role === 'helpdesk' || role === 'villager3';
-    const skirt = role === 'helpdesk';
+    const ponytail = isSofia;
+    const skirt = role === 'helpdesk' || isSofia;
     const tie = role === 'secretary' || role === 'overseer';
     const stride = Math.round(step * 3);
 
@@ -4405,7 +4441,7 @@
     // poses continue through the original drawing path below.
     if (side) {
       drawSideCharacter(role, x, yFeet, anim, {
-        skin, hair, shirt, pants, longHair, skirt, tie
+        skin, hair, shirt, pants, longHair, skirt, tie, ponytail
       });
       return;
     }
@@ -4431,10 +4467,19 @@
       ctx.beginPath();
       ctx.ellipse(x, y - 13, 10.5, 12.5, 0, 0, Math.PI * 2);
       ctx.fill();
-      if (longHair) {
-        roundRect(x - 10, y - 13, 5, 18, 3); ctx.fill();
-        roundRect(x + 5, y - 13, 5, 18, 3); ctx.fill();
-      }
+      roundRect(x - 10, y - 13, 5, 18, 3); ctx.fill();
+      roundRect(x + 5, y - 13, 5, 18, 3); ctx.fill();
+    }
+    if (ponytail) {
+      ctx.fillStyle = shadeHex(hair, -12);
+      ctx.beginPath();
+      ctx.moveTo(x + 5, y - 18);
+      ctx.quadraticCurveTo(x + 15, y - 15, x + 13, y - 5);
+      ctx.quadraticCurveTo(x + 13, y + 1, x + 7, y + 3);
+      ctx.quadraticCurveTo(x + 5, y - 4, x + 7, y - 10);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#d8aa4b';
+      roundRect(x + 6, y - 19, 5, 3, 1.5); ctx.fill();
     }
 
     // Rounded sleeves and hands sit behind the shirt.
@@ -4475,13 +4520,13 @@
       ctx.closePath(); ctx.fill();
     }
     if (skirt) {
-      ctx.fillStyle = '#442b4b';
+      ctx.fillStyle = ponytail ? shirt : '#442b4b';
       ctx.beginPath();
-      ctx.moveTo(x - 7, y + 9); ctx.quadraticCurveTo(x, y + 12, x + 7, y + 9);
-      ctx.lineTo(x + 9, y + 19); ctx.quadraticCurveTo(x, y + 22, x - 9, y + 19);
+      ctx.moveTo(x - 6, y + 9); ctx.quadraticCurveTo(x, y + 12, x + 6, y + 9);
+      ctx.lineTo(x + 9, y + 21); ctx.lineTo(x - 9, y + 21);
       ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#795184';
-      ctx.fillRect(x - 6, y + 12, 12, 2);
+      ctx.fillStyle = ponytail ? shadeHex(shirt, 22) : '#795184';
+      ctx.fillRect(x - 5, y + 14, 10, 2);
     }
 
     if (sad) {
@@ -5175,8 +5220,11 @@
     const entranceCanvas = $('#entrance3d');
     if (!entranceCanvas) return;
     entrance3DAttempted = true;
-    window.JWHubEntrance3D.create(entranceCanvas)
-      .then(instance => { entrance3DInstance = instance; })
+    window.JWHubEntrance3D.create(entranceCanvas, { character: selectedCharacter })
+      .then(instance => {
+        entrance3DInstance = instance;
+        if (instance.setCharacter) instance.setCharacter(selectedCharacter);
+      })
       .catch(error => {
         console.warn('The 3D entrance could not be loaded. Keeping the original 2D entrance.', error);
       });
@@ -5337,14 +5385,16 @@
       const label = ROLE_LABEL[role];
       const pt = language === 'pt-BR';
       const fullLabels = pt
-        ? { publisher: 'Pedrinho', secretary: 'Secretário', overseer: 'Sup. Circuito', helpdesk: 'Help Desk Betel' }
-        : { publisher: 'Caleb', secretary: 'Secretary', overseer: 'Circuit Ov.', helpdesk: 'Bethel Help Desk' };
+        ? { publisher: playerName(), secretary: 'Secretário', overseer: 'Sup. Circuito', helpdesk: 'Help Desk Betel' }
+        : { publisher: playerName(), secretary: 'Secretary', overseer: 'Circuit Ov.', helpdesk: 'Bethel Help Desk' };
       const shortLabels = pt
-        ? { publisher: 'Pedrinho', secretary: 'Sec.', overseer: 'SC', helpdesk: 'Suporte' }
-        : { publisher: 'Caleb', secretary: 'Sec', overseer: 'CO', helpdesk: 'Helpdesk' };
+        ? { publisher: playerName(), secretary: 'Sec.', overseer: 'SC', helpdesk: 'Suporte' }
+        : { publisher: playerName(), secretary: 'Sec', overseer: 'CO', helpdesk: 'Helpdesk' };
       const status = translate(active ? 'Playing now' : (needed ? 'Needed for the next step' : (parked ? 'Waiting on the map' : 'Not on the map yet')));
       const avatarColors = {
-        publisher: ['#5a3b22', '#d94f8c', '#e0b48a'],
+        publisher: selectedCharacter === 'sofia'
+          ? ['#4a3027', '#b64f83', '#e0b48a']
+          : ['#5a3b22', '#d94f8c', '#e0b48a'],
         secretary: ['#8d8f93', '#f4f4f4', '#e0b48a'],
         overseer: ['#5b5f66', '#262b38', '#e0b48a'],
         helpdesk: ['#4a2c1d', '#8e5bb5', '#e0b48a'],
@@ -5361,7 +5411,7 @@
           onclick: () => switchCharacter(role)
         });
         btn.append(
-          h('span', { class: 'role-avatar', 'data-role': role, style: `--avatar-hair:${hairColor};--avatar-shirt:${shirtColor};--avatar-skin:${skinColor}`, 'aria-hidden': 'true' },
+          h('span', { class: 'role-avatar', 'data-role': role, 'data-character': role === 'publisher' ? selectedCharacter : role, style: `--avatar-hair:${hairColor};--avatar-shirt:${shirtColor};--avatar-skin:${skinColor}`, 'aria-hidden': 'true' },
             h('span', { class: 'role-avatar-hair' }),
             h('span', { class: 'role-avatar-head' }),
             h('span', { class: 'role-avatar-body' }),
