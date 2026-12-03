@@ -17,8 +17,9 @@
     return texture;
   };
 
-  async function create(canvas) {
+  async function create(canvas, options = {}) {
     if (active) return active;
+    let selectedCharacter = options.character === 'sofia' ? 'sofia' : 'pedrinho';
     const THREE = await import(THREE_URL);
     const renderer = new THREE.WebGLRenderer({
       canvas,
@@ -407,18 +408,27 @@
     cylinder(booth, 0.14, 0.18, 0.22, 1.15, 1.48, 0.95, materials.wood, 9);
     for (let i = 0; i < 4; i++) sphere(booth, 0.14, 0.18, 0.14, 1.15 + Math.cos(i * 1.6) * 0.11, 1.75 + (i % 2) * 0.12, 0.95, materials.leaf2);
 
-    const makePerson = (shirtMat, pantsMat, hairMat, skinMat, faceForward = false) => {
+    const makePerson = (shirtMat, pantsMat, hairMat, skinMat, faceForward = false, isGirl = false) => {
       const root = new THREE.Group();
-      const torso = box(root, 0.55, 0.72, 0.32, 0, 1.05, 0, shirtMat);
-      const head = box(root, 0.42, 0.45, 0.38, 0, 1.68, 0, skinMat);
+      box(root, 0.55, 0.72, 0.32, 0, 1.05, 0, shirtMat);
+      box(root, 0.42, 0.45, 0.38, 0, 1.68, 0, skinMat);
       sphere(root, 0.24, 0.23, 0.22, 0, 1.89, -0.015, hairMat);
       box(root, 0.46, 0.17, 0.41, 0, 1.82, 0.0, hairMat);
+      if (isGirl) {
+        const dress = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.39, 0.42, 10), shirtMat);
+        dress.position.set(0, 0.73, 0.015);
+        dress.castShadow = true;
+        dress.receiveShadow = true;
+        root.add(dress);
+        cylinder(root, 0.075, 0.105, 0.38, 0.17, 1.56, 0.16, hairMat, 8);
+        cylinder(root, 0.11, 0.11, 0.045, 0.17, 1.76, 0.16, mat('#d8aa4b'), 8);
+      }
       const legs = [];
       for (let s of [-1, 1]) {
         const leg = new THREE.Group();
         leg.position.set(s * 0.16, 0.7, 0);
         root.add(leg);
-        box(leg, 0.19, 0.65, 0.22, 0, -0.31, 0, pantsMat);
+        box(leg, 0.19, 0.65, 0.22, 0, -0.31, 0, isGirl ? skinMat : pantsMat);
         box(leg, 0.23, 0.13, 0.34, 0, -0.64, 0.05, materials.black);
         legs.push(leg);
       }
@@ -528,11 +538,20 @@
     makeBush(-5.1, -3.7, 0.82);
     makeBush(5.5, -4.0, 0.8);
 
-    // The player is a small blocky avatar seen from behind, like the reference.
-    const player = makePerson(materials.shirt, materials.pants, materials.hair, materials.skin, false);
+    // Keep both player models ready so resets can switch the selected character.
+    const player = new THREE.Group();
+    const boyPlayer = makePerson(materials.shirt, materials.pants, materials.hair, materials.skin, false, false);
+    const girlPlayer = makePerson(mat('#b64f83'), materials.pants, mat('#4a3027'), materials.skin, false, true);
+    player.add(boyPlayer, girlPlayer);
     player.position.set(0, 0, 2.25);
     player.scale.set(1.12, 1.12, 1.12);
     scene.add(player);
+    const setCharacter = value => {
+      selectedCharacter = value === 'sofia' ? 'sofia' : 'pedrinho';
+      boyPlayer.visible = selectedCharacter !== 'sofia';
+      girlPlayer.visible = selectedCharacter === 'sofia';
+    };
+    setCharacter(selectedCharacter);
     const shadow = new THREE.Mesh(
       new THREE.CircleGeometry(0.62, 18),
       new THREE.MeshBasicMaterial({ color: '#1c2b20', transparent: true, opacity: 0.25 })
@@ -575,8 +594,9 @@
       const walking = !!frame.walking;
       const phase = Number(frame.phase) || 0;
       const swing = walking ? Math.sin(phase * 1.8) * 0.42 : 0;
-      player.userData.legs.forEach((leg, i) => { leg.rotation.x = swing * (i === 0 ? 1 : -1); });
-      player.userData.arms.forEach((arm, i) => { arm.rotation.x = -swing * (i === 0 ? 1 : -1) * 0.7; });
+      const activePlayer = selectedCharacter === 'sofia' ? girlPlayer : boyPlayer;
+      activePlayer.userData.legs.forEach((leg, i) => { leg.rotation.x = swing * (i === 0 ? 1 : -1); });
+      activePlayer.userData.arms.forEach((arm, i) => { arm.rotation.x = -swing * (i === 0 ? 1 : -1) * 0.7; });
       player.position.y = walking ? Math.abs(Math.sin(phase * 3.6)) * 0.045 : 0;
       const angles = {
         up: Math.PI, down: 0, left: -Math.PI / 2, right: Math.PI / 2,
@@ -594,7 +614,7 @@
       renderer.render(scene, camera);
     };
 
-    active = { update, screenToMap, dispose: () => { observer.disconnect(); renderer.dispose(); } };
+    active = { update, screenToMap, setCharacter, dispose: () => { observer.disconnect(); renderer.dispose(); } };
     update({ x: 600, y: 660, facing: 'up' });
     return active;
   }
