@@ -472,10 +472,10 @@
     if (typeof result !== 'string' || character !== 'sofia') return result;
     let text = language === 'pt-BR'
       ? result
-          .replace(/\bao Pedrinho\b/gi, match => preserveCase(match, 'à Sofia'))
-          .replace(/\bdo Pedrinho\b/gi, match => preserveCase(match, 'da Sofia'))
-          .replace(/\bpelo Pedrinho\b/gi, match => preserveCase(match, 'pela Sofia'))
-          .replace(/\bo Pedrinho\b/gi, match => preserveCase(match, 'a Sofia'))
+          .replace(/\bao Pedrinho\b/gi, match => (match[0] === match[0].toUpperCase() ? 'À Sofia' : 'à Sofia'))
+          .replace(/\bdo Pedrinho\b/gi, match => (match[0] === match[0].toUpperCase() ? 'Da Sofia' : 'da Sofia'))
+          .replace(/\bpelo Pedrinho\b/gi, match => (match[0] === match[0].toUpperCase() ? 'Pela Sofia' : 'pela Sofia'))
+          .replace(/\bo Pedrinho\b/gi, match => (match[0] === match[0].toUpperCase() ? 'A Sofia' : 'a Sofia'))
           .replace(/\bPedrinho\b/gi, match => preserveCase(match, 'Sofia'))
           .replace(/\bCaleb\b/gi, match => preserveCase(match, 'Sofia'))
       : result
