@@ -1,3 +1,8 @@
+@font-face {
+  font-family: 'Luckiest Guy';
+  src: url('fonts/LuckiestGuy-Regular.ttf') format('truetype');
+  font-display: swap;
+}
 :root {
   --bg: #f4f1ea;
   --panel: #ffffff;

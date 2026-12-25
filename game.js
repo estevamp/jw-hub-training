@@ -29,7 +29,7 @@
   const H = ROWS * T;
   const TOP_BAR_H = 60;
   // Compact RPG-style status and objective header above the playfield.
-  const HUD_H = 138;
+  const HUD_H = 116;
 
   let portraitMode = window.matchMedia('(max-width: 768px)').matches;
   try {
@@ -628,7 +628,7 @@
     return list;
   }
 
-  function quiz(key, q, whyText = null) {
+  function quiz(key, q) {
     return [
       {
         render: b => b.append(
@@ -641,12 +641,6 @@
           const opt = q.options[Number(v)];
           return opt.correct ? null : `Not quite. ${opt.explain}`;
         }
-      },
-      {
-        render: b => b.append(
-          h('p', {}, q.result),
-          whyText ? whyBox(whyText) : null
-        )
       }
     ];
   }
@@ -663,8 +657,16 @@
     return PERSON_RECORDS.find(p => p.name.toLowerCase() === full) || null;
   }
 
+  const reviewResult = () => ({
+    waiting_co: 'Now to the circuit overseer!',
+    returned: 'Returned for correction.',
+    disapproved: 'Application disapproved.'
+  })[state.app.status] || 'Application approved!';
+
   const STEPS = {
     create: {
+      short: 'Create your account!',
+      result: () => 'Account created!',
       chapter: 1, title: 'Create your account', hotspot: 'signup', role: 'publisher',
       goal: CREATE_ACCOUNT_GOAL,
       hint: 'Use a personal email address (like caleb@example.com) or a mobile phone number. Organizational emails (@jwpub.org, @bethel.jw.org) are not allowed. Copy the 6-digit code from the simulated message and paste it into the field.',
@@ -805,6 +807,8 @@
     },
 
     login: {
+      short: 'Sign in at the gate!',
+      result: () => 'You\'re signed in!',
       chapter: 1, title: 'Log in', hotspot: 'login', role: 'publisher',
       goal: 'Sign in at the gate. Once verification succeeds, Caleb will enter the Home Page automatically.',
       hint: 'Approve Caleb\'s passkey on the simulated phone, or use the password and MFA confirmation code. He will enter automatically after verification.',
@@ -849,6 +853,8 @@
     },
 
     requestAccess: {
+      short: 'Request access!',
+      result: () => state.route === 'fulltime' ? 'Request goes to the Help Desk!' : 'Request sent to the secretary!',
       chapter: 1, title: 'Request More Access on JW Hub', hotspot: 'access', role: 'publisher',
       goal: 'Walk to Request More Access so Caleb can ask for JW Hub access.',
       hint: 'Select the option that fits Caleb\'s situation (congregation assignment vs. full-time service without one).',
@@ -864,21 +870,14 @@
             ])
           ),
           validate: () => state.draft.route ? null : 'Please select one of the options.'
-        },
-        {
-          render: b => b.append(
-            h('p', {},
-              state.draft.route === 'fulltime'
-                ? 'Got it! Since there is no congregation assignment, the Help Desk handles this via the User Accounts tool. Head to the Telephone to call them.'
-                : 'Request sent! The congregation secretary can now review it under Congregation Persons > Access Requests.'),
-            whyBox('A new account starts without congregation access. Requesting access lets the right team link his profile.')
-          )
         }
       ],
       complete: () => { state.route = state.draft.route; }
     },
 
     accessReview: {
+      short: 'Approve the access!',
+      result: () => 'Access approved!',
       chapter: 2, title: 'Access Requests', hotspot: 'accessreq', role: 'secretary',
       goal: 'As the Secretary, walk to Access Requests and link Caleb\'s account to his person record.',
       hint: 'Confirm Caleb has a reason to use JW Hub, then link to his matching record instead of creating a duplicate.',
@@ -919,17 +918,13 @@
             return null;
           }
         },
-        {
-          render: b => b.append(
-            h('p', {}, 'All set! Caleb\'s account is linked and his JW Hub access is active.'),
-            whyBox('Linking connects the jw.org login to the congregation person record and unlocks the right features.')
-          )
-        }
       ],
       complete: () => { state.accessLinked = true; giveItem('access'); }
     },
 
     hdFullTime: {
+      short: 'Call the Help Desk!',
+      result: () => 'Access approved!',
       chapter: 2, title: 'Help Desk: full-time servant request', hotspot: 'phone', viaPhone: true, role: 'helpdesk',
       goal: 'Go to the Telephone to call the Help Desk and process the full-time servant request.',
       hint: 'Requests from full-time servants without a congregation assignment go to the Help Desk, not the congregation.',
@@ -941,13 +936,14 @@
           { label: 'The congregation secretary, in Access Requests', explain: 'The congregation does not process requests from people without a congregation assignment.' },
           { label: 'The JW.ORG Help Desk, in the User Accounts tool', correct: true },
           { label: 'The circuit overseer', explain: 'The Help Desk handles this case, not the circuit overseer.' }
-        ],
-        result: 'Spot on! The Help Desk links the account in the User Accounts tool so access is granted.'
-      }, 'The JW.ORG Help Desk processes accounts without a congregation assignment in the User Accounts tool.'),
+        ]
+      }),
       complete: () => { state.accessLinked = true; giveItem('access'); }
     },
 
     submit: {
+      short: 'Submit your application!',
+      result: () => 'Application submitted!',
       chapter: 3, title: 'My Applications', hotspot: 'applications', role: 'publisher',
       goal: 'Walk to My Applications and submit Caleb\'s application to serve at Bethel.',
       hint: 'Pick an eligible application to serve at Bethel. No extra details are needed.',
@@ -955,25 +951,23 @@
       finishLabel: 'Submit application',
       screens: [
         {
-          render: b => b.append(
-            h('p', {}, 'Select the application Caleb wants to submit to serve at Bethel (such as A-19 or A-8):'),
-            radioGroup('appCode', APPLICATIONS.map(a => ({ value: a.code, label: `${a.code}: ${a.name}`, note: a.section })))
-          ),
-          validate: () => state.draft.appCode ? null : 'Please choose an application first.'
-        },
-        {
           render: b => {
-            const app = appByCode(state.draft.appCode);
-            if (app && app.requiresEvent) {
-              b.append(
-                h('p', {}, 'This form requires selecting a confirmed event:'),
-                radioGroup('eventId', EVENTS.map(e => ({ value: e.id, label: `${e.name} (${e.status})` })))
-              );
-            } else {
-              b.append(h('p', {}, 'Good news: this application does not require choosing an event.'));
-            }
+            const events = h('div', {},
+              h('p', {}, 'This form requires selecting a confirmed event:'),
+              radioGroup('eventId', EVENTS.map(e => ({ value: e.id, label: `${e.name} (${e.status})` })))
+            );
+            const toggleEvents = () => { events.hidden = !appByCode(state.draft.appCode)?.requiresEvent; };
+            const apps = radioGroup('appCode', APPLICATIONS.map(a => ({ value: a.code, label: `${a.code}: ${a.name}`, note: a.section })));
+            apps.addEventListener('change', toggleEvents);
+            toggleEvents();
+            b.append(
+              h('p', {}, 'Select the application Caleb wants to submit to serve at Bethel (such as A-19 or A-8):'),
+              apps,
+              events
+            );
           },
           validate: () => {
+            if (!state.draft.appCode) return 'Please choose an application first.';
             const app = appByCode(state.draft.appCode);
             if (!app || !app.requiresEvent) return null;
             if (!state.draft.eventId) return 'Choose an event to continue.';
@@ -982,7 +976,7 @@
               ? null
               : 'That event isn\'t confirmed yet, so the application stays locked. Pick a confirmed event.';
           }
-        },
+        }
       ],
       complete: () => {
         const app = appByCode(state.draft.appCode);
@@ -998,6 +992,8 @@
     },
 
     review: {
+      short: 'Review the application!',
+      result: () => reviewResult(),
       chapter: 4, title: 'Applications Pending Review', hotspot: 'secreview', role: 'secretary',
       goal: 'Walk to Review Applications at the Congregation Office and review Caleb\'s submitted application.',
       hint: 'Everything looks complete here — choose Approve (only return an application if there is a mistake to fix).',
@@ -1025,23 +1021,6 @@
             if (!state.draft.decision) return 'Choose a decision before continuing.';
             return null;
           }
-        },
-        {
-          render: b => {
-            const a = state.app;
-            const decision = state.draft.decision;
-            const message = decision === 'return'
-              ? 'The application was returned to Caleb so he can correct it and submit it again.'
-              : decision === 'disapprove'
-                ? 'The application was disapproved. This review process ends here.'
-                : a.approval.includes('co')
-                  ? `Secretary review done! Because ${a.code} also needs the circuit overseer, it moves to their queue next.`
-                  : 'Approved! The status is now Active and visible in Congregation Persons.';
-            b.append(
-              h('p', {}, message),
-              whyBox('Complete applications can be approved; if something needs fixing, return it to the applicant since submitted forms aren\'t deleted.')
-            );
-          }
         }
       ],
       complete: () => {
@@ -1064,6 +1043,8 @@
     },
 
     coReview: {
+      short: 'Give final approval!',
+      result: () => reviewResult(),
       chapter: 5, title: 'Circuit overseer approval', hotspot: 'coreview', role: 'overseer',
       goal: 'Walk to Review Applications (Circuit overseer) and give the final approval.',
       hint: 'A-8 and G-8 need the circuit overseer\'s approval after the secretary approves.',
@@ -1090,20 +1071,6 @@
             if (!state.draft.coDecision) return 'Choose your decision first.';
             return null;
           }
-        },
-        {
-          render: b => {
-            const decision = state.draft.coDecision;
-            const message = decision === 'return'
-              ? 'The application was returned to Caleb so he can correct it and submit it again.'
-              : decision === 'disapprove'
-                ? 'The application was disapproved. This review process ends here.'
-                : 'Final approval granted! Caleb\'s application is now Active.';
-            b.append(
-              h('p', {}, message),
-              whyBox('Final approval completes the workflow so the approved application appears in Congregation Persons.')
-            );
-          }
         }
       ],
       complete: () => {
@@ -1124,6 +1091,8 @@
     },
 
     hdLocked: {
+      short: 'Call the Help Desk!',
+      result: () => 'Right! Wait for the lock to end.',
       detour: true, clock: true, chapter: 1, title: 'Help Desk: locked account', hotspot: 'phone', viaPhone: true, role: 'helpdesk',
       goal: 'Go to the Telephone to call the Help Desk and help with the locked account.',
       hint: 'Locks last up to 30 minutes, and extra login attempts reset/extend the wait.',
@@ -1134,13 +1103,14 @@
           { label: 'Reset the password right away', explain: 'The account is locked, not forgotten. Wait for the lock to end first.' },
           { label: 'Wait up to 30 minutes and avoid more attempts, since extra attempts extend the lock. Check the lock icon on the Change User page', correct: true },
           { label: 'Create a new account for the user', explain: 'A new account is not needed. The existing account is only temporarily locked.' }
-        ],
-        result: 'Right! The lock lasts up to 30 minutes — pause new attempts and try again once it clears.'
+        ]
       }),
       complete: () => { state.locked = false; state.attempts = 0; }
     },
 
     hdCode: {
+      short: 'Call the Help Desk!',
+      result: () => 'Right! Check the spam folder.',
       detour: true, chapter: 1, title: 'Help Desk: confirmation code', hotspot: 'phone', viaPhone: true, role: 'helpdesk',
       goal: 'Go to the Telephone to call the Help Desk about the missing confirmation code.',
       hint: 'Verify the email address and check spam/junk folders first.',
@@ -1151,12 +1121,12 @@
           { label: 'Ask the user to create a new account', explain: 'A new account is not the first step. Check the address and the spam folder first.' },
           { label: 'Confirm the email address matches the profile, then check the spam or junk folder', correct: true },
           { label: 'Reset the password', explain: 'The confirmation code is what verifies the email address, so check that first.' }
-        ],
-        result: 'Exactly! Check the email address and spam folder first, wait 24–48 hours if a mailbox was full, then resend.'
+        ]
       })
     },
 
     summary: {
+      short: 'Check the Notice Board!',
       chapter: 6, title: 'Training summary', hotspot: 'board', role: 'publisher',
       goal: 'Walk to the Notice Board to review Caleb\'s progress and key takeaways.',
       hint: 'Open the Notice Board to view the recap and wrap up.',
@@ -1353,19 +1323,28 @@
     until: 0
   };
 
+  const SWITCH_TEXT = {
+    publisher: 'Switch back to Caleb!',
+    secretary: 'Switch to the Secretary!',
+    overseer: 'Switch to the Circuit overseer!',
+    helpdesk: 'Switch to Help Desk!'
+  };
+
   function syncInstructionBubble() {
     const id = currentStepId();
     const step = id ? STEPS[id] : null;
     if (!step) {
-      instructionText = 'Training complete! Visit the Notice Board for your summary.';
+      instructionText = 'Check the Notice Board!';
       return;
     }
     if (step.viaPhone && state.helpDeskCalled && state.activeRole !== 'helpdesk') {
-      instructionText = 'Select Help Desk below, then walk to the Computer.';
+      instructionText = SWITCH_TEXT.helpdesk;
     } else if (!step.viaPhone && step.role !== state.activeRole) {
-      instructionText = `Select ${ROLE_LABEL[step.role]} below, then continue to ${STATIONS[step.hotspot].label}.`;
+      instructionText = SWITCH_TEXT[step.role];
+    } else if (step.viaPhone && state.activeRole === 'helpdesk') {
+      instructionText = 'Go to the computer!';
     } else {
-      instructionText = step.goal;
+      instructionText = step.short;
     }
   }
 
@@ -1398,16 +1377,6 @@
       : '');
     $body.replaceChildren();
     s.render($body);
-    // The chapter-complete result is shown on the step's last screen, together with its "why" note.
-    modal.pendingStars = null;
-    const returningToApplicant =
-      (modal.stepId === 'review' && state.draft.decision === 'return') ||
-      (modal.stepId === 'coReview' && state.draft.coDecision === 'return');
-    if (modal.stepId && modal.index === screens.length - 1 && !returningToApplicant && completesChapter(modal.stepId)) {
-      const ch = modal.step.chapter;
-      modal.pendingStars = chapterStars(ch);
-      $body.append(chapterCompleteCard(ch, modal.pendingStars, chapterMistakes(ch)));
-    }
     $err.textContent = '';
     $foot.hidden = !!modal.step.noFooter;
     $back.hidden = modal.index === 0;
@@ -1470,7 +1439,6 @@
   function completeStep() {
     const id = modal.stepId;
     const step = modal.step;
-    const shownStars = modal.pendingStars;
     closeModal();
     if (!id) {
       if (step.then) step.then();
@@ -1484,6 +1452,8 @@
     } else {
       state.done[id] = true;
     }
+    // Read the stars before this step's mistakes are cleared.
+    const stepStars = chapterStars(step.chapter);
     delete state.mistakes[id];
     if (step.complete) step.complete();
 
@@ -1491,11 +1461,10 @@
     addXP(mistakes === 0 ? 20 : 10, mistakes === 0 ? 'Perfect!' : null);
     SFX.success();
 
-    const windows = [];
+    let stars = 0;
     const ch = step.chapter;
     if (!step.detour && ch < 6 && !state.stars[ch] && chapterDone(ch)) {
-      state.stars[ch] = shownStars || chapterStars(ch);
-      if (!shownStars) windows.push(starsWindow(ch));
+      stars = state.stars[ch] = stepStars;
     }
     checkMedals();
     save();
@@ -1508,14 +1477,9 @@
       }
       else continueFlow();
     };
-    showChain(windows, step.clock ? () => startClock(after) : after);
-  }
-
-  function showChain(list, done) {
-    if (!list.length) { done(); return; }
-    const w = list.shift();
-    w.then = () => showChain(list, done);
-    openModal(w);
+    const proceed = step.clock ? () => startClock(after) : after;
+    if (step.result) resultBanner = { text: step.result(), stars, elapsed: 0, done: proceed };
+    else proceed();
   }
 
   function infoWindow(title, text) {
@@ -1567,33 +1531,6 @@
       }],
       then: () => { state.introSeen = true; save(); syncInstructionBubble(); }
     });
-  }
-
-  function chapterCompleteCard(ch, stars, mistakes) {
-    return h('div', { class: 'card chapter-card' },
-      h('p', { class: 'stars', 'aria-label': `${stars} of 3 stars` }, starText(stars)),
-      h('p', {}, `Chapter ${ch}: ${CHAPTER_TITLES[ch]}`),
-      h('p', { class: 'muted' }, stars === 3
-        ? 'No mistakes. Well done!'
-        : `Mistakes in this chapter: ${mistakes}. Replay to earn up to 3 stars.`)
-    );
-  }
-
-  function starsWindow(ch) {
-    const stars = state.stars[ch];
-    const m = chapterMistakes(ch);
-    return {
-      title: 'Chapter complete!',
-      finishLabel: 'Continue',
-      screens: [{ render: b => b.append(chapterCompleteCard(ch, stars, m)) }]
-    };
-  }
-
-  // True when finishing this step is what completes its chapter.
-  function completesChapter(id) {
-    const step = STEPS[id];
-    if (!step || step.detour || step.chapter >= 6 || state.stars[step.chapter]) return false;
-    return flowSequence().filter(sid => STEPS[sid].chapter === step.chapter && sid !== id).every(sid => state.done[sid]);
   }
 
   const stationOfStep = step => (step.viaPhone ? 'helpdesk' : step.hotspot);
@@ -1820,6 +1757,8 @@
   }
 
   let clockAnim = null;
+  // Outcome of the last form, shown over the playfield before the game moves on.
+  let resultBanner = null;
   function startClock(done) {
     clockAnim = { start: performance.now(), dur: 3200, done, ticks: 0 };
   }
@@ -2253,7 +2192,7 @@
     openTip(w);
   }
 
-  const busy = () => (autoPath && autoPath.cutscene) || !!clockAnim || !!gateTransition || gateOpeningUntil > performance.now();
+  const busy = () => (autoPath && autoPath.cutscene) || !!clockAnim || !!resultBanner || !!gateTransition || gateOpeningUntil > performance.now();
 
   // The joystick knob doubles as the interact button: it turns yellow when something can be used.
   function updateQuickInteractButton() {
@@ -2920,10 +2859,12 @@
       document.documentElement.lang = language;
     }
     state = defaultState();
+    missionText = '';
     autoPath = null;
     focus = null;
     wrongAlert = null;
     clockAnim = null;
+    resultBanner = null;
     resetJoystick();
     Object.keys(held).forEach(k => { held[k] = false; });
     floaters.length = 0;
@@ -2994,7 +2935,7 @@
       resetJoystick();
       return;
     }
-    if (isModalOpen() || clockAnim || gateOpeningUntil > now) {
+    if (isModalOpen() || clockAnim || resultBanner || gateOpeningUntil > now) {
       motion.walking = false;
       resetJoystick();
       return;
@@ -5014,7 +4955,7 @@
   function drawObjectivePanel(canHint, target) {
     const compact = VW < 480;
     const panelW = VW - 12;
-    const panelH = 72;
+    const panelH = 48;
     const x = 6;
     const y = 62;
     ctx.save();
@@ -5037,23 +4978,29 @@
     roundRect(x + 8, y + 8, 3, panelH - 16, 2);
     ctx.fill();
 
-    const badgeSize = compact ? 34 : 40;
+    const badgeSize = compact ? 28 : 32;
     drawJwHubBadge(x + 18, y + (panelH - badgeSize) / 2, badgeSize);
 
     const hintSize = 34;
     hintButtonRect = canHint ? { x: x + panelW - hintSize - 10, y: y + (panelH - hintSize) / 2, size: hintSize } : null;
     const textX = x + badgeSize + 32;
-    const textW = panelW - badgeSize - 44 - (canHint ? hintSize + 10 : 0);
+    // Direction and distance to the next place get their own slot beside the text.
+    const station = target && STATIONS[target];
+    let distance = 0;
+    if (state.insideHome && station && stationVisible(target)) {
+      const dx = station.rect.x + station.rect.w / 2 - state.pos.x;
+      const dy = station.rect.y + station.rect.h / 2 - state.pos.y;
+      distance = Math.hypot(dx, dy) / T;
+    }
+    const showDistance = distance >= 1.5;
+    const textW = panelW - badgeSize - 44 - (canHint ? hintSize + 10 : 0) - (showDistance ? 52 : 0);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#f0c040';
-    ctx.font = 'bold 10px system-ui, sans-serif';
-    ctx.fillText(translate('CURRENT OBJECTIVE'), textX, y + 14);
 
-    // Longest font that fits the message in the available lines (3 on phones, 2 on wide screens).
-    const maxLines = compact ? 3 : 2;
-    let size = compact ? 13 : 15;
+    // Longest font that fits the message in two lines.
+    const maxLines = 2;
+    let size = compact ? 14 : 16;
     let lines;
     for (;;) {
       ctx.font = `${size}px system-ui, sans-serif`;
@@ -5066,11 +5013,10 @@
       lines[maxLines - 1] = fitText(lines[maxLines - 1] + ' …', textW);
     }
     const lineH = Math.round(size * 1.2);
-    const top = y + 24 + ((panelH - 30) - lines.length * lineH) / 2;
+    const top = y + (panelH - lines.length * lineH) / 2;
     ctx.fillStyle = '#f4f6fa';
     // Highlight the target place name in yellow.
     let hs = -1, he = -1;
-    const station = target && STATIONS[target];
     const curId = currentStepId();
     const candidates = [station && station.label, curId && STEPS[curId].title]
       .filter(Boolean).map(t => translate(t)).sort((p, q) => q.length - p.length);
@@ -5102,27 +5048,25 @@
     });
 
     // Direction arrow and distance to the next place (inside the village only).
-    if (state.insideHome && station && stationVisible(target)) {
-      const tx = station.rect.x + station.rect.w / 2, ty = station.rect.y + station.rect.h / 2;
-      const ddx = tx - state.pos.x, ddy = ty - state.pos.y;
-      const dist = Math.hypot(ddx, ddy) / T;
-      if (dist >= 1.5) {
-        const right = (hintButtonRect ? hintButtonRect.x : x + panelW - 10) - 10;
-        ctx.font = 'bold 11px system-ui, sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillStyle = '#ffd23f';
-        const txt = `${Math.round(dist)} m`;
-        ctx.fillText(txt, right, y + 14);
-        const tw = ctx.measureText(txt).width;
-        ctx.save();
-        ctx.translate(right - tw - 11, y + 14);
-        ctx.rotate(Math.atan2(ddy, ddx));
-        ctx.beginPath();
-        ctx.moveTo(6, 0); ctx.lineTo(-4, -5); ctx.lineTo(-1.5, 0); ctx.lineTo(-4, 5); ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-        ctx.textAlign = 'left';
-      }
+    if (showDistance) {
+      const ddx = station.rect.x + station.rect.w / 2 - state.pos.x;
+      const ddy = station.rect.y + station.rect.h / 2 - state.pos.y;
+      const right = (hintButtonRect ? hintButtonRect.x : x + panelW - 10) - 8;
+      const cy = y + panelH / 2;
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#ffd23f';
+      const txt = `${Math.round(distance)} m`;
+      ctx.fillText(txt, right, cy);
+      const tw = ctx.measureText(txt).width;
+      ctx.save();
+      ctx.translate(right - tw - 11, cy);
+      ctx.rotate(Math.atan2(ddy, ddx));
+      ctx.beginPath();
+      ctx.moveTo(6, 0); ctx.lineTo(-4, -5); ctx.lineTo(-1.5, 0); ctx.lineTo(-4, 5); ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      ctx.textAlign = 'left';
     }
 
     if (hintButtonRect) {
@@ -5141,6 +5085,93 @@
       ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(cx - 1, cy - 3, 4, Math.PI * 1.1, Math.PI * 1.55); ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  // Big "new mission" call-out drawn straight over the playfield whenever the objective changes.
+  const MISSION_MS = 4000;
+  const MISSION_FONT = '"Luckiest Guy", "Comic Sans MS", system-ui, sans-serif';
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let missionText = '';
+  let missionElapsed = 0;
+  let missionFrameAt = 0;
+  if (document.fonts) document.fonts.load(`32px ${MISSION_FONT}`).catch(() => {});
+
+  function drawMissionBanner(now) {
+    const delta = Math.min(100, now - missionFrameAt);
+    missionFrameAt = now;
+    // The countdown only runs while nothing else is covering the playfield.
+    const covered = !$('#language-screen').hidden || isModalOpen() || clockAnim || gateTransition;
+
+    if (resultBanner) {
+      if (covered) return;
+      const { text, stars, done } = resultBanner;
+      resultBanner.elapsed += delta;
+      if (resultBanner.elapsed >= MISSION_MS) {
+        resultBanner = null;
+        missionText = ''; // announce the next mission, even if its text repeats
+        done();
+        return;
+      }
+      drawBanner(stars ? translate('Chapter complete!') : '', translate(text), stars, resultBanner.elapsed);
+      return;
+    }
+
+    const message = translate(instructionText);
+    if (message !== missionText) {
+      missionText = message;
+      missionElapsed = 0;
+    }
+    if (covered || !message || missionElapsed >= MISSION_MS) return;
+    missionElapsed += delta;
+    drawBanner(translate('NEW MISSION!'), message, 0, missionElapsed);
+  }
+
+  // Outlined text straight on the playfield: optional stars, optional heading, then the message.
+  function drawBanner(title, message, stars, elapsed) {
+    const compact = VW < 480;
+    const titleSize = compact ? 22 : 28;
+    const size = compact ? 30 : 42;
+    const starSize = compact ? 52 : 72;
+    // Pop in with a small overshoot, then fade away at the end.
+    const t = Math.min(1, elapsed / 350) - 1;
+    const scale = reducedMotionQuery.matches ? 1 : 1 + 2.7 * t * t * t + 1.7 * t * t;
+    const alpha = clamp(Math.min(elapsed / 150, (MISSION_MS - elapsed) / 400), 0, 1);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#1c1f26';
+    ctx.font = `${size}px ${MISSION_FONT}`;
+    const lines = wrapLines(message, VW - 56);
+    const lineH = size * 1.15;
+    const starsH = stars ? starSize * 1.2 : 0;
+    const titleH = title ? titleSize * 1.4 : 0;
+    const blockH = starsH + titleH + lines.length * lineH;
+    // Slightly above the middle, so the character stays visible.
+    ctx.translate(VW / 2, HUD_H + VH * 0.34);
+    ctx.scale(scale, scale);
+    const write = (text, x, y, fontSize, color) => {
+      ctx.font = `${fontSize}px ${MISSION_FONT}`;
+      ctx.lineWidth = fontSize * 0.24;
+      ctx.strokeText(text, x, y);
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+    };
+    let top = -blockH / 2;
+    if (stars) {
+      for (let i = 0; i < 3; i++) {
+        write('★', (i - 1) * starSize, top + starsH / 2, starSize, i < stars ? '#ffd23f' : '#8b93a1');
+      }
+      top += starsH;
+    }
+    if (title) {
+      write(title, 0, top + titleSize / 2, titleSize, '#ffd23f');
+      top += titleH;
+    }
+    lines.forEach((line, i) => write(line, 0, top + lineH * (i + 0.5), size, '#ffffff'));
     ctx.restore();
   }
 
@@ -5344,9 +5375,10 @@
 
     drawClock(now);
     drawHUD(state.activeRole, target);
-    if (!isModalOpen() && !clockAnim) {
+    if (!isModalOpen() && !clockAnim && !resultBanner) {
       drawInGameSpeechBubble();
     }
+    drawMissionBanner(now);
   }
 
   // ============================================================
